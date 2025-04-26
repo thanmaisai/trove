@@ -1,103 +1,139 @@
 'use client';
 
 import { AITool } from '@/types';
-import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Star } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
+import { useState } from 'react';
 
 interface AIToolCardProps {
   tool: AITool;
 }
 
 export function AIToolCard({ tool }: AIToolCardProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
   // Get the favicon URL
   const faviconUrl = tool.favicon || getFavicon(tool.url);
 
+  // Animation variants
+  const cardVariants = {
+    initial: { y: 20, opacity: 0 },
+    animate: { y: 0, opacity: 1, transition: { duration: 0.3 } },
+    hover: { y: -5, transition: { duration: 0.2 } }
+  };
+
+  // Determine pricing badge color
+  const getPricingBadgeClasses = () => {
+    if (tool.pricing === 'Free/Self-hosted' || tool.pricing === 'Free') {
+      return 'bg-gradient-to-r from-green-500 to-emerald-600 text-white';
+    } else if (tool.pricing === 'Freemium') {
+      return 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white';
+    } else {
+      return 'bg-gradient-to-r from-secondary to-secondary-hover text-white';
+    }
+  };
+
   return (
-    <AnimatedContainer className="h-full">
-      <motion.div
-        whileHover={{ scale: 1.02 }}
-        className="h-full w-full"
-      >
-        <div className="h-full flex flex-col rounded-xl border border-card-border bg-card shadow-sm transition-all hover:shadow-md overflow-hidden">
-          <div className="flex flex-col space-y-2 p-4">
-            <div className="flex items-center gap-3 mb-1">
-              <div className="relative w-8 h-8 rounded-md overflow-hidden bg-accent flex items-center justify-center">
+    <motion.div
+      className="h-full"
+      variants={cardVariants}
+      initial="initial"
+      animate="animate"
+      whileHover="hover"
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+    >
+      <div className="h-full glass border border-border/40 rounded-xl overflow-hidden shadow-md transition-all duration-300 hover:shadow-glow">
+        <div className="relative">
+          {/* Top gradient bar */}
+          <div className="h-1.5 w-full bg-gradient-primary"></div>
+
+          {/* Card content */}
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-3">
+              {/* Logo/Favicon */}
+              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm">
                 <Image
                   src={faviconUrl}
                   alt={`${tool.name} logo`}
-                  width={32}
-                  height={32}
+                  width={40}
+                  height={40}
                   className="object-contain"
                   onError={(e) => {
                     // If favicon fails to load, show the first letter of the tool name
                     const target = e.target as HTMLImageElement;
                     target.style.display = 'none';
                     target.parentElement!.innerHTML = tool.name.charAt(0).toUpperCase();
-                    target.parentElement!.className += ' text-lg font-bold text-primary';
+                    target.parentElement!.className += ' text-lg font-bold gradient-text';
                   }}
                 />
               </div>
+
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-semibold tracking-tight truncate">{tool.name}</h3>
+                <h3 className="text-base font-bold tracking-tight truncate">{tool.name}</h3>
+                <div className="flex items-center mt-1">
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${getPricingBadgeClasses()}`}>
+                    {tool.pricing}
+                  </span>
+                </div>
               </div>
-              <span className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                tool.pricing === 'Free/Self-hosted' || tool.pricing === 'Free'
-                  ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                  : tool.pricing === 'Freemium'
-                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-                    : 'bg-accent text-accent-foreground'
-              }`}>
-                {tool.pricing}
-              </span>
             </div>
 
-            <p className="text-xs text-muted-foreground line-clamp-2">{tool.description}</p>
+            <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{tool.description}</p>
 
-            <div className="flex flex-wrap gap-1 pt-1">
-              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-primary/10 text-primary">
+            {/* Tags */}
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary">
                 {tool.category}
               </span>
 
               {tool.tags && tool.tags.slice(0, 2).map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-accent text-accent-foreground"
+                  className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-accent text-accent-foreground"
                 >
                   {tag}
                 </span>
               ))}
             </div>
-          </div>
 
-          {tool.features && tool.features.length > 0 && (
-            <div className="px-4 pb-2">
-              <div className="pt-1 border-t border-card-border">
-                <ul className="grid grid-cols-1 gap-1 py-2">
+            {/* Features */}
+            {tool.features && tool.features.length > 0 && (
+              <div className="mb-4">
+                <ul className="grid grid-cols-1 gap-1.5">
                   {tool.features.slice(0, 2).map((feature) => (
                     <li key={feature} className="flex items-start">
-                      <span className="mr-1.5 text-primary text-xs">✓</span>
+                      <span className="mr-1.5 text-primary">✓</span>
                       <span className="text-xs text-muted-foreground truncate">{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="mt-auto p-4 pt-0">
-            <button
-              className="inline-flex w-full items-center justify-center rounded-lg font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary-hover h-8 px-3 text-xs shadow-sm"
-              onClick={() => window.open(tool.url, '_blank')}
-            >
-              Visit Website
-              <ExternalLink className="ml-1.5 h-3 w-3" />
-            </button>
+            {/* Action buttons */}
+            <div className="flex gap-2">
+              <motion.button
+                className="flex-1 inline-flex items-center justify-center rounded-lg font-medium py-2 px-3 text-xs bg-gradient-primary text-white shadow-sm hover:shadow-glow transition-all"
+                onClick={() => window.open(tool.url, '_blank')}
+                whileTap={{ scale: 0.97 }}
+              >
+                Visit Website
+                <ExternalLink className="ml-1.5 h-3 w-3" />
+              </motion.button>
+
+              <motion.button
+                className="p-2 rounded-lg bg-accent hover:bg-muted transition-colors"
+                whileTap={{ scale: 0.9 }}
+              >
+                <Star className="h-4 w-4" />
+              </motion.button>
+            </div>
           </div>
         </div>
-      </motion.div>
-    </AnimatedContainer>
+      </div>
+    </motion.div>
   );
 }
