@@ -2,18 +2,62 @@
 
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
-import { ExternalLink, Star, CheckCircle, Tag, Layers } from 'lucide-react';
+import {
+  ExternalLink, Star, CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
+  Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon, Settings
+} from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
-import { useState } from 'react';
 
 interface AIToolCardProps {
   tool: AITool;
 }
 
-export function AIToolCard({ tool }: AIToolCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
+// Category icons mapping using Lucide React components
+const getCategoryIcon = (category: string) => {
+  switch (category.toLowerCase()) {
+    case 'chatbot':
+      return <MessageSquare className="h-2.5 w-2.5" />;
+    case 'image generation':
+      return <ImageIcon className="h-2.5 w-2.5" />;
+    case 'video generation':
+      return <Video className="h-2.5 w-2.5" />;
+    case 'content creation':
+      return <FileText className="h-2.5 w-2.5" />;
+    case 'productivity':
+      return <Zap className="h-2.5 w-2.5" />;
+    case 'development':
+      return <Code className="h-2.5 w-2.5" />;
+    case 'search':
+      return <SearchIcon className="h-2.5 w-2.5" />;
+    default:
+      return <Globe className="h-2.5 w-2.5" />;
+  }
+};
 
+// Get category color based on category name
+const getCategoryColor = (category: string) => {
+  switch (category.toLowerCase()) {
+    case 'chatbot':
+      return 'bg-blue-500';
+    case 'image generation':
+      return 'bg-purple-500';
+    case 'video generation':
+      return 'bg-red-500';
+    case 'content creation':
+      return 'bg-orange-500';
+    case 'productivity':
+      return 'bg-green-500';
+    case 'development':
+      return 'bg-cyan-500';
+    case 'search':
+      return 'bg-amber-500';
+    default:
+      return 'bg-gray-500';
+  }
+};
+
+export function AIToolCard({ tool }: AIToolCardProps) {
   // Get the favicon URL
   const faviconUrl = tool.favicon || getFavicon(tool.url);
 
@@ -24,14 +68,64 @@ export function AIToolCard({ tool }: AIToolCardProps) {
     hover: { y: -5, transition: { duration: 0.2 } }
   };
 
-  // Determine pricing badge color
-  const getPricingBadgeClasses = () => {
-    if (tool.pricing === 'Free/Self-hosted' || tool.pricing === 'Free') {
-      return 'bg-gradient-to-r from-green-500 to-emerald-600 text-white';
-    } else if (tool.pricing === 'Freemium') {
-      return 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white';
+  // Get pricing badge details (icon, color, label)
+  const getPricingBadgeDetails = () => {
+    const pricing = tool.pricing.toLowerCase();
+
+    if (pricing.includes('free') && pricing.includes('self-hosted')) {
+      return {
+        icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-green-500 text-white',
+        label: 'Free/Self-hosted'
+      };
+    } else if (pricing === 'free') {
+      return {
+        icon: <Gift className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-green-500 text-white',
+        label: 'Free'
+      };
+    } else if (pricing === 'freemium') {
+      return {
+        icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-blue-500 text-white',
+        label: 'Freemium'
+      };
+    } else if (pricing === 'paid') {
+      return {
+        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-purple-500 text-white',
+        label: 'Paid'
+      };
+    } else if (pricing.includes('subscription')) {
+      return {
+        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-orange-500 text-white',
+        label: 'Subscription'
+      };
+    } else if (pricing.includes('trial')) {
+      return {
+        icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-cyan-500 text-white',
+        label: 'Free Trial'
+      };
+    } else if (pricing.includes('open') && pricing.includes('source')) {
+      return {
+        icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-teal-500 text-white',
+        label: 'Open Source'
+      };
+    } else if (pricing.includes('enterprise')) {
+      return {
+        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-slate-600 text-white',
+        label: 'Enterprise'
+      };
     } else {
-      return 'bg-gradient-to-r from-secondary to-secondary-hover text-white';
+      return {
+        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+        classes: 'bg-gray-500 text-white',
+        label: tool.pricing
+      };
     }
   };
 
@@ -42,97 +136,104 @@ export function AIToolCard({ tool }: AIToolCardProps) {
       initial="initial"
       animate="animate"
       whileHover="hover"
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
     >
-      <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-md transition-all duration-300 hover:shadow-glow glass-card-hover">
-        <div className="relative">
-          {/* Top gradient bar */}
-          <div className="h-1.5 w-full bg-gradient-primary"></div>
+      <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 hover:shadow-glow glass-card-hover">
+        {/* Top gradient bar */}
+        <div className="h-0.5 w-full bg-gradient-primary"></div>
 
-          {/* Card content */}
-          <div className="p-5">
-            <div className="flex items-start gap-3 mb-3">
-              {/* Logo/Favicon */}
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm">
-                <Image
-                  src={faviconUrl}
-                  alt={`${tool.name} logo`}
-                  width={40}
-                  height={40}
-                  className="object-contain"
-                  onError={(e) => {
-                    // If favicon fails to load, show the first letter of the tool name
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = 'none';
-                    target.parentElement!.innerHTML = tool.name.charAt(0).toUpperCase();
-                    target.parentElement!.className += ' text-lg font-bold gradient-text';
-                  }}
-                />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <h3 className="text-base font-bold tracking-tight truncate">{tool.name}</h3>
-                <div className="flex items-center mt-1">
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${getPricingBadgeClasses()}`}>
-                    {tool.pricing}
-                  </span>
-                </div>
-              </div>
+        {/* Card content */}
+        <div className="p-3.5">
+          {/* Header with logo and pricing */}
+          <div className="flex items-center gap-2.5 mb-2">
+            {/* Logo/Favicon */}
+            <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
+              <Image
+                src={faviconUrl}
+                alt={`${tool.name} logo`}
+                width={32}
+                height={32}
+                className="object-contain"
+                onError={(e) => {
+                  // If favicon fails to load, show the first letter of the tool name
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  target.parentElement!.innerHTML = tool.name.charAt(0).toUpperCase();
+                  target.parentElement!.className += ' text-sm font-bold gradient-text';
+                }}
+              />
             </div>
 
-            <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{tool.description}</p>
+            {/* Tool name and pricing */}
+            <div className="flex-1 min-w-0 flex items-center justify-between">
+              <h3 className="text-sm font-bold tracking-tight truncate pr-2">{tool.name}</h3>
+              {(() => {
+                const { icon, classes, label } = getPricingBadgeDetails();
+                return (
+                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex items-center ${classes}`}>
+                    {icon}
+                    <span className="truncate">{label}</span>
+                  </span>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* Description - shorter and more concise */}
+          <p className="text-xs text-muted-foreground line-clamp-2 mb-2.5 leading-relaxed">{tool.description}</p>
+
+          {/* Category and Tags - clean, simple UI */}
+          <div className="flex flex-wrap gap-1.5 mb-2.5">
+            {/* Category badge */}
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${getCategoryColor(tool.category)} text-white cursor-default`}>
+              {getCategoryIcon(tool.category)}
+              <span className="ml-1">{tool.category}</span>
+            </span>
 
             {/* Tags */}
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary">
-                <Layers className="mr-1 h-3 w-3" />
-                {tool.category}
+            {tool.tags && tool.tags.slice(0, 2).map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200 cursor-default"
+              >
+                <Tag className="mr-0.5 h-2.5 w-2.5" />
+                <span className="truncate max-w-[80px]">{tag}</span>
               </span>
+            ))}
+          </div>
 
-              {tool.tags && tool.tags.slice(0, 2).map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-accent text-accent-foreground"
-                >
-                  <Tag className="mr-1 h-3 w-3" />
-                  {tag}
-                </span>
-              ))}
+          {/* Features - clean, simple UI */}
+          {tool.features && tool.features.length > 0 && (
+            <div className="mb-2.5">
+              <ul className="grid grid-cols-1 gap-1">
+                {tool.features.slice(0, 2).map((feature) => (
+                  <li key={feature} className="flex items-center group">
+                    <CheckCircle className="text-primary h-2.5 w-2.5 flex-shrink-0 mr-1" />
+                    <span className="text-[10px] text-muted-foreground truncate">{feature}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
+          )}
 
-            {/* Features */}
-            {tool.features && tool.features.length > 0 && (
-              <div className="mb-4">
-                <ul className="grid grid-cols-1 gap-1.5">
-                  {tool.features.slice(0, 2).map((feature) => (
-                    <li key={feature} className="flex items-start">
-                      <CheckCircle className="mr-1.5 text-primary h-3.5 w-3.5 flex-shrink-0" />
-                      <span className="text-xs text-muted-foreground truncate">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {/* Action buttons - clean, simple UI */}
+          <div className="flex gap-2 mt-auto pt-1.5">
+            <motion.button
+              className="flex-1 inline-flex items-center justify-center rounded-md font-medium py-1.5 px-2.5 text-[10px] bg-primary text-white transition-colors hover:bg-primary/90"
+              onClick={() => window.open(tool.url, '_blank')}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <span>Visit Website</span>
+              <ExternalLink className="ml-1.5 h-2.5 w-2.5" />
+            </motion.button>
 
-            {/* Action buttons */}
-            <div className="flex gap-2">
-              <motion.button
-                className="flex-1 inline-flex items-center justify-center rounded-lg font-medium py-2 px-3 text-xs bg-gradient-primary text-white shadow-sm hover:shadow-glow transition-all"
-                onClick={() => window.open(tool.url, '_blank')}
-                whileTap={{ scale: 0.97 }}
-              >
-                Visit Website
-                <ExternalLink className="ml-1.5 h-3 w-3" />
-              </motion.button>
-
-              <motion.button
-                className="p-2 rounded-lg glass-button hover:shadow-glow transition-all"
-                whileTap={{ scale: 0.9 }}
-              >
-                <Star className="h-4 w-4" />
-              </motion.button>
-            </div>
+            <motion.button
+              className="p-1.5 rounded-md border border-border/40 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+            >
+              <Star className="h-3 w-3 text-amber-400" />
+            </motion.button>
           </div>
         </div>
       </div>
