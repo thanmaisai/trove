@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Tag } from 'lucide-react';
+import { Search, X, Tag, Bookmark } from 'lucide-react';
+import { useBookmarks } from '@/context/bookmarks-context';
 import { AITool } from '@/types';
 
 interface CommandPaletteProps {
@@ -25,7 +26,8 @@ export function CommandPalette({
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredTools, setFilteredTools] = useState<AITool[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [activeTab, setActiveTab] = useState<'tools' | 'categories'>('tools');
+  const [activeTab, setActiveTab] = useState<'tools' | 'categories' | 'bookmarks'>('tools');
+  const { bookmarkedTools } = useBookmarks();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Filter tools based on search query
@@ -52,8 +54,11 @@ export function CommandPalette({
           e.preventDefault();
           if (activeTab === 'tools') {
             setSelectedIndex(prev => (prev < filteredTools.length - 1 ? prev + 1 : prev));
-          } else {
+          } else if (activeTab === 'categories') {
             setSelectedIndex(prev => (prev < categories.length - 1 ? prev + 1 : prev));
+          } else if (activeTab === 'bookmarks') {
+            const bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
+            setSelectedIndex(prev => (prev < bookmarkedItems.length - 1 ? prev + 1 : prev));
           }
           break;
         case 'ArrowUp':
@@ -88,6 +93,26 @@ export function CommandPalette({
                 onClose();
               }
             }
+          } else if (activeTab === 'bookmarks') {
+            // Handle bookmarked tools
+            let bookmarkedItems = [];
+
+            if (searchQuery.trim() === '') {
+              // When no search, show all bookmarked tools
+              bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
+            } else {
+              // When searching, filter bookmarked tools by search query
+              bookmarkedItems = tools.filter(tool =>
+                bookmarkedTools.includes(tool.id) &&
+                (tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                 tool.description.toLowerCase().includes(searchQuery.toLowerCase()))
+              );
+            }
+
+            if (selectedIndex < bookmarkedItems.length) {
+              window.open(bookmarkedItems[selectedIndex].url, '_blank');
+              handleClose();
+            }
           }
           break;
         case 'Escape':
@@ -96,7 +121,12 @@ export function CommandPalette({
           break;
         case 'Tab':
           e.preventDefault();
-          setActiveTab(prev => (prev === 'tools' ? 'categories' : 'tools'));
+          // Cycle through tabs: tools -> categories -> bookmarks -> tools
+          setActiveTab(prev => {
+            if (prev === 'tools') return 'categories';
+            if (prev === 'categories') return 'bookmarks';
+            return 'tools';
+          });
           setSelectedIndex(0);
           break;
       }
@@ -209,6 +239,17 @@ export function CommandPalette({
                 >
                   Categories
                 </button>
+                <button
+                  className={`flex-1 px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1 ${
+                    activeTab === 'bookmarks'
+                      ? 'text-primary border-b-2 border-primary'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  onClick={() => setActiveTab('bookmarks')}
+                >
+                  <Bookmark className="h-3 w-3" />
+                  <span>Bookmarks</span>
+                </button>
               </div>
 
               {/* Results - more compact */}
@@ -300,6 +341,84 @@ export function CommandPalette({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="font-medium text-xs">{category}</div>
+                                </div>
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'bookmarks' && (
+                  <>
+                    {bookmarkedTools.length === 0 ? (
+                      <div className="px-3 py-6 text-center">
+                        <Bookmark className="h-5 w-5 text-muted-foreground mx-auto mb-2 opacity-50" />
+                        <p className="text-xs text-muted-foreground">No bookmarked tools yet</p>
+                        <p className="text-[10px] text-muted-foreground mt-1">Click the star icon on any tool to bookmark it</p>
+                      </div>
+                    ) : searchQuery.trim() === '' ? (
+                      <ul>
+                        {tools
+                          .filter(tool => bookmarkedTools.includes(tool.id))
+                          .map((tool, index) => (
+                            <li key={tool.id}>
+                              <button
+                                className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
+                                  selectedIndex === index ? 'bg-accent/50' : ''
+                                }`}
+                                onClick={() => handleToolClick(tool)}
+                                onMouseEnter={() => setSelectedIndex(index)}
+                              >
+                                {tool.favicon ? (
+                                  <img
+                                    src={tool.favicon}
+                                    alt={tool.name}
+                                    className="h-5 w-5 rounded-md"
+                                  />
+                                ) : (
+                                  <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
+                                    <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
+                                  </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-xs truncate">{tool.name}</div>
+                                </div>
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                    ) : (
+                      <ul>
+                        {tools
+                          .filter(tool =>
+                            bookmarkedTools.includes(tool.id) &&
+                            (tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                             tool.description.toLowerCase().includes(searchQuery.toLowerCase()))
+                          )
+                          .map((tool, index) => (
+                            <li key={tool.id}>
+                              <button
+                                className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
+                                  selectedIndex === index ? 'bg-accent/50' : ''
+                                }`}
+                                onClick={() => handleToolClick(tool)}
+                                onMouseEnter={() => setSelectedIndex(index)}
+                              >
+                                {tool.favicon ? (
+                                  <img
+                                    src={tool.favicon}
+                                    alt={tool.name}
+                                    className="h-5 w-5 rounded-md"
+                                  />
+                                ) : (
+                                  <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
+                                    <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
+                                  </div>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <div className="font-medium text-xs truncate">{tool.name}</div>
                                 </div>
                               </button>
                             </li>

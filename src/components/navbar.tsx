@@ -3,7 +3,7 @@
 import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Menu, Moon, Sun, X, Sparkles } from 'lucide-react';
+import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export function Navbar() {
@@ -122,6 +122,10 @@ export function Navbar() {
               <Link href="/about" className="text-foreground hover:text-primary transition-colors">
                 About
               </Link>
+              <Link href="/bookmarks" className="text-foreground hover:text-primary transition-colors flex items-center gap-1.5">
+                <Bookmark size={16} />
+                <span>Bookmarks</span>
+              </Link>
               <a
                 href="https://github.com"
                 target="_blank"
@@ -191,6 +195,14 @@ export function Navbar() {
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 About
+              </Link>
+              <Link
+                href="/bookmarks"
+                className="text-foreground hover:text-primary transition-colors text-lg flex items-center gap-2"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <Bookmark size={18} />
+                Bookmarks
               </Link>
               <a
                 href="https://github.com"

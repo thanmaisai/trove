@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { CommandPaletteProvider } from "@/context/command-palette-context";
 import { CommandPaletteWrapper } from "@/components/command-palette-wrapper";
+import { BookmarksProvider } from "@/context/bookmarks-context";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,10 +56,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <CommandPaletteProvider>
-          {children}
-          <CommandPaletteWrapper />
-        </CommandPaletteProvider>
+        <BookmarksProvider>
+          <CommandPaletteProvider>
+            {children}
+            <CommandPaletteWrapper />
+          </CommandPaletteProvider>
+        </BookmarksProvider>
       </body>
     </html>
   );

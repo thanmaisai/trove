@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
+import { useBookmarks } from '@/context/bookmarks-context';
+import { useState } from 'react';
 
 interface AIToolCardProps {
   tool: AITool;
@@ -58,6 +60,12 @@ const getCategoryColor = (category: string) => {
 };
 
 export function AIToolCard({ tool }: AIToolCardProps) {
+  // Get bookmarks context
+  const { isBookmarked, toggleBookmark } = useBookmarks();
+
+  // Check if this tool is bookmarked
+  const bookmarked = isBookmarked(tool.id);
+
   // Get the favicon URL with fallback
   const faviconUrl = tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg');
 
@@ -237,11 +245,18 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             </motion.button>
 
             <motion.button
-              className="p-1.5 rounded-md border border-border/40 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+              className={`p-1.5 rounded-md border ${bookmarked ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/20' : 'border-border/40'} transition-colors hover:bg-gray-100 dark:hover:bg-gray-800`}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleBookmark(tool.id);
+              }}
+              aria-label={bookmarked ? "Remove from bookmarks" : "Add to bookmarks"}
+              title={bookmarked ? "Remove from bookmarks" : "Add to bookmarks"}
             >
-              <Star className="h-3 w-3 text-amber-400" />
+              <Star className={`h-3 w-3 ${bookmarked ? 'text-amber-400 fill-amber-400' : 'text-amber-400'}`} />
             </motion.button>
           </div>
         </div>
