@@ -3,7 +3,7 @@
 import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Github, Menu, Moon, Sun, X } from 'lucide-react';
+import { GithubIcon, Menu, Moon, Sun, X, Sparkles } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export function Navbar() {
@@ -35,18 +35,18 @@ export function Navbar() {
     <>
       <AnimatedContainer
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isScrolled ? 'py-3 glass shadow-md' : 'py-5 bg-transparent'
+          isScrolled ? 'py-3 glass-nav shadow-md' : 'py-5 bg-transparent'
         }`}
       >
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between">
             <Link href="/" className="flex items-center space-x-2">
               <motion.div
-                className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold text-xl shadow-glow"
+                className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white shadow-glow"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                AI
+                <Sparkles className="h-5 w-5" />
               </motion.div>
               <span className="font-bold text-xl hidden sm:inline-block">AI Tools Handbook</span>
             </Link>
@@ -65,11 +65,11 @@ export function Navbar() {
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-primary transition-colors"
               >
-                <Github size={20} />
+                <GithubIcon size={20} />
               </a>
               <button
                 onClick={() => setIsDarkMode(!isDarkMode)}
-                className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
               </button>
@@ -79,13 +79,13 @@ export function Navbar() {
             <div className="flex items-center space-x-4 md:hidden">
               <button
                 onClick={() => setIsDarkMode(!isDarkMode)}
-                className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
               </button>
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
               >
                 <Menu size={20} />
               </button>
@@ -97,17 +97,17 @@ export function Navbar() {
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm">
-          <div className="fixed inset-y-0 right-0 w-full max-w-xs bg-card shadow-lg p-6">
+          <div className="fixed inset-y-0 right-0 w-full max-w-xs glass-card shadow-lg p-6">
             <div className="flex items-center justify-between mb-8">
               <Link href="/" className="flex items-center space-x-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold text-xl">
-                  AI
+                <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white">
+                  <Sparkles className="h-5 w-5" />
                 </div>
                 <span className="font-bold text-xl">AI Tools</span>
               </Link>
               <button
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
               >
                 <X size={20} />
               </button>

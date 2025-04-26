@@ -30,7 +30,13 @@ export default function Home() {
   }, [searchQuery, activeCategory]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background relative overflow-hidden">
+      {/* Background Elements */}
+      <div className="bg-blur-circle bg-blur-circle-1"></div>
+      <div className="bg-blur-circle bg-blur-circle-2"></div>
+      <div className="bg-blur-circle bg-blur-circle-3"></div>
+      <div className="noise-overlay"></div>
+
       {/* Navbar */}
       <Navbar />
 
@@ -54,21 +60,23 @@ export default function Home() {
             {/* Results */}
             {filteredTools.length === 0 ? (
               <AnimatedContainer className="text-center py-16">
-                <div className="max-w-md mx-auto glass border border-border/40 rounded-xl p-8 shadow-md">
+                <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
                   <div className="text-5xl mb-4 animate-float">🔍</div>
                   <h3 className="text-xl font-bold mb-2 gradient-text">No results found</h3>
                   <p className="text-muted-foreground">
                     No AI tools found matching your criteria. Try adjusting your search or filters.
                   </p>
-                  <button
+                  <motion.button
                     onClick={() => {
                       setSearchQuery('');
                       setActiveCategory('All');
                     }}
                     className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
                   >
                     Reset Filters
-                  </button>
+                  </motion.button>
                 </div>
               </AnimatedContainer>
             ) : (

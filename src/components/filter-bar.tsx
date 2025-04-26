@@ -2,6 +2,17 @@
 
 import { motion } from 'framer-motion';
 import { AITool } from '@/types';
+import {
+  Globe,
+  MessageSquare,
+  Image as ImageIcon,
+  Video,
+  FileText,
+  Zap,
+  Code,
+  Search as SearchIcon,
+  Settings
+} from 'lucide-react';
 
 interface FilterBarProps {
   categories: string[];
@@ -9,17 +20,28 @@ interface FilterBarProps {
   activeCategory: string;
 }
 
-// Category icons mapping
-const categoryIcons: Record<string, string> = {
-  'All': '🌐',
-  'Chatbot': '💬',
-  'Image Generation': '🎨',
-  'Video Generation': '🎬',
-  'Content Creation': '📝',
-  'Productivity': '⚡',
-  'Development': '💻',
-  'Search': '🔍',
-  // Add more icons for other categories
+// Category icons mapping using Lucide React components
+const getCategoryIcon = (category: string) => {
+  switch (category) {
+    case 'All':
+      return <Globe size={18} />;
+    case 'Chatbot':
+      return <MessageSquare size={18} />;
+    case 'Image Generation':
+      return <ImageIcon size={18} />;
+    case 'Video Generation':
+      return <Video size={18} />;
+    case 'Content Creation':
+      return <FileText size={18} />;
+    case 'Productivity':
+      return <Zap size={18} />;
+    case 'Development':
+      return <Code size={18} />;
+    case 'Search':
+      return <SearchIcon size={18} />;
+    default:
+      return <Settings size={18} />;
+  }
 };
 
 export function FilterBar({ categories, onFilterChange, activeCategory }: FilterBarProps) {
@@ -59,16 +81,16 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
       >
         <motion.button
           variants={item}
-          className={`glass border border-border/40 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
+          className={`glass-card border border-border/20 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
             activeCategory === 'All'
               ? 'bg-gradient-primary text-white shadow-glow border-primary/50'
-              : 'hover:shadow-md hover:-translate-y-1'
+              : 'glass-card-hover hover:shadow-md'
           }`}
           onClick={() => onFilterChange('All')}
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
         >
-          <span className="text-lg">{categoryIcons['All'] || '🌐'}</span>
+          <span className="text-lg">{getCategoryIcon('All')}</span>
           <span className="font-medium">All Tools</span>
         </motion.button>
 
@@ -76,16 +98,16 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
           <motion.button
             key={category}
             variants={item}
-            className={`glass border border-border/40 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
+            className={`glass-card border border-border/20 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
               activeCategory === category
                 ? 'bg-gradient-primary text-white shadow-glow border-primary/50'
-                : 'hover:shadow-md hover:-translate-y-1'
+                : 'glass-card-hover hover:shadow-md'
             }`}
             onClick={() => onFilterChange(category)}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
           >
-            <span className="text-lg">{categoryIcons[category] || '🔧'}</span>
+            <span className="text-lg">{getCategoryIcon(category)}</span>
             <span className="font-medium">{category}</span>
           </motion.button>
         ))}

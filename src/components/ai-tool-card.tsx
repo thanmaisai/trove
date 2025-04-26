@@ -2,7 +2,7 @@
 
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
-import { ExternalLink, Star } from 'lucide-react';
+import { ExternalLink, Star, CheckCircle, Tag, Layers } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
     >
-      <div className="h-full glass border border-border/40 rounded-xl overflow-hidden shadow-md transition-all duration-300 hover:shadow-glow">
+      <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-md transition-all duration-300 hover:shadow-glow glass-card-hover">
         <div className="relative">
           {/* Top gradient bar */}
           <div className="h-1.5 w-full bg-gradient-primary"></div>
@@ -86,6 +86,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             {/* Tags */}
             <div className="flex flex-wrap gap-1.5 mb-4">
               <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-primary/10 text-primary">
+                <Layers className="mr-1 h-3 w-3" />
                 {tool.category}
               </span>
 
@@ -94,6 +95,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                   key={tag}
                   className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium bg-accent text-accent-foreground"
                 >
+                  <Tag className="mr-1 h-3 w-3" />
                   {tag}
                 </span>
               ))}
@@ -105,7 +107,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                 <ul className="grid grid-cols-1 gap-1.5">
                   {tool.features.slice(0, 2).map((feature) => (
                     <li key={feature} className="flex items-start">
-                      <span className="mr-1.5 text-primary">✓</span>
+                      <CheckCircle className="mr-1.5 text-primary h-3.5 w-3.5 flex-shrink-0" />
                       <span className="text-xs text-muted-foreground truncate">{feature}</span>
                     </li>
                   ))}
@@ -125,7 +127,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
               </motion.button>
 
               <motion.button
-                className="p-2 rounded-lg bg-accent hover:bg-muted transition-colors"
+                className="p-2 rounded-lg glass-button hover:shadow-glow transition-all"
                 whileTap={{ scale: 0.9 }}
               >
                 <Star className="h-4 w-4" />

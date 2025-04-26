@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { Github, Heart, Twitter } from 'lucide-react';
+import { GithubIcon, Heart, Twitter, Sparkles } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -27,8 +27,8 @@ export function Footer() {
               className="flex flex-col space-y-4"
             >
               <Link href="/" className="flex items-center space-x-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white font-bold text-xl">
-                  AI
+                <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white">
+                  <Sparkles className="h-5 w-5" />
                 </div>
                 <span className="font-bold text-xl">AI Tools Handbook</span>
               </Link>
@@ -40,7 +40,7 @@ export function Footer() {
                   href="https://twitter.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                  className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
                 >
                   <Twitter size={18} />
                 </a>
@@ -48,9 +48,9 @@ export function Footer() {
                   href="https://github.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-full bg-muted hover:bg-accent transition-colors"
+                  className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
                 >
-                  <Github size={18} />
+                  <GithubIcon size={18} />
                 </a>
               </div>
             </motion.div>
