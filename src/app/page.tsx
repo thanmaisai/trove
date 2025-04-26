@@ -5,14 +5,26 @@ import { AnimatedContainer } from '@/components/animated-container';
 import { FilterBar, getUniqueCategories } from '@/components/filter-bar';
 import { Navbar } from '@/components/navbar';
 import { aiTools } from '@/data/tools';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useSearchParams } from 'next/navigation';
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-
+  const searchParams = useSearchParams();
   const categories = useMemo(() => getUniqueCategories(aiTools), []);
+
+  // Check URL parameters for category filter
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam) {
+      const decodedCategory = decodeURIComponent(categoryParam);
+      if (categories.includes(decodedCategory)) {
+        setActiveCategory(decodedCategory);
+      }
+    }
+  }, [searchParams, categories]);
 
   const filteredTools = useMemo(() => {
     return aiTools.filter(tool => {
