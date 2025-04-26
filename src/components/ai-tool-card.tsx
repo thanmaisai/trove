@@ -3,13 +3,12 @@
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
-  ExternalLink, Star, CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
+  ExternalLink, CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
-import { useState } from 'react';
 
 interface AIToolCardProps {
   tool: AITool;
@@ -233,31 +232,40 @@ export function AIToolCard({ tool }: AIToolCardProps) {
           )}
 
           {/* Action buttons - clean, simple UI */}
-          <div className="flex gap-2 mt-auto pt-1.5">
+          <div className="flex items-center gap-2 mt-auto pt-1.5">
             <motion.button
-              className="flex-1 inline-flex items-center justify-center rounded-md font-medium py-1.5 px-2.5 text-[10px] bg-primary text-white transition-colors hover:bg-primary/90"
+              className="visit-website-btn flex-1 inline-flex items-center justify-center rounded-md font-medium py-2 px-3 text-[11px] transition-all"
               onClick={() => window.open(tool.url, '_blank')}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <span>Visit Website</span>
-              <ExternalLink className="ml-1.5 h-2.5 w-2.5" />
-            </motion.button>
-
-            <motion.button
-              className={`p-1.5 rounded-md border ${bookmarked ? 'border-amber-400 bg-amber-50 dark:bg-amber-900/20' : 'border-border/40'} transition-colors hover:bg-gray-100 dark:hover:bg-gray-800`}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+            >
+              <span className="font-semibold tracking-wide">Visit Website</span>
+              <ExternalLink className="ml-1.5 h-3 w-3" />
+            </motion.button>
+
+            <label
+              className="ui-bookmark flex items-center justify-center w-8 h-8 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                // Toggle bookmark directly on label click
                 toggleBookmark(tool.id);
               }}
-              aria-label={bookmarked ? "Remove from bookmarks" : "Add to bookmarks"}
               title={bookmarked ? "Remove from bookmarks" : "Add to bookmarks"}
             >
-              <Star className={`h-3 w-3 ${bookmarked ? 'text-amber-400 fill-amber-400' : 'text-amber-400'}`} />
-            </motion.button>
+              <input
+                type="checkbox"
+                checked={bookmarked}
+                readOnly
+              />
+              <div className="bookmark">
+                <svg viewBox="0 0 32 32">
+                  <g>
+                    <path d="M27 4v27a1 1 0 0 1-1.625.781L16 24.281l-9.375 7.5A1 1 0 0 1 5 31V4a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4z"></path>
+                  </g>
+                </svg>
+              </div>
+            </label>
           </div>
         </div>
       </div>
