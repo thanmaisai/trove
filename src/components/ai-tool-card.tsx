@@ -3,7 +3,7 @@
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
-  ExternalLink, CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
+  CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
@@ -232,17 +232,22 @@ export function AIToolCard({ tool }: AIToolCardProps) {
           )}
 
           {/* Action buttons - clean, simple UI */}
-          <div className="flex items-center gap-2 mt-auto pt-1.5">
-            <motion.button
-              className="visit-website-btn flex-1 inline-flex items-center justify-center rounded-md font-medium py-2 px-3 text-[11px] transition-all"
+          <div className="flex items-center gap-2 mt-auto pt-3">
+            {/* Visit Website Button - Glassmorphic Design */}
+            <button
+              className="visit-website-btn flex-1"
               onClick={() => window.open(tool.url, '_blank')}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              aria-label="Visit Website"
             >
-              <span className="font-semibold tracking-wide">Visit Website</span>
-              <ExternalLink className="ml-1.5 h-3 w-3" />
-            </motion.button>
+              <div className="btn-content">
+                <span>Visit Website</span>
+                <svg className="btn-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+            </button>
 
+            {/* Bookmark Button */}
             <label
               className="ui-bookmark flex items-center justify-center w-8 h-8 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
               onClick={(e) => {
