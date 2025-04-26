@@ -3,8 +3,6 @@
 import { AIToolCard } from '@/components/ai-tool-card';
 import { AnimatedContainer } from '@/components/animated-container';
 import { FilterBar, getUniqueCategories } from '@/components/filter-bar';
-import { Footer } from '@/components/footer';
-import { Hero } from '@/components/hero';
 import { Navbar } from '@/components/navbar';
 import { aiTools } from '@/data/tools';
 import { useState, useMemo } from 'react';
@@ -39,12 +37,6 @@ export default function Home() {
 
       {/* Navbar */}
       <Navbar />
-
-      {/* Hero Section */}
-      <Hero
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
 
       {/* Main Content */}
       <main>
@@ -114,9 +106,6 @@ export default function Home() {
 
 
       </main>
-
-      {/* Footer */}
-      <Footer />
     </div>
   );
 }

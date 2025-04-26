@@ -3,7 +3,7 @@
 import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { GithubIcon, Menu, Moon, Sun, X, Sparkles } from 'lucide-react';
+import { Menu, Moon, Sun, X, Sparkles } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export function Navbar() {
@@ -11,10 +11,73 @@ export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
-  // Check if user prefers dark mode
+  // Instant theme toggle with no transitions
+  const toggleTheme = () => {
+    const newTheme = !isDarkMode;
+
+    // Apply theme to document first (before state update)
+    if (newTheme) {
+      // Force immediate repaint by accessing offsetHeight
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+      document.documentElement.offsetHeight;
+    } else {
+      // Force immediate repaint by accessing offsetHeight
+      document.documentElement.classList.add('light');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.offsetHeight;
+    }
+
+    // Update the state after DOM changes
+    setIsDarkMode(newTheme);
+
+    // Save to localStorage
+    localStorage.setItem('theme', newTheme ? 'dark' : 'light');
+  };
+
+  // Initialize theme based on localStorage or system preference
   useEffect(() => {
-    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    setIsDarkMode(isDark);
+    // Check localStorage first
+    const savedTheme = localStorage.getItem('theme');
+
+    if (savedTheme) {
+      // Use saved preference
+      const isDark = savedTheme === 'dark';
+      setIsDarkMode(isDark);
+
+      // Apply theme immediately with no transition
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+        // Force immediate repaint
+        document.documentElement.offsetHeight;
+      } else {
+        document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
+        // Force immediate repaint
+        document.documentElement.offsetHeight;
+      }
+    } else {
+      // Use system preference
+      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setIsDarkMode(isDark);
+
+      // Apply theme immediately with no transition
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+        // Force immediate repaint
+        document.documentElement.offsetHeight;
+      } else {
+        document.documentElement.classList.add('light');
+        document.documentElement.classList.remove('dark');
+        // Force immediate repaint
+        document.documentElement.offsetHeight;
+      }
+
+      // Save to localStorage
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
   }, []);
 
   // Handle scroll event to change navbar appearance
@@ -34,7 +97,7 @@ export function Navbar() {
   return (
     <>
       <AnimatedContainer
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 ${
           isScrolled ? 'py-3 glass-nav shadow-md' : 'py-5 bg-transparent'
         }`}
       >
@@ -56,8 +119,8 @@ export function Navbar() {
               <Link href="/" className="text-foreground hover:text-primary transition-colors">
                 Home
               </Link>
-              <Link href="#categories" className="text-foreground hover:text-primary transition-colors">
-                Categories
+              <Link href="/about" className="text-foreground hover:text-primary transition-colors">
+                About
               </Link>
               <a
                 href="https://github.com"
@@ -65,11 +128,12 @@ export function Navbar() {
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-primary transition-colors"
               >
-                <GithubIcon size={20} />
+                <span className="font-medium">GitHub</span>
               </a>
               <button
-                onClick={() => setIsDarkMode(!isDarkMode)}
-                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
+                onClick={toggleTheme}
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
+                aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
               </button>
@@ -78,8 +142,9 @@ export function Navbar() {
             {/* Mobile Menu Button */}
             <div className="flex items-center space-x-4 md:hidden">
               <button
-                onClick={() => setIsDarkMode(!isDarkMode)}
-                className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
+                onClick={toggleTheme}
+                className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
+                aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
               </button>
@@ -121,11 +186,11 @@ export function Navbar() {
                 Home
               </Link>
               <Link
-                href="#categories"
+                href="/about"
                 className="text-foreground hover:text-primary transition-colors text-lg"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                Categories
+                About
               </Link>
               <a
                 href="https://github.com"

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-:root {
+/* Default theme (dark) */
+:root, :root.dark {
   /* Base colors */
   --background: #0f0f13;
   --foreground: #ffffff;
@@ -59,55 +60,54 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    /* Base colors */
-    --background: #f8f9fc;
-    --foreground: #0f0f13;
+/* Light theme */
+:root.light {
+  /* Base colors */
+  --background: #f8f9fc;
+  --foreground: #0f0f13;
 
-    /* Primary colors */
-    --primary: #6d28d9;
-    --primary-foreground: #ffffff;
-    --primary-hover: #7c3aed;
+  /* Primary colors */
+  --primary: #6d28d9;
+  --primary-foreground: #ffffff;
+  --primary-hover: #7c3aed;
 
-    /* Secondary colors */
-    --secondary: #ec4899;
-    --secondary-foreground: #ffffff;
-    --secondary-hover: #db2777;
+  /* Secondary colors */
+  --secondary: #ec4899;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: #db2777;
 
-    /* Neutral colors */
-    --card: #ffffff;
-    --card-foreground: #0f0f13;
-    --card-hover: #f1f5f9;
-    --card-border: #e2e8f0;
+  /* Neutral colors */
+  --card: #ffffff;
+  --card-foreground: #0f0f13;
+  --card-hover: #f1f5f9;
+  --card-border: #e2e8f0;
 
-    /* UI colors */
-    --muted: #f1f5f9;
-    --muted-foreground: #64748b;
-    --accent: #f1f5f9;
-    --accent-foreground: #0f172a;
+  /* UI colors */
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
 
-    /* Border and input */
-    --border: #e2e8f0;
-    --input: #e2e8f0;
-    --ring: #7c3aed;
+  /* Border and input */
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #7c3aed;
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
 
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, #6d28d9 0%, #9333ea 50%, #c026d3 100%);
-    --gradient-secondary: linear-gradient(135deg, #ec4899 0%, #db2777 50%, #be185d 100%);
-    --gradient-card: linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 1) 100%);
-    --gradient-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.8) 100%);
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #6d28d9 0%, #9333ea 50%, #c026d3 100%);
+  --gradient-secondary: linear-gradient(135deg, #ec4899 0%, #db2777 50%, #be185d 100%);
+  --gradient-card: linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 1) 100%);
+  --gradient-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.8) 100%);
 
-    /* Glow effects */
-    --glow-primary: 0 0 20px rgba(124, 58, 237, 0.3);
-    --glow-secondary: 0 0 20px rgba(236, 72, 153, 0.3);
-  }
+  /* Glow effects */
+  --glow-primary: 0 0 20px rgba(124, 58, 237, 0.3);
+  --glow-secondary: 0 0 20px rgba(236, 72, 153, 0.3);
 }
 
 body {
@@ -241,11 +241,22 @@ body::before {
 }
 
 .glass-nav {
-  background: rgba(15, 15, 19, 0.6);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3);
+  transition: none !important;
+}
+
+:root.dark .glass-nav {
+  background: rgba(15, 15, 19, 0.6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: none !important;
+}
+
+:root.light .glass-nav {
+  background: rgba(248, 249, 252, 0.6);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  transition: none !important;
 }
 
 /* Gradient text */
@@ -292,11 +303,21 @@ body::before {
   background: var(--primary-hover);
 }
 
-/* Smooth transitions */
+/* Smooth transitions for non-theme properties only */
 * {
-  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+  transition-property: border-color, fill, stroke, opacity, box-shadow, transform;
   transition-duration: 200ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* No theme transitions to ensure instant change */
+:root, :root.dark, :root.light {
+  transition: none !important;
+}
+
+/* Ensure all text and backgrounds change instantly */
+:root *, :root.dark *, :root.light * {
+  transition: none !important;
 }
 
 /* Animations */
@@ -347,4 +368,14 @@ body::before {
 
 .text-pretty {
   text-wrap: pretty;
+}
+
+/* Hide scrollbar but keep functionality */
+.hide-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;  /* Chrome, Safari and Opera */
 }

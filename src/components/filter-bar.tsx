@@ -24,94 +24,91 @@ interface FilterBarProps {
 const getCategoryIcon = (category: string) => {
   switch (category) {
     case 'All':
-      return <Globe size={18} />;
+      return <Globe size={14} strokeWidth={2} />;
     case 'Chatbot':
-      return <MessageSquare size={18} />;
+      return <MessageSquare size={14} strokeWidth={2} />;
     case 'Image Generation':
-      return <ImageIcon size={18} />;
+      return <ImageIcon size={14} strokeWidth={2} />;
     case 'Video Generation':
-      return <Video size={18} />;
+      return <Video size={14} strokeWidth={2} />;
     case 'Content Creation':
-      return <FileText size={18} />;
+      return <FileText size={14} strokeWidth={2} />;
     case 'Productivity':
-      return <Zap size={18} />;
+      return <Zap size={14} strokeWidth={2} />;
     case 'Development':
-      return <Code size={18} />;
+      return <Code size={14} strokeWidth={2} />;
     case 'Search':
-      return <SearchIcon size={18} />;
+      return <SearchIcon size={14} strokeWidth={2} />;
     default:
-      return <Settings size={18} />;
+      return <Settings size={14} strokeWidth={2} />;
   }
 };
 
 export function FilterBar({ categories, onFilterChange, activeCategory }: FilterBarProps) {
-  // Animation variants for staggered children
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05
-      }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
-
   return (
-    <div className="mb-12 mt-4">
+    <div className="mb-8 mt-4">
       <motion.div
-        className="text-center mb-6"
+        className="text-center mb-4"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-        <h2 className="text-2xl font-bold mb-2">Browse by Category</h2>
-        <p className="text-muted-foreground">Filter AI tools by their primary function</p>
+        <h2 className="text-xl font-medium mb-1">Categories</h2>
       </motion.div>
 
-      <motion.div
-        className="flex flex-wrap gap-3 justify-center"
-        variants={container}
-        initial="hidden"
-        animate="show"
-      >
-        <motion.button
-          variants={item}
-          className={`glass-card border border-border/20 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
-            activeCategory === 'All'
-              ? 'bg-gradient-primary text-white shadow-glow border-primary/50'
-              : 'glass-card-hover hover:shadow-md'
-          }`}
-          onClick={() => onFilterChange('All')}
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
-        >
-          <span className="text-lg">{getCategoryIcon('All')}</span>
-          <span className="font-medium">All Tools</span>
-        </motion.button>
+      {/* Scrollable container for categories */}
+      <div className="relative">
+        {/* Fade effect on edges */}
+        <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none"></div>
+        <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none"></div>
 
-        {categories.map((category) => (
-          <motion.button
-            key={category}
-            variants={item}
-            className={`glass-card border border-border/20 rounded-xl px-4 py-3 flex items-center space-x-2 transition-all ${
-              activeCategory === category
-                ? 'bg-gradient-primary text-white shadow-glow border-primary/50'
-                : 'glass-card-hover hover:shadow-md'
-            }`}
-            onClick={() => onFilterChange(category)}
-            whileHover={{ scale: 1.03 }}
-            whileTap={{ scale: 0.97 }}
+        {/* Scrollable categories */}
+        <div className="overflow-x-auto pb-2 hide-scrollbar">
+          <motion.div
+            className="flex space-x-2 px-4 min-w-max mx-auto justify-center"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, staggerChildren: 0.05 }}
           >
-            <span className="text-lg">{getCategoryIcon(category)}</span>
-            <span className="font-medium">{category}</span>
-          </motion.button>
-        ))}
-      </motion.div>
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
+                activeCategory === 'All'
+                  ? 'bg-primary text-white'
+                  : 'bg-accent/30 hover:bg-accent/50 text-foreground'
+              }`}
+              onClick={() => onFilterChange('All')}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+            >
+              {getCategoryIcon('All')}
+              <span className="text-xs font-medium">All</span>
+            </motion.button>
+
+            {categories.map((category) => (
+              <motion.button
+                key={category}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
+                  activeCategory === category
+                    ? 'bg-primary text-white'
+                    : 'bg-accent/30 hover:bg-accent/50 text-foreground'
+                }`}
+                onClick={() => onFilterChange(category)}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                {getCategoryIcon(category)}
+                <span className="text-xs font-medium">{category}</span>
+              </motion.button>
+            ))}
+          </motion.div>
+        </div>
+      </div>
     </div>
   );
 }
