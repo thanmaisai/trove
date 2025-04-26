@@ -12,32 +12,34 @@ interface FilterBarProps {
 export function FilterBar({ categories, onFilterChange, activeCategory }: FilterBarProps) {
   return (
     <AnimatedContainer
-      className="flex flex-wrap gap-2 justify-center mb-8"
+      className="flex flex-wrap gap-2 justify-center mb-12"
       delay={0.2}
     >
-      <button
-        className={`inline-flex items-center justify-center rounded-md font-medium transition-colors h-8 px-3 text-sm ${
-          activeCategory === 'All'
-            ? 'bg-black text-white hover:bg-black/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-            : 'border border-gray-300 bg-transparent hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800'
-        }`}
-        onClick={() => onFilterChange('All')}
-      >
-        All
-      </button>
-      {categories.map((category) => (
+      <div className="bg-accent p-1.5 rounded-xl flex flex-wrap gap-1 justify-center shadow-sm">
         <button
-          key={category}
-          className={`inline-flex items-center justify-center rounded-md font-medium transition-colors h-8 px-3 text-sm ${
-            activeCategory === category
-              ? 'bg-black text-white hover:bg-black/90 dark:bg-white dark:text-black dark:hover:bg-white/90'
-              : 'border border-gray-300 bg-transparent hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800'
+          className={`inline-flex items-center justify-center rounded-lg font-medium transition-duration-200 py-2 px-4 text-sm ${
+            activeCategory === 'All'
+              ? 'bg-primary text-primary-foreground shadow-sm'
+              : 'bg-transparent text-foreground hover:bg-card-hover'
           }`}
-          onClick={() => onFilterChange(category)}
+          onClick={() => onFilterChange('All')}
         >
-          {category}
+          All
         </button>
-      ))}
+        {categories.map((category) => (
+          <button
+            key={category}
+            className={`inline-flex items-center justify-center rounded-lg font-medium transition-duration-200 py-2 px-4 text-sm ${
+              activeCategory === category
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'bg-transparent text-foreground hover:bg-card-hover'
+            }`}
+            onClick={() => onFilterChange(category)}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
     </AnimatedContainer>
   );
 }

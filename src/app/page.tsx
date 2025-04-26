@@ -28,7 +28,7 @@ export default function Home() {
   }, [searchQuery, activeCategory]);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
         <Header />
 
@@ -45,13 +45,17 @@ export default function Home() {
           />
 
           {filteredTools.length === 0 ? (
-            <AnimatedContainer className="text-center py-12">
-              <p className="text-gray-500 dark:text-gray-400">
-                No AI tools found matching your criteria.
-              </p>
+            <AnimatedContainer className="text-center py-16">
+              <div className="max-w-md mx-auto">
+                <div className="text-5xl mb-4">🔍</div>
+                <h3 className="text-xl font-medium mb-2">No results found</h3>
+                <p className="text-muted-foreground">
+                  No AI tools found matching your criteria. Try adjusting your search or filters.
+                </p>
+              </div>
             </AnimatedContainer>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {filteredTools.map((tool) => (
                 <AIToolCard key={tool.id} tool={tool} />
               ))}
@@ -59,8 +63,16 @@ export default function Home() {
           )}
         </main>
 
-        <footer className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>© 2025 AI Tools Handbook. All rights reserved.</p>
+        <footer className="py-12 mt-12 border-t border-border">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <div className="mb-4 md:mb-0">
+              <p className="font-medium text-lg">AI Tools Handbook</p>
+              <p className="text-sm text-muted-foreground">A curated collection of the best AI tools</p>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              © 2025 AI Tools Handbook. All rights reserved.
+            </div>
+          </div>
         </footer>
       </div>
     </div>
