@@ -4,7 +4,7 @@ import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
   ExternalLink, Star, CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
-  Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon, Settings
+  Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
 import { getFavicon } from '@/lib/favicon';
 import Image from 'next/image';
@@ -58,8 +58,8 @@ const getCategoryColor = (category: string) => {
 };
 
 export function AIToolCard({ tool }: AIToolCardProps) {
-  // Get the favicon URL
-  const faviconUrl = tool.favicon || getFavicon(tool.url);
+  // Get the favicon URL with fallback
+  const faviconUrl = tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg');
 
   // Animation variants
   const cardVariants = {
@@ -154,11 +154,20 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                 height={32}
                 className="object-contain"
                 onError={(e) => {
-                  // If favicon fails to load, show the first letter of the tool name
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                  target.parentElement!.innerHTML = tool.name.charAt(0).toUpperCase();
-                  target.parentElement!.className += ' text-sm font-bold gradient-text';
+                  try {
+                    // If favicon fails to load, show the first letter of the tool name
+                    const target = e.target as HTMLImageElement;
+                    if (target && target.parentElement) {
+                      target.style.display = 'none';
+                      // Use a safer approach to add content
+                      const letterSpan = document.createElement('span');
+                      letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                      letterSpan.className = 'text-sm font-bold gradient-text';
+                      target.parentElement.appendChild(letterSpan);
+                    }
+                  } catch (error) {
+                    console.error('Error handling favicon load failure:', error);
+                  }
                 }}
               />
             </div>

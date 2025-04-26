@@ -32,9 +32,21 @@ export function getDuckDuckGoFaviconUrl(url: string): string {
  * Gets the favicon URL for a website using multiple services as fallbacks
  */
 export function getFavicon(url: string): string {
-  // Try to get the favicon directly from the website first
-  const domain = extractDomain(url);
-  
-  // Use Google's favicon service as it's more reliable and provides higher quality icons
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+  try {
+    // Validate URL and extract domain
+    if (!url || typeof url !== 'string') {
+      return '/placeholder-icon.svg'; // Return a placeholder if URL is invalid
+    }
+
+    const domain = extractDomain(url);
+    if (!domain) {
+      return '/placeholder-icon.svg'; // Return a placeholder if domain extraction fails
+    }
+
+    // Use Google's favicon service as it's more reliable and provides higher quality icons
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  } catch (error) {
+    console.error('Error getting favicon:', error);
+    return '/placeholder-icon.svg'; // Return a placeholder on error
+  }
 }
