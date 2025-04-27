@@ -7,15 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "docker:build": "docker build -t aitools-handbook .",
-    "docker:run": "docker run -p 3000:3000 aitools-handbook",
-    "deploy": "bash deploy.sh",
-    "analyze": "ANALYZE=true next build",
-    "vercel-deploy": "bash scripts/vercel-deploy.sh"
+    "analyze": "ANALYZE=true next build"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.2",
-    "@supabase/supabase-js": "^2.49.4",
     "clsx": "^2.1.1",
     "framer-motion": "^12.9.2",
     "lucide-react": "^0.503.0",
