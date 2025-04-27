@@ -11,7 +11,7 @@
     "docker:run": "docker run -p 3000:3000 aitools-handbook",
     "deploy": "bash deploy.sh",
     "analyze": "ANALYZE=true next build",
-    "vercel-deploy": "vercel --prod"
+    "vercel-deploy": "bash scripts/vercel-deploy.sh"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.2",
