@@ -5,14 +5,15 @@ import { AnimatedContainer } from '@/components/animated-container';
 import { FilterBar, getUniqueCategories } from '@/components/filter-bar';
 import { Navbar } from '@/components/navbar';
 import { aiTools } from '@/data/tools';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
-import { useSearchParams } from 'next/navigation';
+import { SearchParamsProvider, useSearchParamsContext } from '@/components/search-params-provider';
 
-export default function Home() {
+// Component that uses search params
+function HomeContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParamsContext();
   const categories = useMemo(() => getUniqueCategories(aiTools), []);
 
   // Check URL parameters for category filter
@@ -101,7 +102,7 @@ export default function Home() {
                   </h2>
                   {searchQuery && (
                     <p className="text-muted-foreground">
-                      Search results for: <span className="text-primary font-medium">"{searchQuery}"</span>
+                      Search results for: <span className="text-primary font-medium">&quot;{searchQuery}&quot;</span>
                     </p>
                   )}
                 </motion.div>
@@ -115,9 +116,18 @@ export default function Home() {
             )}
           </div>
         </section>
-
-
       </main>
     </div>
+  );
+}
+
+// Main Home component with Suspense boundary
+export default function Home() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SearchParamsProvider>
+        <HomeContent />
+      </SearchParamsProvider>
+    </Suspense>
   );
 }

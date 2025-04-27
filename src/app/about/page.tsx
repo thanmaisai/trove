@@ -40,10 +40,10 @@ export default function About() {
                     Our mission is to help you discover and utilize the most powerful AI tools for various purposes, from content creation and image generation to productivity enhancement and development assistance.
                   </p>
                   <p>
-                    We carefully curate and categorize each tool, providing you with essential information about its features, pricing, and use cases. Whether you're a professional looking to streamline your workflow, a creator seeking new ways to express yourself, or simply curious about the capabilities of modern AI, our handbook has something for you.
+                    We carefully curate and categorize each tool, providing you with essential information about its features, pricing, and use cases. Whether you&apos;re a professional looking to streamline your workflow, a creator seeking new ways to express yourself, or simply curious about the capabilities of modern AI, our handbook has something for you.
                   </p>
                   <p>
-                    The AI landscape is constantly evolving, and we're committed to keeping our collection up-to-date with the latest and most innovative tools. We regularly review and add new entries to ensure you have access to cutting-edge AI technology.
+                    The AI landscape is constantly evolving, and we&apos;re committed to keeping our collection up-to-date with the latest and most innovative tools. We regularly review and add new entries to ensure you have access to cutting-edge AI technology.
                   </p>
                 </div>
               </motion.div>

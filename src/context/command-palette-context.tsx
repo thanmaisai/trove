@@ -2,7 +2,7 @@
 
 import { AITool } from '@/types';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { aiTools } from '@/data/tools';
 import { getUniqueCategories } from '@/components/filter-bar';
 
@@ -18,9 +18,8 @@ const CommandPaletteContext = createContext<CommandPaletteContextType | undefine
 
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const router = useRouter();
   const pathname = usePathname();
-  
+
   // Get categories once
   const categories = getUniqueCategories(aiTools);
 

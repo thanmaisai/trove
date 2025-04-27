@@ -1,6 +1,6 @@
 'use client';
 
-import { AITool } from '@/types';
+// No need to import AITool as we're only using IDs
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface BookmarksContextType {
@@ -15,7 +15,7 @@ const BookmarksContext = createContext<BookmarksContextType | undefined>(undefin
 
 export function BookmarksProvider({ children }: { children: ReactNode }) {
   const [bookmarkedTools, setBookmarkedTools] = useState<string[]>([]);
-  
+
   // Load bookmarks from localStorage on initial render
   useEffect(() => {
     const savedBookmarks = localStorage.getItem('aitools-bookmarks');
@@ -30,29 +30,29 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       }
     }
   }, []);
-  
+
   // Save bookmarks to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem('aitools-bookmarks', JSON.stringify(bookmarkedTools));
   }, [bookmarkedTools]);
-  
+
   // Add a tool to bookmarks
   const addBookmark = (toolId: string) => {
     if (!bookmarkedTools.includes(toolId)) {
       setBookmarkedTools(prev => [...prev, toolId]);
     }
   };
-  
+
   // Remove a tool from bookmarks
   const removeBookmark = (toolId: string) => {
     setBookmarkedTools(prev => prev.filter(id => id !== toolId));
   };
-  
+
   // Check if a tool is bookmarked
   const isBookmarked = (toolId: string) => {
     return bookmarkedTools.includes(toolId);
   };
-  
+
   // Toggle bookmark status
   const toggleBookmark = (toolId: string) => {
     if (isBookmarked(toolId)) {
@@ -61,7 +61,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       addBookmark(toolId);
     }
   };
-  
+
   return (
     <BookmarksContext.Provider
       value={{

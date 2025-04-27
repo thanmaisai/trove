@@ -12,7 +12,7 @@ import Link from 'next/link';
 export default function BookmarksPage() {
   // Get bookmarked tools
   const { bookmarkedTools } = useBookmarks();
-  
+
   // Filter tools to only show bookmarked ones
   const bookmarkedAITools = aiTools.filter(tool => bookmarkedTools.includes(tool.id));
 
@@ -38,7 +38,7 @@ export default function BookmarksPage() {
                   <h1 className="text-3xl font-bold">Your Bookmarks</h1>
                 </div>
                 <p className="text-muted-foreground">
-                  Tools you've saved for quick access. Click the star icon to add or remove bookmarks.
+                  Tools you&apos;ve saved for quick access. Click the star icon to add or remove bookmarks.
                 </p>
               </div>
 
@@ -48,7 +48,7 @@ export default function BookmarksPage() {
                     <div className="text-5xl mb-4 animate-float">🔖</div>
                     <h3 className="text-xl font-bold mb-2 gradient-text">No bookmarks yet</h3>
                     <p className="text-muted-foreground mb-6">
-                      You haven't bookmarked any AI tools yet. Click the star icon on any tool card to add it to your bookmarks.
+                      You haven&apos;t bookmarked any AI tools yet. Click the star icon on any tool card to add it to your bookmarks.
                     </p>
                     <Link href="/">
                       <motion.button

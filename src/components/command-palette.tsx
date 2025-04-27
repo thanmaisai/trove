@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Tag, Bookmark } from 'lucide-react';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { AITool } from '@/types';
+import Image from 'next/image';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -29,6 +30,15 @@ export function CommandPalette({
   const [activeTab, setActiveTab] = useState<'tools' | 'categories' | 'bookmarks'>('tools');
   const { bookmarkedTools } = useBookmarks();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Clear search query and reset tab when command palette is closed
+  // Memoize this function to avoid dependency issues in useEffect
+  const handleClose = useCallback(() => {
+    setSearchQuery('');
+    setActiveTab('tools'); // Reset to tools tab
+    setSelectedIndex(0);   // Reset selection
+    onClose();
+  }, [onClose]);
 
   // Filter tools based on search query
   useEffect(() => {
@@ -134,7 +144,7 @@ export function CommandPalette({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, selectedIndex, filteredTools, categories, activeTab, onClose, onCategorySelect]);
+  }, [isOpen, selectedIndex, filteredTools, categories, activeTab, onClose, onCategorySelect, bookmarkedTools, handleClose, searchQuery, tools]);
 
   // Focus input when opened
   useEffect(() => {
@@ -149,14 +159,6 @@ export function CommandPalette({
     onSearch(e.target.value);
   };
 
-  // Clear search query and reset tab when command palette is closed
-  const handleClose = () => {
-    setSearchQuery('');
-    setActiveTab('tools'); // Reset to tools tab
-    setSelectedIndex(0);   // Reset selection
-    onClose();
-  };
-
   // Handle clicking on a tool
   const handleToolClick = (tool: AITool) => {
     window.open(tool.url, '_blank');
@@ -168,11 +170,8 @@ export function CommandPalette({
     // First call onCategorySelect to navigate
     onCategorySelect(category);
 
-    // Then close the command palette without resetting the active tab
-    // This prevents the tab from switching back to tools before navigation
-    setSearchQuery('');
-    setSelectedIndex(0);
-    onClose();
+    // Then close the command palette
+    handleClose();
   };
 
   return (
@@ -273,11 +272,15 @@ export function CommandPalette({
                               onMouseEnter={() => setSelectedIndex(index)}
                             >
                               {tool.favicon ? (
-                                <img
-                                  src={tool.favicon}
-                                  alt={tool.name}
-                                  className="h-5 w-5 rounded-md"
-                                />
+                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                  <Image
+                                    src={tool.favicon}
+                                    alt={tool.name}
+                                    fill
+                                    sizes="20px"
+                                    className="object-cover"
+                                  />
+                                </div>
                               ) : (
                                 <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
                                   <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
@@ -372,11 +375,15 @@ export function CommandPalette({
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
                                 {tool.favicon ? (
-                                  <img
-                                    src={tool.favicon}
-                                    alt={tool.name}
-                                    className="h-5 w-5 rounded-md"
-                                  />
+                                  <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                    <Image
+                                      src={tool.favicon}
+                                      alt={tool.name}
+                                      fill
+                                      sizes="20px"
+                                      className="object-cover"
+                                    />
+                                  </div>
                                 ) : (
                                   <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
                                     <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
@@ -407,11 +414,15 @@ export function CommandPalette({
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
                                 {tool.favicon ? (
-                                  <img
-                                    src={tool.favicon}
-                                    alt={tool.name}
-                                    className="h-5 w-5 rounded-md"
-                                  />
+                                  <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                    <Image
+                                      src={tool.favicon}
+                                      alt={tool.name}
+                                      fill
+                                      sizes="20px"
+                                      className="object-cover"
+                                    />
+                                  </div>
                                 ) : (
                                   <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
                                     <span className="text-xs font-bold">{tool.name.charAt(0)}</span>

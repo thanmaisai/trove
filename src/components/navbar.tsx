@@ -1,31 +1,33 @@
 'use client';
 
+import React, { useState, useEffect, useCallback } from 'react';
 import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
-import { useState, useEffect } from 'react';
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
-  // Instant theme toggle with no transitions
-  const toggleTheme = () => {
+  // Instant theme toggle with no transitions - memoized with useCallback
+  const toggleTheme = useCallback(() => {
     const newTheme = !isDarkMode;
 
     // Apply theme to document first (before state update)
     if (newTheme) {
-      // Force immediate repaint by accessing offsetHeight
+      // Force immediate repaint
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('light');
-      document.documentElement.offsetHeight;
+      // Trigger reflow
+      void document.documentElement.offsetHeight;
     } else {
-      // Force immediate repaint by accessing offsetHeight
+      // Force immediate repaint
       document.documentElement.classList.add('light');
       document.documentElement.classList.remove('dark');
-      document.documentElement.offsetHeight;
+      // Trigger reflow
+      void document.documentElement.offsetHeight;
     }
 
     // Update the state after DOM changes
@@ -33,7 +35,7 @@ export function Navbar() {
 
     // Save to localStorage
     localStorage.setItem('theme', newTheme ? 'dark' : 'light');
-  };
+  }, [isDarkMode]);
 
   // Initialize theme based on localStorage or system preference
   useEffect(() => {
@@ -49,13 +51,13 @@ export function Navbar() {
       if (isDark) {
         document.documentElement.classList.add('dark');
         document.documentElement.classList.remove('light');
-        // Force immediate repaint
-        document.documentElement.offsetHeight;
+        // Trigger reflow
+        void document.documentElement.offsetHeight;
       } else {
         document.documentElement.classList.add('light');
         document.documentElement.classList.remove('dark');
-        // Force immediate repaint
-        document.documentElement.offsetHeight;
+        // Trigger reflow
+        void document.documentElement.offsetHeight;
       }
     } else {
       // Use system preference
@@ -66,13 +68,13 @@ export function Navbar() {
       if (isDark) {
         document.documentElement.classList.add('dark');
         document.documentElement.classList.remove('light');
-        // Force immediate repaint
-        document.documentElement.offsetHeight;
+        // Trigger reflow
+        void document.documentElement.offsetHeight;
       } else {
         document.documentElement.classList.add('light');
         document.documentElement.classList.remove('dark');
-        // Force immediate repaint
-        document.documentElement.offsetHeight;
+        // Trigger reflow
+        void document.documentElement.offsetHeight;
       }
 
       // Save to localStorage
@@ -80,19 +82,23 @@ export function Navbar() {
     }
   }, []);
 
-  // Handle scroll event to change navbar appearance
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 10) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+  // Handle scroll event to change navbar appearance - memoized with useCallback
+  const handleScroll = useCallback(() => {
+    // Use requestAnimationFrame for better performance
+    requestAnimationFrame(() => {
+      setIsScrolled(window.scrollY > 10);
+    });
   }, []);
+
+  // Add scroll event listener
+  useEffect(() => {
+    // Check initial scroll position
+    handleScroll();
+
+    // Add throttled scroll listener for better performance
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
 
   return (
     <>

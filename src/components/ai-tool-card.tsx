@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useMemo } from 'react';
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
@@ -65,18 +66,20 @@ export function AIToolCard({ tool }: AIToolCardProps) {
   // Check if this tool is bookmarked
   const bookmarked = isBookmarked(tool.id);
 
-  // Get the favicon URL with fallback
-  const faviconUrl = tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg');
+  // Get the favicon URL with fallback - memoized for performance
+  const faviconUrl = useMemo(() =>
+    tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg')
+  , [tool.favicon, tool.url]);
 
-  // Animation variants
-  const cardVariants = {
+  // Animation variants - memoized to prevent unnecessary re-renders
+  const cardVariants = useMemo(() => ({
     initial: { y: 20, opacity: 0 },
     animate: { y: 0, opacity: 1, transition: { duration: 0.3 } },
     hover: { y: -5, transition: { duration: 0.2 } }
-  };
+  }), []);
 
-  // Get pricing badge details (icon, color, label)
-  const getPricingBadgeDetails = () => {
+  // Get pricing badge details (icon, color, label) - memoized for performance
+  const pricingBadgeDetails = useMemo(() => {
     const pricing = tool.pricing.toLowerCase();
 
     if (pricing.includes('free') && pricing.includes('self-hosted')) {
@@ -134,7 +137,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
         label: tool.pricing
       };
     }
-  };
+  }, [tool.pricing]);
 
   return (
     <motion.div
@@ -182,15 +185,10 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             {/* Tool name and pricing */}
             <div className="flex-1 min-w-0 flex items-center justify-between">
               <h3 className="text-sm font-bold tracking-tight truncate pr-2">{tool.name}</h3>
-              {(() => {
-                const { icon, classes, label } = getPricingBadgeDetails();
-                return (
-                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex items-center ${classes}`}>
-                    {icon}
-                    <span className="truncate">{label}</span>
-                  </span>
-                );
-              })()}
+              <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex items-center ${pricingBadgeDetails.classes}`}>
+                {pricingBadgeDetails.icon}
+                <span className="truncate">{pricingBadgeDetails.label}</span>
+              </span>
             </div>
           </div>
 
@@ -209,7 +207,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             {tool.tags && tool.tags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200 cursor-default"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium glass-button backdrop-blur-sm border border-white/10 text-foreground dark:text-white/90 cursor-default"
               >
                 <Tag className="mr-0.5 h-2.5 w-2.5" />
                 <span className="truncate max-w-[80px]">{tag}</span>

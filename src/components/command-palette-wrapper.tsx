@@ -4,15 +4,13 @@ import { useCommandPalette } from '@/context/command-palette-context';
 import { CommandPalette } from './command-palette';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
-import { useState } from 'react';
+
 
 export function CommandPaletteWrapper() {
   const { isOpen, closeCommandPalette, openCommandPalette, tools, categories } = useCommandPalette();
   const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState('');
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
+  const handleSearch = () => {
+    // We don't need to do anything here as search is handled in the CommandPalette component
   };
 
   const handleCategorySelect = (category: string) => {
