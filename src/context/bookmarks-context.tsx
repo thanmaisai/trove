@@ -14,10 +14,16 @@ interface BookmarksContextType {
 const BookmarksContext = createContext<BookmarksContextType | undefined>(undefined);
 
 export function BookmarksProvider({ children }: { children: ReactNode }) {
+  // Initialize with empty array to avoid hydration mismatch
   const [bookmarkedTools, setBookmarkedTools] = useState<string[]>([]);
+  // Track if we've loaded from localStorage
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load bookmarks from localStorage on initial render
+  // Load bookmarks from localStorage on initial render (client-side only)
   useEffect(() => {
+    // Skip if already loaded or not in browser
+    if (isLoaded || typeof window === 'undefined') return;
+
     const savedBookmarks = localStorage.getItem('aitools-bookmarks');
     if (savedBookmarks) {
       try {
@@ -29,12 +35,14 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
         console.error('Error parsing bookmarks from localStorage:', error);
       }
     }
-  }, []);
+    setIsLoaded(true);
+  }, [isLoaded]);
 
-  // Save bookmarks to localStorage whenever they change
+  // Save bookmarks to localStorage whenever they change (client-side only)
   useEffect(() => {
+    if (typeof window === 'undefined' || !isLoaded) return;
     localStorage.setItem('aitools-bookmarks', JSON.stringify(bookmarkedTools));
-  }, [bookmarkedTools]);
+  }, [bookmarkedTools, isLoaded]);
 
   // Add a tool to bookmarks
   const addBookmark = (toolId: string) => {

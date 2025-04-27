@@ -39,7 +39,7 @@ export function CommandPaletteWrapper() {
         aria-label="Search (⌘K)"
       >
         <Search className="h-4 w-4" />
-        <kbd className="hidden sm:flex h-4 items-center rounded font-mono text-[10px] font-medium">
+        <kbd className="hidden sm:flex h-4 items-center rounded font-mono text-[10px] font-medium text-white px-1" suppressHydrationWarning>
           ⌘K
         </kbd>
       </button>

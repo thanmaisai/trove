@@ -32,6 +32,11 @@ export function getDuckDuckGoFaviconUrl(url: string): string {
  * Gets the favicon URL for a website using multiple services as fallbacks
  */
 export function getFavicon(url: string): string {
+  // For SSR, return a placeholder to avoid hydration mismatches
+  if (typeof window === 'undefined') {
+    return '/placeholder-icon.svg';
+  }
+
   try {
     // Validate URL and extract domain
     if (!url || typeof url !== 'string') {

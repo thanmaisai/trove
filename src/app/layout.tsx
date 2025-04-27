@@ -101,7 +101,31 @@ export default function RootLayout({
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        suppressHydrationWarning
       >
+        {/* Add a script to prevent theme flashing */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                // Initial theme setup to prevent flash
+                document.documentElement.classList.add('dark');
+
+                // Check for stored theme preference
+                const storedTheme = localStorage.getItem('theme');
+                if (storedTheme) {
+                  document.documentElement.classList.remove('dark', 'light');
+                  document.documentElement.classList.add(storedTheme);
+                } else {
+                  // Check system preference
+                  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                  document.documentElement.classList.remove('dark', 'light');
+                  document.documentElement.classList.add(prefersDark ? 'dark' : 'light');
+                }
+              })();
+            `,
+          }}
+        />
         <BookmarksProvider>
           <CommandPaletteProvider>
             {children}

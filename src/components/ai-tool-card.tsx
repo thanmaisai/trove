@@ -67,9 +67,13 @@ export function AIToolCard({ tool }: AIToolCardProps) {
   const bookmarked = isBookmarked(tool.id);
 
   // Get the favicon URL with fallback - memoized for performance
-  const faviconUrl = useMemo(() =>
-    tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg')
-  , [tool.favicon, tool.url]);
+  const faviconUrl = useMemo(() => {
+    // Use a placeholder for initial render to avoid hydration mismatch
+    if (typeof window === 'undefined') {
+      return '/placeholder-icon.svg';
+    }
+    return tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg');
+  }, [tool.favicon, tool.url]);
 
   // Animation variants - memoized to prevent unnecessary re-renders
   const cardVariants = useMemo(() => ({
@@ -157,34 +161,41 @@ export function AIToolCard({ tool }: AIToolCardProps) {
           <div className="flex items-center gap-2.5 mb-2">
             {/* Logo/Favicon */}
             <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
-              <Image
-                src={faviconUrl}
-                alt={`${tool.name} logo`}
-                width={32}
-                height={32}
-                className="object-contain"
-                onError={(e) => {
-                  try {
-                    // If favicon fails to load, show the first letter of the tool name
-                    const target = e.target as HTMLImageElement;
-                    if (target && target.parentElement) {
-                      target.style.display = 'none';
-                      // Use a safer approach to add content
-                      const letterSpan = document.createElement('span');
-                      letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                      letterSpan.className = 'text-sm font-bold gradient-text';
-                      target.parentElement.appendChild(letterSpan);
+              {typeof window !== 'undefined' ? (
+                <Image
+                  src={faviconUrl}
+                  alt={`${tool.name} logo`}
+                  width={32}
+                  height={32}
+                  className="object-contain"
+                  suppressHydrationWarning
+                  onError={(e) => {
+                    try {
+                      // If favicon fails to load, show the first letter of the tool name
+                      const target = e.target as HTMLImageElement;
+                      if (target && target.parentElement) {
+                        target.style.display = 'none';
+                        // Use a safer approach to add content
+                        const letterSpan = document.createElement('span');
+                        letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                        letterSpan.className = 'text-sm font-bold gradient-text';
+                        target.parentElement.appendChild(letterSpan);
+                      }
+                    } catch (error) {
+                      console.error('Error handling favicon load failure:', error);
                     }
-                  } catch (error) {
-                    console.error('Error handling favicon load failure:', error);
-                  }
-                }}
-              />
+                  }}
+                />
+              ) : (
+                <div className="w-8 h-8 flex items-center justify-center">
+                  <span className="text-sm font-bold gradient-text">{tool.name.charAt(0).toUpperCase()}</span>
+                </div>
+              )}
             </div>
 
             {/* Tool name and pricing */}
             <div className="flex-1 min-w-0 flex items-center justify-between">
-              <h3 className="text-sm font-bold tracking-tight truncate pr-2">{tool.name}</h3>
+              <h3 className="text-sm font-bold tracking-tight truncate pr-2 text-foreground" suppressHydrationWarning>{tool.name}</h3>
               <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full flex items-center ${pricingBadgeDetails.classes}`}>
                 {pricingBadgeDetails.icon}
                 <span className="truncate">{pricingBadgeDetails.label}</span>
@@ -193,7 +204,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
           </div>
 
           {/* Description - shorter and more concise */}
-          <p className="text-xs text-muted-foreground line-clamp-2 mb-2.5 leading-relaxed">{tool.description}</p>
+          <p className="text-xs text-muted-foreground line-clamp-2 mb-2.5 leading-relaxed" suppressHydrationWarning>{tool.description}</p>
 
           {/* Category and Tags - clean, simple UI */}
           <div className="flex flex-wrap gap-1.5 mb-2.5">
@@ -207,7 +218,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             {tool.tags && tool.tags.slice(0, 2).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium glass-button backdrop-blur-sm border border-white/10 text-foreground dark:text-white/90 cursor-default"
+                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium glass-button text-primary"
               >
                 <Tag className="mr-0.5 h-2.5 w-2.5" />
                 <span className="truncate max-w-[80px]">{tag}</span>
@@ -222,7 +233,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                 {tool.features.slice(0, 2).map((feature) => (
                   <li key={feature} className="flex items-center group">
                     <CheckCircle className="text-primary h-2.5 w-2.5 flex-shrink-0 mr-1" />
-                    <span className="text-[10px] text-muted-foreground truncate">{feature}</span>
+                    <span className="text-[10px] text-muted-foreground truncate" suppressHydrationWarning>{feature}</span>
                   </li>
                 ))}
               </ul>
@@ -247,7 +258,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
 
             {/* Bookmark Button */}
             <label
-              className="ui-bookmark flex items-center justify-center w-8 h-8 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+              className="ui-bookmark flex items-center justify-center w-8 h-8 rounded-md hover:bg-accent"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

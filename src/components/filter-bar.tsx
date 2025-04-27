@@ -74,46 +74,48 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
-                activeCategory === 'All'
-                  ? 'bg-violet-600 text-white font-semibold shadow-md'
-                  : 'bg-accent/30 hover:bg-accent/50 text-foreground'
-              }`}
+              className="px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all"
+              style={{
+                backgroundColor: activeCategory === 'All' ? 'var(--primary)' : 'var(--accent)',
+                color: activeCategory === 'All' ? 'white' : 'var(--foreground)',
+                fontWeight: activeCategory === 'All' ? '600' : '400',
+                boxShadow: activeCategory === 'All' ? 'var(--shadow-sm)' : 'none'
+              }}
               onClick={() => onFilterChange('All')}
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.97 }}
+              suppressHydrationWarning
             >
               {getCategoryIcon('All')}
               <span className="text-xs font-medium">All</span>
             </motion.button>
 
             {categories.map((category) => {
+
               // Get the appropriate background color for the active state
-              let activeBgColor = 'bg-gray-500';
+              let activeColor = '#6b7280'; // Default gray
               switch (category) {
                 case 'Chatbot':
-                  activeBgColor = 'bg-blue-500';
+                  activeColor = '#3b82f6'; // blue-500
                   break;
                 case 'Image Generation':
-                  activeBgColor = 'bg-purple-500';
+                  activeColor = '#8b5cf6'; // purple-500
                   break;
                 case 'Video Generation':
-                  activeBgColor = 'bg-red-500';
+                  activeColor = '#ef4444'; // red-500
                   break;
                 case 'Content Creation':
-                  activeBgColor = 'bg-orange-500';
+                  activeColor = '#f97316'; // orange-500
                   break;
                 case 'Productivity':
-                  activeBgColor = 'bg-green-500';
+                  activeColor = '#22c55e'; // green-500
                   break;
                 case 'Development':
-                  activeBgColor = 'bg-cyan-500';
+                  activeColor = '#06b6d4'; // cyan-500
                   break;
                 case 'Search':
-                  activeBgColor = 'bg-amber-500';
+                  activeColor = '#f59e0b'; // amber-500
                   break;
-                default:
-                  activeBgColor = 'bg-gray-500';
               }
 
               return (
@@ -122,14 +124,17 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3 }}
-                  className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
-                    activeCategory === category
-                      ? `${activeBgColor} text-white font-semibold shadow-md`
-                      : 'bg-accent/30 hover:bg-accent/50 text-foreground'
-                  }`}
+                  className="px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all"
+                  style={{
+                    backgroundColor: activeCategory === category ? activeColor : 'var(--accent)',
+                    color: activeCategory === category ? 'white' : 'var(--foreground)',
+                    fontWeight: activeCategory === category ? '600' : '400',
+                    boxShadow: activeCategory === category ? 'var(--shadow-sm)' : 'none'
+                  }}
                   onClick={() => onFilterChange(category)}
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.97 }}
+                  suppressHydrationWarning
                 >
                   {getCategoryIcon(category)}
                   <span className="text-xs font-medium">{category}</span>
