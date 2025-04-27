@@ -112,7 +112,7 @@ export async function fetchDirectFavicon(url: string): Promise<string | null> {
         if (faviconResponse.ok) {
           return faviconUrl;
         }
-      } catch (error) {
+      } catch {
         // Continue to next path
       }
     }

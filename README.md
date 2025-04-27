@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Tools Handbook
+
+A curated collection of AI tools across various categories with a clean, minimal UI and excellent user experience.
+
+## Features
+
+- Fast application with minimal UI and excellent user experience
+- Glassmorphic UI design for better visual appeal
+- Cmd+K search feature for searching through cards by categories and software names
+- Automatic favicon retrieval from URLs
+- Bookmarking functionality for saving favorite tools
+- Responsive design for all device sizes
+- Dark/light theme support
 
 ## Getting Started
 
-First, run the development server:
+### Development
+
+To run the development server:
 
 ```bash
+# Install dependencies
+npm install
+
+# Start the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To create a production build:
 
-## Learn More
+```bash
+# Build the application
+npm run build
 
-To learn more about Next.js, take a look at the following resources:
+# Start the production server
+npm run start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Docker Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This project includes Docker configuration for easy deployment.
 
-## Deploy on Vercel
+### Prerequisites
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- Docker and Docker Compose installed on your server
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Deployment Steps
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/yourusername/aitools-handbook.git
+   cd aitools-handbook
+   ```
+
+2. Create a `.env` file based on the example:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Run the deployment script:
+   ```bash
+   ./deploy.sh
+   ```
+
+4. Access your application at `http://your-server-ip:3000`
+
+### Manual Docker Deployment
+
+Alternatively, you can manually build and run the Docker container:
+
+```bash
+# Build the Docker image
+docker build -t aitools-handbook .
+
+# Run the container
+docker run -p 3000:3000 -d aitools-handbook
+```
+
+## Environment Variables
+
+Create a `.env` file in the root directory with the following variables:
+
+```
+# Application
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Add any other environment variables your application needs
+```
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.

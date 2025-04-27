@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "docker:build": "docker build -t aitools-handbook .",
+    "docker:run": "docker run -p 3000:3000 aitools-handbook",
+    "deploy": "bash deploy.sh",
+    "analyze": "ANALYZE=true next build",
+    "vercel-deploy": "vercel --prod"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.2",
