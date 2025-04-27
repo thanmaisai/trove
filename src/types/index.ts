@@ -7,6 +7,5 @@ export interface AITool {
   tags: string[];
   pricing: string;
   image?: string;
-  favicon?: string;
   features?: string[];
 }

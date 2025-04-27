@@ -7,7 +7,7 @@ import {
   CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
-import { getFavicon } from '@/lib/favicon';
+import { getFavicon, extractDomain } from '@/lib/favicon';
 import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
 
@@ -72,8 +72,10 @@ export function AIToolCard({ tool }: AIToolCardProps) {
     if (typeof window === 'undefined') {
       return '/placeholder-icon.svg';
     }
-    return tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg');
-  }, [tool.favicon, tool.url]);
+
+    // Always get the favicon dynamically from the URL
+    return tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg';
+  }, [tool.url]);
 
   // Animation variants - memoized to prevent unnecessary re-renders
   const cardVariants = useMemo(() => ({
@@ -169,10 +171,26 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                   height={32}
                   className="object-contain"
                   suppressHydrationWarning
+                  unoptimized={true} // Skip Next.js image optimization for external images
                   onError={(e) => {
                     try {
-                      // If favicon fails to load, show the first letter of the tool name
+                      // If Clearbit logo fails to load, try Google's favicon service as fallback
                       const target = e.target as HTMLImageElement;
+                      const domain = extractDomain(tool.url);
+
+                      if (target && !target.src.includes('google.com') && domain) {
+                        // Try Google's favicon service as a fallback
+                        target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                        return;
+                      }
+
+                      // If Google's favicon also fails or we already tried it, try DuckDuckGo
+                      if (target && target.src.includes('google.com') && !target.src.includes('duckduckgo.com') && domain) {
+                        target.src = `https://external-content.duckduckgo.com/ip3/${domain}.ico`;
+                        return;
+                      }
+
+                      // If all favicon services fail, show the first letter
                       if (target && target.parentElement) {
                         target.style.display = 'none';
                         // Use a safer approach to add content

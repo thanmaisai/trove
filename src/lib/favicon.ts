@@ -30,6 +30,7 @@ export function getDuckDuckGoFaviconUrl(url: string): string {
 
 /**
  * Gets the favicon URL for a website using multiple services as fallbacks
+ * This function dynamically fetches favicons from the website's URL
  */
 export function getFavicon(url: string): string {
   // For SSR, return a placeholder to avoid hydration mismatches
@@ -48,8 +49,9 @@ export function getFavicon(url: string): string {
       return '/placeholder-icon.svg'; // Return a placeholder if domain extraction fails
     }
 
-    // Use Google's favicon service as it's more reliable and provides higher quality icons
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+    // Use Clearbit for high-quality logos (best quality)
+    // This service dynamically fetches company logos based on domain
+    return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
   } catch (error) {
     console.error('Error getting favicon:', error);
     return '/placeholder-icon.svg'; // Return a placeholder on error
