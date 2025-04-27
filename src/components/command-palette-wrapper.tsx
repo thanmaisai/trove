@@ -35,11 +35,11 @@ export function CommandPaletteWrapper() {
       {/* Minimal Search Button */}
       <button
         onClick={openCommandPalette}
-        className="fixed bottom-6 right-6 z-10 p-2 rounded-full bg-primary text-white shadow-md hover:shadow-lg transition-all flex items-center gap-1"
+        className="fixed bottom-6 right-6 z-10 p-2 rounded-full bg-primary text-primary shadow-md hover:shadow-lg transition-all flex items-center gap-1"
         aria-label="Search (⌘K)"
       >
         <Search className="h-4 w-4" />
-        <kbd className="hidden sm:flex h-4 items-center rounded font-mono text-[10px] font-medium text-white px-1" suppressHydrationWarning>
+        <kbd className="hidden sm:flex h-4 items-center rounded font-mono text-[10px] font-medium text-primart px-1" suppressHydrationWarning>
           ⌘K
         </kbd>
       </button>
