@@ -7,7 +7,7 @@ import {
   CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
-import { getFavicon, extractDomain, fetchDirectFavicon } from '@/lib/favicon';
+import { extractDomain, fetchDirectFavicon } from '@/lib/favicon';
 import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
 
@@ -68,13 +68,12 @@ export function AIToolCard({ tool }: AIToolCardProps) {
 
   // Get the favicon URL with fallback - memoized for performance
   const faviconUrl = useMemo(() => {
-    // Use a placeholder for initial render to avoid hydration mismatch
-    if (typeof window === 'undefined') {
-      return '/placeholder-icon.svg';
+    // For both server and client, use the same approach to avoid hydration mismatch
+    if (tool.url) {
+      const domain = extractDomain(tool.url);
+      return domain ? `https://logo.clearbit.com/${encodeURIComponent(domain)}` : '/placeholder-icon.svg';
     }
-
-    // Always get the favicon dynamically from the URL
-    return tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg';
+    return '/placeholder-icon.svg';
   }, [tool.url]);
 
   // State to track if we're using a direct favicon
@@ -192,59 +191,53 @@ export function AIToolCard({ tool }: AIToolCardProps) {
           <div className="flex items-center gap-2.5 mb-2">
             {/* Logo/Favicon */}
             <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
-              {typeof window !== 'undefined' ? (
-                <Image
-                  src={directFaviconUrl || faviconUrl}
-                  alt={`${tool.name} logo`}
-                  width={32}
-                  height={32}
-                  className="object-contain"
-                  suppressHydrationWarning
-                  unoptimized={true} // Skip Next.js image optimization for external images
-                  onError={(e) => {
-                    try {
-                      // If direct favicon or Clearbit logo fails to load, try Google's favicon service as fallback
-                      const target = e.target as HTMLImageElement;
-                      const domain = extractDomain(tool.url);
+              <Image
+                src={directFaviconUrl || faviconUrl}
+                alt={`${tool.name} logo`}
+                width={32}
+                height={32}
+                className="object-contain"
+                suppressHydrationWarning
+                unoptimized={true} // Skip Next.js image optimization for external images
+                onError={(e) => {
+                  try {
+                    // If direct favicon or Clearbit logo fails to load, try Google's favicon service as fallback
+                    const target = e.target as HTMLImageElement;
+                    const domain = extractDomain(tool.url);
 
-                      // If we're already using a direct favicon and it failed, try Clearbit
-                      if (directFaviconUrl && target && target.src === directFaviconUrl && domain) {
-                        target.src = `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
-                        return;
-                      }
-
-                      // If Clearbit fails, try Google's favicon service
-                      if (target && !target.src.includes('google.com') && domain) {
-                        // Try Google's favicon service as a fallback
-                        target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-                        return;
-                      }
-
-                      // If Google's favicon also fails or we already tried it, try DuckDuckGo
-                      if (target && target.src.includes('google.com') && !target.src.includes('duckduckgo.com') && domain) {
-                        target.src = `https://external-content.duckduckgo.com/ip3/${domain}.ico`;
-                        return;
-                      }
-
-                      // If all favicon services fail, show the first letter
-                      if (target && target.parentElement) {
-                        target.style.display = 'none';
-                        // Use a safer approach to add content
-                        const letterSpan = document.createElement('span');
-                        letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                        letterSpan.className = 'text-sm font-bold gradient-text';
-                        target.parentElement.appendChild(letterSpan);
-                      }
-                    } catch (error) {
-                      console.error('Error handling favicon load failure:', error);
+                    // If we're already using a direct favicon and it failed, try Clearbit
+                    if (directFaviconUrl && target && target.src === directFaviconUrl && domain) {
+                      target.src = `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+                      return;
                     }
-                  }}
-                />
-              ) : (
-                <div className="w-8 h-8 flex items-center justify-center">
-                  <span className="text-sm font-bold gradient-text">{tool.name.charAt(0).toUpperCase()}</span>
-                </div>
-              )}
+
+                    // If Clearbit fails, try Google's favicon service
+                    if (target && !target.src.includes('google.com') && domain) {
+                      // Try Google's favicon service as a fallback
+                      target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                      return;
+                    }
+
+                    // If Google's favicon also fails or we already tried it, try DuckDuckGo
+                    if (target && target.src.includes('google.com') && !target.src.includes('duckduckgo.com') && domain) {
+                      target.src = `https://external-content.duckduckgo.com/ip3/${domain}.ico`;
+                      return;
+                    }
+
+                    // If all favicon services fail, show the first letter
+                    if (target && target.parentElement) {
+                      target.style.display = 'none';
+                      // Use a safer approach to add content
+                      const letterSpan = document.createElement('span');
+                      letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                      letterSpan.className = 'text-sm font-bold gradient-text';
+                      target.parentElement.appendChild(letterSpan);
+                    }
+                  } catch (error) {
+                    console.error('Error handling favicon load failure:', error);
+                  }
+                }}
+              />
             </div>
 
             {/* Tool name and pricing */}

@@ -162,13 +162,6 @@ export function getFavicon(url: string): string {
       return '/placeholder-icon.svg'; // Return a placeholder if domain extraction fails
     }
 
-    // Check for exact favicons first (from our manually curated list)
-    const { getExactFavicon } = require('./exact-favicons');
-    const exactFavicon = getExactFavicon(domain);
-    if (exactFavicon) {
-      return exactFavicon;
-    }
-
     // Use Clearbit for high-quality logos (best quality)
     // This service dynamically fetches company logos based on domain
     return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
