@@ -4,17 +4,42 @@ import { AIToolCard } from '@/components/ai-tool-card';
 import { AnimatedContainer } from '@/components/animated-container';
 import { FilterBar, getUniqueCategories } from '@/components/filter-bar';
 import { Navbar } from '@/components/navbar';
-import { aiTools } from '@/data/tools';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { SearchParamsProvider, useSearchParamsContext } from '@/components/search-params-provider';
+import { getAllAITools } from '@/services/aiToolsService';
+import { AITool } from '@/types';
+import { Loader2 } from 'lucide-react';
 
 // Component that uses search params
 function HomeContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const searchParams = useSearchParamsContext();
-  const categories = useMemo(() => getUniqueCategories(aiTools), []);
+  const [tools, setTools] = useState<AITool[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch tools from Supabase
+  useEffect(() => {
+    async function fetchTools() {
+      try {
+        setIsLoading(true);
+        const data = await getAllAITools();
+        setTools(data);
+        setError(null);
+      } catch (err) {
+        setError('Failed to load AI tools. Please try again later.');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchTools();
+  }, []);
+
+  // Get categories from tools
+  const categories = useMemo(() => getUniqueCategories(tools), [tools]);
 
   // Check URL parameters for category filter
   useEffect(() => {
@@ -28,17 +53,17 @@ function HomeContent() {
   }, [searchParams, categories]);
 
   const filteredTools = useMemo(() => {
-    return aiTools.filter(tool => {
+    return tools.filter((tool: AITool) => {
       const matchesSearch =
         tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         tool.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tool.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+        tool.tags.some((tag: string) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
 
       const matchesCategory = activeCategory === 'All' || tool.category === activeCategory;
 
       return matchesSearch && matchesCategory;
     });
-  }, [searchQuery, activeCategory]);
+  }, [tools, searchQuery, activeCategory]);
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
@@ -62,8 +87,36 @@ function HomeContent() {
               onFilterChange={setActiveCategory}
             />
 
-            {/* Results */}
-            {filteredTools.length === 0 ? (
+            {/* Loading State */}
+            {isLoading ? (
+              <AnimatedContainer className="text-center py-16">
+                <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
+                  <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+                  <h3 className="text-xl font-bold mb-2 gradient-text">Loading AI Tools</h3>
+                  <p className="text-muted-foreground">
+                    Please wait while we fetch the latest AI tools...
+                  </p>
+                </div>
+              </AnimatedContainer>
+            ) : error ? (
+              /* Error State */
+              <AnimatedContainer className="text-center py-16">
+                <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
+                  <div className="text-5xl mb-4 animate-float">⚠️</div>
+                  <h3 className="text-xl font-bold mb-2 gradient-text">Error Loading Tools</h3>
+                  <p className="text-muted-foreground">{error}</p>
+                  <motion.button
+                    onClick={() => window.location.reload()}
+                    className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    Try Again
+                  </motion.button>
+                </div>
+              </AnimatedContainer>
+            ) : filteredTools.length === 0 ? (
+              /* No Results State */
               <AnimatedContainer className="text-center py-16">
                 <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
                   <div className="text-5xl mb-4 animate-float">🔍</div>
@@ -85,6 +138,7 @@ function HomeContent() {
                 </div>
               </AnimatedContainer>
             ) : (
+              /* Results State */
               <div className="mt-8">
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
@@ -108,7 +162,7 @@ function HomeContent() {
                 </motion.div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {filteredTools.map((tool) => (
+                  {filteredTools.map((tool: AITool) => (
                     <AIToolCard key={tool.id} tool={tool} />
                   ))}
                 </div>

@@ -7,7 +7,7 @@ import {
   CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
-import { extractDomain, fetchDirectFavicon } from '@/lib/favicon';
+import { extractDomain, getFaviconUrl, getGoogleFaviconUrl, getDuckDuckGoFaviconUrl } from '@/lib/favicon';
 import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
 
@@ -59,6 +59,36 @@ const getCategoryColor = (category: string) => {
   }
 };
 
+// Helper function to show the first letter when all favicon services fail
+function showLetterFallback(imgElement: HTMLImageElement | null, name: string = 'A') {
+  try {
+    if (!imgElement || !imgElement.parentElement) return;
+
+    // Hide the image
+    imgElement.style.display = 'none';
+
+    // Remove any existing letter span (to avoid duplicates)
+    const existingSpan = imgElement.parentElement.querySelector('.tool-letter');
+    if (existingSpan) return;
+
+    // Create and add the letter span
+    const letterSpan = document.createElement('span');
+
+    // Safely get the first letter
+    let firstLetter = 'A';
+    if (typeof name === 'string' && name.length > 0) {
+      firstLetter = name.charAt(0).toUpperCase();
+    }
+
+    letterSpan.textContent = firstLetter;
+    letterSpan.className = 'text-sm font-bold gradient-text tool-letter';
+    imgElement.parentElement.appendChild(letterSpan);
+  } catch {
+    // Silent fail - worst case the image will just be broken
+    // but the app won't crash
+  }
+}
+
 export function AIToolCard({ tool }: AIToolCardProps) {
   // Get bookmarks context
   const { isBookmarked, toggleBookmark } = useBookmarks();
@@ -68,42 +98,35 @@ export function AIToolCard({ tool }: AIToolCardProps) {
 
   // Get the favicon URL with fallback - memoized for performance
   const faviconUrl = useMemo(() => {
-    // For both server and client, use the same approach to avoid hydration mismatch
-    if (tool.url) {
-      const domain = extractDomain(tool.url);
-      return domain ? `https://logo.clearbit.com/${encodeURIComponent(domain)}` : '/placeholder-icon.svg';
+    // For server-side rendering, use a consistent approach to avoid hydration mismatch
+    try {
+      if (tool && tool.url) {
+        const domain = extractDomain(String(tool.url));
+        return domain ? getFaviconUrl(domain) : '/placeholder-icon.svg';
+      }
+    } catch {
+      // Silent fail
     }
     return '/placeholder-icon.svg';
-  }, [tool.url]);
+  }, [tool]);
 
   // State to track if we're using a direct favicon
   const [directFaviconUrl, setDirectFaviconUrl] = React.useState<string | null>(null);
 
-  // Fetch direct favicon from the website when component mounts
+  // Set favicon URL when component mounts
   useEffect(() => {
-    if (tool.url && typeof window !== 'undefined') {
-      // Create an AbortController to cancel the fetch if the component unmounts
-      const controller = new AbortController();
+    // Only run in browser environment
+    if (typeof window === 'undefined') return;
 
-      const fetchFavicon = async () => {
-        try {
-          const directFavicon = await fetchDirectFavicon(tool.url);
-          if (directFavicon) {
-            setDirectFaviconUrl(directFavicon);
-          }
-        } catch (error) {
-          console.error('Error fetching direct favicon:', error);
-        }
-      };
-
-      fetchFavicon();
-
-      // Cleanup function to abort fetch if component unmounts
-      return () => {
-        controller.abort();
-      };
+    try {
+      // Use the tool's favicon if available
+      if (tool && tool.favicon) {
+        setDirectFaviconUrl(String(tool.favicon));
+      }
+    } catch {
+      // Silent fail
     }
-  }, [tool.url]);
+  }, [tool]);
 
   // Animation variants - memoized to prevent unnecessary re-renders
   const cardVariants = useMemo(() => ({
@@ -192,7 +215,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             {/* Logo/Favicon */}
             <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
               <Image
-                src={directFaviconUrl || faviconUrl}
+                src={directFaviconUrl || faviconUrl || '/placeholder-icon.svg'}
                 alt={`${tool.name} logo`}
                 width={32}
                 height={32}
@@ -201,40 +224,43 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                 unoptimized={true} // Skip Next.js image optimization for external images
                 onError={(e) => {
                   try {
-                    // If direct favicon or Clearbit logo fails to load, try Google's favicon service as fallback
                     const target = e.target as HTMLImageElement;
-                    const domain = extractDomain(tool.url);
+                    if (!target) return;
 
-                    // If we're already using a direct favicon and it failed, try Clearbit
-                    if (directFaviconUrl && target && target.src === directFaviconUrl && domain) {
-                      target.src = `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+                    // Safely get the domain
+                    let domain = '';
+                    if (tool && typeof tool.url === 'string') {
+                      domain = extractDomain(tool.url);
+                    }
+
+                    if (!domain) {
+                      // If no domain, show the first letter
+                      showLetterFallback(target, tool?.name || 'A');
                       return;
                     }
 
-                    // If Clearbit fails, try Google's favicon service
-                    if (target && !target.src.includes('google.com') && domain) {
-                      // Try Google's favicon service as a fallback
-                      target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                    // Simple fallback chain:
+                    // 1. If Clearbit fails, try Google favicon service
+                    if (target.src.includes('clearbit.com')) {
+                      target.src = getGoogleFaviconUrl(domain);
                       return;
                     }
 
-                    // If Google's favicon also fails or we already tried it, try DuckDuckGo
-                    if (target && target.src.includes('google.com') && !target.src.includes('duckduckgo.com') && domain) {
-                      target.src = `https://external-content.duckduckgo.com/ip3/${domain}.ico`;
+                    // 2. If Google fails, try DuckDuckGo
+                    if (target.src.includes('google.com')) {
+                      target.src = getDuckDuckGoFaviconUrl(domain);
                       return;
                     }
 
-                    // If all favicon services fail, show the first letter
-                    if (target && target.parentElement) {
-                      target.style.display = 'none';
-                      // Use a safer approach to add content
-                      const letterSpan = document.createElement('span');
-                      letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                      letterSpan.className = 'text-sm font-bold gradient-text';
-                      target.parentElement.appendChild(letterSpan);
-                    }
+                    // 3. If all services fail, show the first letter
+                    showLetterFallback(target, tool?.name || 'A');
                   } catch (error) {
-                    console.error('Error handling favicon load failure:', error);
+                    // If any error occurs, try to show the first letter
+                    try {
+                      showLetterFallback(e.target as HTMLImageElement, tool?.name || 'A');
+                    } catch {
+                      // Ultimate fallback - do nothing
+                    }
                   }
                 }}
               />

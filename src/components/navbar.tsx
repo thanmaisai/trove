@@ -5,6 +5,7 @@ import { AnimatedContainer } from './animated-container';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
+import { AuthButton } from './auth/auth-button';
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -147,6 +148,7 @@ export function Navbar() {
               >
                 {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
               </button>
+              <AuthButton />
             </div>
 
             {/* Mobile Menu Button */}
@@ -218,6 +220,9 @@ export function Navbar() {
               >
                 GitHub
               </a>
+              <div className="mt-2">
+                <AuthButton />
+              </div>
             </nav>
           </div>
         </div>

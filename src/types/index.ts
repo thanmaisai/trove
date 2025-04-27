@@ -6,7 +6,9 @@ export interface AITool {
   category: string;
   tags: string[];
   pricing: string;
-  image?: string;
-  features?: string[];
-  favicon?: string; // URL to the tool's favicon
+  image?: string | null;
+  features?: string[] | null;
+  favicon?: string | null; // URL to the tool's favicon
+  created_at?: string;
+  updated_at?: string;
 }

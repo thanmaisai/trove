@@ -1,7 +1,8 @@
 'use client';
 
-// No need to import AITool as we're only using IDs
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { supabase } from '@/lib/supabase';
+import { addBookmark as addBookmarkToSupabase, removeBookmark as removeBookmarkFromSupabase, getUserBookmarks } from '@/services/bookmarksService';
 
 interface BookmarksContextType {
   bookmarkedTools: string[]; // Array of tool IDs
@@ -9,6 +10,7 @@ interface BookmarksContextType {
   removeBookmark: (toolId: string) => void;
   isBookmarked: (toolId: string) => boolean;
   toggleBookmark: (toolId: string) => void;
+  isLoading: boolean;
 }
 
 const BookmarksContext = createContext<BookmarksContextType | undefined>(undefined);
@@ -16,44 +18,101 @@ const BookmarksContext = createContext<BookmarksContextType | undefined>(undefin
 export function BookmarksProvider({ children }: { children: ReactNode }) {
   // Initialize with empty array to avoid hydration mismatch
   const [bookmarkedTools, setBookmarkedTools] = useState<string[]>([]);
-  // Track if we've loaded from localStorage
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
-  // Load bookmarks from localStorage on initial render (client-side only)
+  // Check for authenticated user and set up auth state listener
   useEffect(() => {
-    // Skip if already loaded or not in browser
-    if (isLoaded || typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return;
 
-    const savedBookmarks = localStorage.getItem('aitools-bookmarks');
-    if (savedBookmarks) {
+    // Get current session
+    const checkSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setUserId(session?.user?.id || null);
+    };
+
+    checkSession();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user?.id || null);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Load bookmarks from Supabase if user is authenticated, otherwise from localStorage
+  useEffect(() => {
+    const loadBookmarks = async () => {
+      setIsLoading(true);
+
       try {
-        const parsedBookmarks = JSON.parse(savedBookmarks);
-        if (Array.isArray(parsedBookmarks)) {
-          setBookmarkedTools(parsedBookmarks);
+        if (userId) {
+          // User is authenticated, load from Supabase
+          const bookmarks = await getUserBookmarks(userId);
+          setBookmarkedTools(bookmarks);
+        } else {
+          // User is not authenticated, load from localStorage
+          const savedBookmarks = localStorage.getItem('aitools-bookmarks');
+          if (savedBookmarks) {
+            try {
+              const parsedBookmarks = JSON.parse(savedBookmarks);
+              if (Array.isArray(parsedBookmarks)) {
+                setBookmarkedTools(parsedBookmarks);
+              }
+            } catch {
+              // If localStorage parsing fails, use empty array
+              setBookmarkedTools([]);
+            }
+          }
         }
-      } catch (error) {
-        console.error('Error parsing bookmarks from localStorage:', error);
+      } catch {
+        // If loading bookmarks fails, use empty array
+        setBookmarkedTools([]);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoaded(true);
-  }, [isLoaded]);
+    };
 
-  // Save bookmarks to localStorage whenever they change (client-side only)
+    loadBookmarks();
+  }, [userId]);
+
+  // Save bookmarks to localStorage if user is not authenticated
   useEffect(() => {
-    if (typeof window === 'undefined' || !isLoaded) return;
+    if (typeof window === 'undefined' || isLoading || userId) return;
     localStorage.setItem('aitools-bookmarks', JSON.stringify(bookmarkedTools));
-  }, [bookmarkedTools, isLoaded]);
+  }, [bookmarkedTools, isLoading, userId]);
 
   // Add a tool to bookmarks
-  const addBookmark = (toolId: string) => {
-    if (!bookmarkedTools.includes(toolId)) {
+  const addBookmark = async (toolId: string) => {
+    if (bookmarkedTools.includes(toolId)) return;
+
+    try {
+      if (userId) {
+        // User is authenticated, save to Supabase
+        await addBookmarkToSupabase(userId, toolId);
+      }
+      // Update local state regardless
       setBookmarkedTools(prev => [...prev, toolId]);
+    } catch {
+      // Silent fail for bookmark operations - UI will remain consistent
     }
   };
 
   // Remove a tool from bookmarks
-  const removeBookmark = (toolId: string) => {
-    setBookmarkedTools(prev => prev.filter(id => id !== toolId));
+  const removeBookmark = async (toolId: string) => {
+    try {
+      if (userId) {
+        // User is authenticated, remove from Supabase
+        await removeBookmarkFromSupabase(userId, toolId);
+      }
+      // Update local state regardless
+      setBookmarkedTools(prev => prev.filter(id => id !== toolId));
+    } catch {
+      // Silent fail for bookmark operations - UI will remain consistent
+    }
   };
 
   // Check if a tool is bookmarked
@@ -77,7 +136,8 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
         addBookmark,
         removeBookmark,
         isBookmarked,
-        toggleBookmark
+        toggleBookmark,
+        isLoading
       }}
     >
       {children}
