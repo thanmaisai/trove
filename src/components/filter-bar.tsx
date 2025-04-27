@@ -76,7 +76,7 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
               transition={{ duration: 0.3 }}
               className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
                 activeCategory === 'All'
-                  ? 'bg-primary text-white'
+                  ? 'bg-violet-600 text-white font-semibold shadow-md'
                   : 'bg-accent/30 hover:bg-accent/50 text-foreground'
               }`}
               onClick={() => onFilterChange('All')}
@@ -87,25 +87,55 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
               <span className="text-xs font-medium">All</span>
             </motion.button>
 
-            {categories.map((category) => (
-              <motion.button
-                key={category}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
-                className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
-                  activeCategory === category
-                    ? 'bg-primary text-white'
-                    : 'bg-accent/30 hover:bg-accent/50 text-foreground'
-                }`}
-                onClick={() => onFilterChange(category)}
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.97 }}
-              >
-                {getCategoryIcon(category)}
-                <span className="text-xs font-medium">{category}</span>
-              </motion.button>
-            ))}
+            {categories.map((category) => {
+              // Get the appropriate background color for the active state
+              let activeBgColor = 'bg-gray-500';
+              switch (category) {
+                case 'Chatbot':
+                  activeBgColor = 'bg-blue-500';
+                  break;
+                case 'Image Generation':
+                  activeBgColor = 'bg-purple-500';
+                  break;
+                case 'Video Generation':
+                  activeBgColor = 'bg-red-500';
+                  break;
+                case 'Content Creation':
+                  activeBgColor = 'bg-orange-500';
+                  break;
+                case 'Productivity':
+                  activeBgColor = 'bg-green-500';
+                  break;
+                case 'Development':
+                  activeBgColor = 'bg-cyan-500';
+                  break;
+                case 'Search':
+                  activeBgColor = 'bg-amber-500';
+                  break;
+                default:
+                  activeBgColor = 'bg-gray-500';
+              }
+
+              return (
+                <motion.button
+                  key={category}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.3 }}
+                  className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all ${
+                    activeCategory === category
+                      ? `${activeBgColor} text-white font-semibold shadow-md`
+                      : 'bg-accent/30 hover:bg-accent/50 text-foreground'
+                  }`}
+                  onClick={() => onFilterChange(category)}
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.97 }}
+                >
+                  {getCategoryIcon(category)}
+                  <span className="text-xs font-medium">{category}</span>
+                </motion.button>
+              );
+            })}
           </motion.div>
         </div>
       </div>
