@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
   CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
-import { getFavicon, extractDomain } from '@/lib/favicon';
+import { getFavicon, extractDomain, fetchDirectFavicon } from '@/lib/favicon';
 import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
 
@@ -75,6 +75,35 @@ export function AIToolCard({ tool }: AIToolCardProps) {
 
     // Always get the favicon dynamically from the URL
     return tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg';
+  }, [tool.url]);
+
+  // State to track if we're using a direct favicon
+  const [directFaviconUrl, setDirectFaviconUrl] = React.useState<string | null>(null);
+
+  // Fetch direct favicon from the website when component mounts
+  useEffect(() => {
+    if (tool.url && typeof window !== 'undefined') {
+      // Create an AbortController to cancel the fetch if the component unmounts
+      const controller = new AbortController();
+
+      const fetchFavicon = async () => {
+        try {
+          const directFavicon = await fetchDirectFavicon(tool.url);
+          if (directFavicon) {
+            setDirectFaviconUrl(directFavicon);
+          }
+        } catch (error) {
+          console.error('Error fetching direct favicon:', error);
+        }
+      };
+
+      fetchFavicon();
+
+      // Cleanup function to abort fetch if component unmounts
+      return () => {
+        controller.abort();
+      };
+    }
   }, [tool.url]);
 
   // Animation variants - memoized to prevent unnecessary re-renders
@@ -165,7 +194,7 @@ export function AIToolCard({ tool }: AIToolCardProps) {
             <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
               {typeof window !== 'undefined' ? (
                 <Image
-                  src={faviconUrl}
+                  src={directFaviconUrl || faviconUrl}
                   alt={`${tool.name} logo`}
                   width={32}
                   height={32}
@@ -174,10 +203,17 @@ export function AIToolCard({ tool }: AIToolCardProps) {
                   unoptimized={true} // Skip Next.js image optimization for external images
                   onError={(e) => {
                     try {
-                      // If Clearbit logo fails to load, try Google's favicon service as fallback
+                      // If direct favicon or Clearbit logo fails to load, try Google's favicon service as fallback
                       const target = e.target as HTMLImageElement;
                       const domain = extractDomain(tool.url);
 
+                      // If we're already using a direct favicon and it failed, try Clearbit
+                      if (directFaviconUrl && target && target.src === directFaviconUrl && domain) {
+                        target.src = `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+                        return;
+                      }
+
+                      // If Clearbit fails, try Google's favicon service
                       if (target && !target.src.includes('google.com') && domain) {
                         // Try Google's favicon service as a fallback
                         target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;

@@ -8,4 +8,5 @@ export interface AITool {
   pricing: string;
   image?: string;
   features?: string[];
+  favicon?: string; // URL to the tool's favicon
 }

@@ -6,6 +6,7 @@ import { Search, X, Tag, Bookmark } from 'lucide-react';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { AITool } from '@/types';
 import Image from 'next/image';
+import { getFavicon, extractDomain } from '@/lib/favicon';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -104,21 +105,7 @@ export function CommandPalette({
               }
             }
           } else if (activeTab === 'bookmarks') {
-            // Handle bookmarked tools
-            let bookmarkedItems = [];
-
-            if (searchQuery.trim() === '') {
-              // When no search, show all bookmarked tools
-              bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
-            } else {
-              // When searching, filter bookmarked tools by search query
-              bookmarkedItems = tools.filter(tool =>
-                bookmarkedTools.includes(tool.id) &&
-                (tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                 tool.description.toLowerCase().includes(searchQuery.toLowerCase()))
-              );
-            }
-
+            const bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
             if (selectedIndex < bookmarkedItems.length) {
               window.open(bookmarkedItems[selectedIndex].url, '_blank');
               handleClose();
@@ -216,38 +203,40 @@ export function CommandPalette({
                 </button>
               </div>
 
-              {/* Minimal tabs */}
+              {/* Tabs */}
               <div className="flex border-b border-border/20">
                 <button
-                  className={`flex-1 px-3 py-1.5 text-xs font-medium ${
-                    activeTab === 'tools'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-muted-foreground hover:text-foreground'
+                  className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
+                    activeTab === 'tools' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'
                   }`}
-                  onClick={() => setActiveTab('tools')}
+                  onClick={() => {
+                    setActiveTab('tools');
+                    setSelectedIndex(0);
+                  }}
                 >
                   Tools
                 </button>
                 <button
-                  className={`flex-1 px-3 py-1.5 text-xs font-medium ${
-                    activeTab === 'categories'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-muted-foreground hover:text-foreground'
+                  className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
+                    activeTab === 'categories' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'
                   }`}
-                  onClick={() => setActiveTab('categories')}
+                  onClick={() => {
+                    setActiveTab('categories');
+                    setSelectedIndex(0);
+                  }}
                 >
                   Categories
                 </button>
                 <button
-                  className={`flex-1 px-3 py-1.5 text-xs font-medium flex items-center justify-center gap-1 ${
-                    activeTab === 'bookmarks'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-muted-foreground hover:text-foreground'
+                  className={`flex-1 px-3 py-1.5 text-xs font-medium transition-colors ${
+                    activeTab === 'bookmarks' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'
                   }`}
-                  onClick={() => setActiveTab('bookmarks')}
+                  onClick={() => {
+                    setActiveTab('bookmarks');
+                    setSelectedIndex(0);
+                  }}
                 >
-                  <Bookmark className="h-3 w-3" />
-                  <span>Bookmarks</span>
+                  Bookmarks
                 </button>
               </div>
 
@@ -271,21 +260,39 @@ export function CommandPalette({
                               onClick={() => handleToolClick(tool)}
                               onMouseEnter={() => setSelectedIndex(index)}
                             >
-                              {tool.favicon ? (
-                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                  <Image
-                                    src={tool.favicon}
-                                    alt={tool.name}
-                                    fill
-                                    sizes="20px"
-                                    className="object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
-                                  <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
-                                </div>
-                              )}
+                              <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                <Image
+                                  src={tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg')}
+                                  alt={tool.name}
+                                  fill
+                                  sizes="20px"
+                                  className="object-cover"
+                                  unoptimized={true}
+                                  onError={(e) => {
+                                    try {
+                                      const target = e.target as HTMLImageElement;
+                                      const domain = extractDomain(tool.url);
+                                      
+                                      if (target && domain) {
+                                        // Try Google's favicon service as a fallback
+                                        target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                                        return;
+                                      }
+                                      
+                                      // If all favicon services fail, show the first letter
+                                      if (target && target.parentElement) {
+                                        target.style.display = 'none';
+                                        const letterSpan = document.createElement('span');
+                                        letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                                        letterSpan.className = 'text-xs font-bold';
+                                        target.parentElement.appendChild(letterSpan);
+                                      }
+                                    } catch (error) {
+                                      console.error('Error handling favicon load failure:', error);
+                                    }
+                                  }}
+                                />
+                              </div>
                               <div className="flex-1 min-w-0">
                                 <div className="font-medium text-xs truncate">{tool.name}</div>
                               </div>
@@ -374,21 +381,39 @@ export function CommandPalette({
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
-                                {tool.favicon ? (
-                                  <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                    <Image
-                                      src={tool.favicon}
-                                      alt={tool.name}
-                                      fill
-                                      sizes="20px"
-                                      className="object-cover"
-                                    />
-                                  </div>
-                                ) : (
-                                  <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
-                                    <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
-                                  </div>
-                                )}
+                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                  <Image
+                                    src={tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg')}
+                                    alt={tool.name}
+                                    fill
+                                    sizes="20px"
+                                    className="object-cover"
+                                    unoptimized={true}
+                                    onError={(e) => {
+                                      try {
+                                        const target = e.target as HTMLImageElement;
+                                        const domain = extractDomain(tool.url);
+                                        
+                                        if (target && domain) {
+                                          // Try Google's favicon service as a fallback
+                                          target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                                          return;
+                                        }
+                                        
+                                        // If all favicon services fail, show the first letter
+                                        if (target && target.parentElement) {
+                                          target.style.display = 'none';
+                                          const letterSpan = document.createElement('span');
+                                          letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                                          letterSpan.className = 'text-xs font-bold';
+                                          target.parentElement.appendChild(letterSpan);
+                                        }
+                                      } catch (error) {
+                                        console.error('Error handling favicon load failure:', error);
+                                      }
+                                    }}
+                                  />
+                                </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="font-medium text-xs truncate">{tool.name}</div>
                                 </div>
@@ -413,21 +438,39 @@ export function CommandPalette({
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
-                                {tool.favicon ? (
-                                  <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                    <Image
-                                      src={tool.favicon}
-                                      alt={tool.name}
-                                      fill
-                                      sizes="20px"
-                                      className="object-cover"
-                                    />
-                                  </div>
-                                ) : (
-                                  <div className="h-5 w-5 rounded-md bg-accent flex items-center justify-center">
-                                    <span className="text-xs font-bold">{tool.name.charAt(0)}</span>
-                                  </div>
-                                )}
+                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
+                                  <Image
+                                    src={tool.favicon || (tool.url ? getFavicon(tool.url) : '/placeholder-icon.svg')}
+                                    alt={tool.name}
+                                    fill
+                                    sizes="20px"
+                                    className="object-cover"
+                                    unoptimized={true}
+                                    onError={(e) => {
+                                      try {
+                                        const target = e.target as HTMLImageElement;
+                                        const domain = extractDomain(tool.url);
+                                        
+                                        if (target && domain) {
+                                          // Try Google's favicon service as a fallback
+                                          target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+                                          return;
+                                        }
+                                        
+                                        // If all favicon services fail, show the first letter
+                                        if (target && target.parentElement) {
+                                          target.style.display = 'none';
+                                          const letterSpan = document.createElement('span');
+                                          letterSpan.textContent = tool.name.charAt(0).toUpperCase();
+                                          letterSpan.className = 'text-xs font-bold';
+                                          target.parentElement.appendChild(letterSpan);
+                                        }
+                                      } catch (error) {
+                                        console.error('Error handling favicon load failure:', error);
+                                      }
+                                    }}
+                                  />
+                                </div>
                                 <div className="flex-1 min-w-0">
                                   <div className="font-medium text-xs truncate">{tool.name}</div>
                                 </div>
