@@ -2,7 +2,7 @@
 
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
-import { AIToolCard } from './ai-tool-card';
+import { LazyAIToolCard } from './lazy-ai-tool-card';
 
 interface FeaturedToolsProps {
   tools: AITool[];
@@ -11,7 +11,7 @@ interface FeaturedToolsProps {
 export function FeaturedTools({ tools }: FeaturedToolsProps) {
   // Get 3 featured tools (you can implement your own logic to determine featured tools)
   const featuredTools = tools.slice(0, 3);
-  
+
   return (
     <section className="py-16 relative" id="popular">
       {/* Background Elements */}
@@ -19,9 +19,9 @@ export function FeaturedTools({ tools }: FeaturedToolsProps) {
         <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-primary/5 rounded-full filter blur-3xl"></div>
         <div className="absolute bottom-1/4 left-1/4 w-64 h-64 bg-secondary/5 rounded-full filter blur-3xl"></div>
       </div>
-      
+
       <div className="container mx-auto px-4 relative z-10">
-        <motion.div 
+        <motion.div
           className="text-center mb-12"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -33,7 +33,7 @@ export function FeaturedTools({ tools }: FeaturedToolsProps) {
             Discover the most popular AI tools that are revolutionizing how we work and create
           </p>
         </motion.div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {featuredTools.map((tool, index) => (
             <motion.div
@@ -50,13 +50,13 @@ export function FeaturedTools({ tools }: FeaturedToolsProps) {
                     Featured
                   </div>
                 </div>
-                <AIToolCard tool={tool} />
+                <LazyAIToolCard tool={tool} />
               </div>
             </motion.div>
           ))}
         </div>
-        
-        <motion.div 
+
+        <motion.div
           className="text-center mt-12"
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}

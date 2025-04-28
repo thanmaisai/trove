@@ -1,15 +1,16 @@
 'use client';
 
-import { AIToolCard } from '@/components/ai-tool-card';
 import { AnimatedContainer } from '@/components/animated-container';
 import { Navbar } from '@/components/navbar';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { motion } from 'framer-motion';
-import { Bookmark, Loader2 } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { getAllAITools } from '@/services/aiToolsService';
 import { AITool } from '@/types';
+import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
+import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
 
 export default function BookmarksPage() {
   // Get bookmarked tools
@@ -21,15 +22,19 @@ export default function BookmarksPage() {
   // Fetch all tools from Supabase
   useEffect(() => {
     async function fetchTools() {
+      console.log('Bookmarks page: Starting to fetch AI tools...');
       try {
         setIsLoading(true);
         const data = await getAllAITools();
+        console.log(`Bookmarks page: Successfully fetched ${data.length} AI tools`);
         setTools(data);
         setError(null);
       } catch (err) {
+        console.error('Bookmarks page: Error while fetching tools:', err);
         setError('Failed to load AI tools. Please try again later.');
       } finally {
         setIsLoading(false);
+        console.log('Bookmarks page: Finished loading state');
       }
     }
 
@@ -65,17 +70,15 @@ export default function BookmarksPage() {
                 </p>
               </div>
 
-              {/* Loading State */}
+              {/* Loading State with Shimmer UI */}
               {isLoading ? (
-                <AnimatedContainer className="text-center py-16">
-                  <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
-                    <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-                    <h3 className="text-xl font-bold mb-2 gradient-text">Loading Bookmarks</h3>
-                    <p className="text-muted-foreground">
-                      Please wait while we fetch your bookmarked tools...
-                    </p>
+                <div>
+                  <div className="mb-6">
+                    <div className="h-8 w-48 bg-foreground/10 rounded shimmer mb-2"></div>
+                    <div className="h-4 w-64 bg-foreground/10 rounded shimmer"></div>
                   </div>
-                </AnimatedContainer>
+                  <ShimmerCardGrid count={10} />
+                </div>
               ) : error ? (
                 /* Error State */
                 <AnimatedContainer className="text-center py-16">
@@ -117,7 +120,7 @@ export default function BookmarksPage() {
                 /* Results State */
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {bookmarkedAITools.map((tool: AITool) => (
-                    <AIToolCard key={tool.id} tool={tool} />
+                    <LazyAIToolCard key={tool.id} tool={tool} />
                   ))}
                 </div>
               )}

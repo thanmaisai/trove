@@ -89,7 +89,8 @@ function showLetterFallback(imgElement: HTMLImageElement | null, name: string = 
   }
 }
 
-export function AIToolCard({ tool }: AIToolCardProps) {
+// Default export for lazy loading compatibility
+function AIToolCard({ tool }: AIToolCardProps) {
   // Get bookmarks context
   const { isBookmarked, toggleBookmark } = useBookmarks();
 
@@ -359,3 +360,9 @@ export function AIToolCard({ tool }: AIToolCardProps) {
     </motion.div>
   );
 }
+
+// Named export for direct imports
+export { AIToolCard };
+
+// Default export for lazy loading
+export default AIToolCard;
