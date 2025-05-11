@@ -5,8 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Tag, Bookmark } from 'lucide-react';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { AITool } from '@/types';
-import Image from 'next/image';
-import { extractDomain } from '@/lib/favicon';
+import { Favicon } from '@/components/favicon';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -260,38 +259,11 @@ export function CommandPalette({
                               onClick={() => handleToolClick(tool)}
                               onMouseEnter={() => setSelectedIndex(index)}
                             >
-                              <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                <Image
-                                  src={tool.favicon || (tool.url ? `https://logo.clearbit.com/${encodeURIComponent(extractDomain(tool.url))}` : '/placeholder-icon.svg')}
-                                  alt={tool.name}
-                                  fill
-                                  sizes="20px"
-                                  className="object-cover"
-                                  unoptimized={true}
-                                  suppressHydrationWarning
-                                  onError={(e) => {
-                                    try {
-                                      const target = e.target as HTMLImageElement;
-                                      const domain = extractDomain(tool.url);
-
-                                      if (target && domain) {
-                                        // Try Google's favicon service as a fallback
-                                        target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-                                        return;
-                                      }
-
-                                      // If all favicon services fail, show the first letter
-                                      if (target && target.parentElement) {
-                                        target.style.display = 'none';
-                                        const letterSpan = document.createElement('span');
-                                        letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                                        letterSpan.className = 'text-xs font-bold';
-                                        target.parentElement.appendChild(letterSpan);
-                                      }
-                                    } catch (error) {
-                                      console.error('Error handling favicon load failure:', error);
-                                    }
-                                  }}
+                              <div className="h-5 w-5">
+                                <Favicon
+                                  url={tool.url}
+                                  name={tool.name}
+                                  size={20}
                                 />
                               </div>
                               <div className="flex-1 min-w-0">
@@ -382,38 +354,11 @@ export function CommandPalette({
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
-                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                  <Image
-                                    src={tool.favicon || (tool.url ? `https://logo.clearbit.com/${encodeURIComponent(extractDomain(tool.url))}` : '/placeholder-icon.svg')}
-                                    alt={tool.name}
-                                    fill
-                                    sizes="20px"
-                                    className="object-cover"
-                                    unoptimized={true}
-                                    suppressHydrationWarning
-                                    onError={(e) => {
-                                      try {
-                                        const target = e.target as HTMLImageElement;
-                                        const domain = extractDomain(tool.url);
-
-                                        if (target && domain) {
-                                          // Try Google's favicon service as a fallback
-                                          target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-                                          return;
-                                        }
-
-                                        // If all favicon services fail, show the first letter
-                                        if (target && target.parentElement) {
-                                          target.style.display = 'none';
-                                          const letterSpan = document.createElement('span');
-                                          letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                                          letterSpan.className = 'text-xs font-bold';
-                                          target.parentElement.appendChild(letterSpan);
-                                        }
-                                      } catch (error) {
-                                        console.error('Error handling favicon load failure:', error);
-                                      }
-                                    }}
+                                <div className="h-5 w-5">
+                                  <Favicon
+                                    url={tool.url}
+                                    name={tool.name}
+                                    size={20}
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
@@ -440,38 +385,11 @@ export function CommandPalette({
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
                               >
-                                <div className="h-5 w-5 relative rounded-md overflow-hidden">
-                                  <Image
-                                    src={tool.favicon || (tool.url ? `https://logo.clearbit.com/${encodeURIComponent(extractDomain(tool.url))}` : '/placeholder-icon.svg')}
-                                    alt={tool.name}
-                                    fill
-                                    sizes="20px"
-                                    className="object-cover"
-                                    unoptimized={true}
-                                    suppressHydrationWarning
-                                    onError={(e) => {
-                                      try {
-                                        const target = e.target as HTMLImageElement;
-                                        const domain = extractDomain(tool.url);
-
-                                        if (target && domain) {
-                                          // Try Google's favicon service as a fallback
-                                          target.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
-                                          return;
-                                        }
-
-                                        // If all favicon services fail, show the first letter
-                                        if (target && target.parentElement) {
-                                          target.style.display = 'none';
-                                          const letterSpan = document.createElement('span');
-                                          letterSpan.textContent = tool.name.charAt(0).toUpperCase();
-                                          letterSpan.className = 'text-xs font-bold';
-                                          target.parentElement.appendChild(letterSpan);
-                                        }
-                                      } catch (error) {
-                                        console.error('Error handling favicon load failure:', error);
-                                      }
-                                    }}
+                                <div className="h-5 w-5">
+                                  <Favicon
+                                    url={tool.url}
+                                    name={tool.name}
+                                    size={20}
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">

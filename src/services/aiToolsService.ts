@@ -44,10 +44,12 @@ function enhanceLocalTools(tools: AITool[]): AITool[] {
       try {
         const domain = extractDomain(tool.url);
         if (domain) {
+          // Set favicon URL - the Favicon component will handle fallbacks
           tool.favicon = getFaviconUrl(domain);
         }
       } catch {
         // Silent fail - will use null favicon
+        // The Favicon component will handle fallbacks
       }
     }
     return tool;
@@ -154,13 +156,14 @@ export async function addAITool(tool: Omit<AITool, 'id' | 'favicon'>): Promise<A
     if (tool && tool.url && typeof tool.url === 'string') {
       const domain = extractDomain(tool.url);
       if (domain) {
-        // Use Clearbit for favicon
+        // Use Clearbit for favicon - the Favicon component will handle fallbacks
         favicon = getFaviconUrl(domain);
       }
     }
   } catch (err) {
     console.warn('Failed to get favicon:', err);
     // Silent fail - will use null favicon
+    // The Favicon component will handle fallbacks
   }
 
   try {
@@ -191,13 +194,14 @@ export async function updateAITool(id: string, tool: Partial<AITool>): Promise<A
     if (tool && tool.url && typeof tool.url === 'string') {
       const domain = extractDomain(tool.url);
       if (domain) {
-        // Use Clearbit for favicon
+        // Use Clearbit for favicon - the Favicon component will handle fallbacks
         updatedTool.favicon = getFaviconUrl(domain);
       }
     }
   } catch (err) {
     console.warn('Failed to update favicon:', err);
     // Silent fail - will keep existing favicon
+    // The Favicon component will handle fallbacks
   }
 
   try {
