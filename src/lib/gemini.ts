@@ -11,17 +11,17 @@ export const isGeminiAvailable = !!apiKey;
 export async function searchForAgenticTools(sourceUrl: string): Promise<{ name: string; url: string }[]> {
   try {
     const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
-    
+
     const prompt = `Search ${sourceUrl} for new AI tools launched in the past 7-10 days that are described as 'agentic', 'autonomous agents', or involve 'task automation'. List their names and direct URLs in JSON format like this: [{"name": "Tool Name", "url": "https://tool-url.com"}]`;
-    
+
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text();
-    
+
     // Extract JSON from the response
     const jsonMatch = text.match(/\[.*\]/s);
     if (!jsonMatch) return [];
-    
+
     try {
       const tools = JSON.parse(jsonMatch[0]);
       return tools;
@@ -36,10 +36,20 @@ export async function searchForAgenticTools(sourceUrl: string): Promise<{ name: 
 }
 
 // Function to verify if a tool is agentic and extract its data
-export async function verifyAndExtractToolData(url: string): Promise<any | null> {
+export interface AIToolData {
+  name: string;
+  description: string;
+  url: string;
+  category: string;
+  tags?: string[];
+  pricing?: string;
+  features?: string[];
+}
+
+export async function verifyAndExtractToolData(url: string): Promise<AIToolData | null> {
   try {
     const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
-    
+
     const prompt = `Analyze the content at the URL: ${url}.
     1. Confirm if this tool primarily functions as an 'agentic' AI (can it understand goals, plan steps, execute tasks autonomously across multiple interactions or applications?). Answer Yes/No.
     2. If Yes, extract the following information based *only* on the website content, format it as JSON:
@@ -51,28 +61,28 @@ export async function verifyAndExtractToolData(url: string): Promise<any | null>
        - pricing: [Briefly mention pricing model if obvious, e.g., 'Free Trial', 'Subscription', 'Freemium', 'Contact Sales', or 'Unknown']
        - features: [List 2-3 key features as a JSON array of strings, if available]
     If No to question 1, or if extraction fails, return null or an empty JSON object.`;
-    
+
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text();
-    
+
     // Check if the tool is not agentic
     if (text.toLowerCase().includes('no') && !text.toLowerCase().includes('yes')) {
       return null;
     }
-    
+
     // Extract JSON from the response
     const jsonMatch = text.match(/\{.*\}/s);
     if (!jsonMatch) return null;
-    
+
     try {
       const toolData = JSON.parse(jsonMatch[0]);
-      
+
       // Validate required fields
       if (!toolData.name || !toolData.description || !toolData.url || !toolData.category) {
         return null;
       }
-      
+
       return toolData;
     } catch (e) {
       console.error('Failed to parse JSON from Gemini response:', e);

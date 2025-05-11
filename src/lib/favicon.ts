@@ -55,3 +55,15 @@ export function getBestFaviconUrl(url: string): string {
     return '/placeholder-icon.svg';
   }
 }
+
+/**
+ * Attempts to fetch a favicon directly from the website
+ * Note: This is a stub function for compatibility with migrateToSupabase.ts
+ * In a browser environment, this would make a fetch request
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function fetchDirectFavicon(domain: string): Promise<string | null> {
+  // In a Node.js environment, we can't easily fetch the favicon directly
+  // So we'll just return null and let the caller fall back to other methods
+  return null;
+}

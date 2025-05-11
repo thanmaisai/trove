@@ -1,4 +1,4 @@
-import { supabase, isSupabaseAvailable } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { AITool } from '@/types';
 import { extractDomain, getFaviconUrl } from '@/lib/favicon';
 import { aiTools as localAiTools } from '@/data/tools';
@@ -185,7 +185,7 @@ export async function addAITool(tool: Omit<AITool, 'id' | 'favicon'>): Promise<A
 // Update an existing AI tool with better error handling
 export async function updateAITool(id: string, tool: Partial<AITool>): Promise<AITool> {
   // If URL changed, get new favicon
-  let updatedTool = { ...tool };
+  const updatedTool = { ...tool };
 
   try {
     if (tool && tool.url && typeof tool.url === 'string') {

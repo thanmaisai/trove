@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { AITool } from '@/types';
+// No need to import AIToolData as it's not used directly in this file
 import { searchForAgenticTools, verifyAndExtractToolData, isGeminiAvailable } from '@/lib/gemini';
 import { toolDiscoverySources } from '@/config/sources';
 import { extractDomain, getFaviconUrl } from '@/lib/favicon';
@@ -21,7 +21,14 @@ export async function discoverAndAddAgenticTools(): Promise<{
   errors: string[];
 }> {
   // Initialize tracking metrics
-  const result = {
+  const result: {
+    sourcesChecked: string[];
+    candidatesFound: number;
+    duplicatesFiltered: number;
+    verifiedAgentic: number;
+    addedToDatabase: number;
+    errors: string[];
+  } = {
     sourcesChecked: [],
     candidatesFound: 0,
     duplicatesFiltered: 0,
@@ -42,21 +49,23 @@ export async function discoverAndAddAgenticTools(): Promise<{
       .select('url');
 
     if (fetchError) {
-      throw new Error(`Failed to fetch existing tools: ${fetchError.message}`);
+      const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);
+      throw new Error(`Failed to fetch existing tools: ${errorMessage}`);
     }
 
     // Create a Set of existing URLs for efficient lookup
     const existingUrls = new Set(existingTools.map(tool => tool.url.toLowerCase()));
 
     // Step 2: Iterate through each source and find candidate tools
-    let candidateTools = [];
+    let candidateTools: { name: string; url: string }[] = [];
     for (const source of toolDiscoverySources) {
       result.sourcesChecked.push(source);
       try {
         const toolsFromSource = await searchForAgenticTools(source);
         candidateTools = [...candidateTools, ...toolsFromSource];
       } catch (error) {
-        result.errors.push(`Error searching source ${source}: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        result.errors.push(`Error searching source ${source}: ${errorMessage}`);
       }
     }
 
@@ -80,7 +89,8 @@ export async function discoverAndAddAgenticTools(): Promise<{
           result.verifiedAgentic++;
         }
       } catch (error) {
-        result.errors.push(`Error verifying tool ${candidate.name}: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        result.errors.push(`Error verifying tool ${candidate.name}: ${errorMessage}`);
       }
     }
 
@@ -95,7 +105,8 @@ export async function discoverAndAddAgenticTools(): Promise<{
           .maybeSingle();
 
         if (checkError) {
-          result.errors.push(`Error checking for existing tool ${tool.name}: ${checkError.message}`);
+          const errorMessage = checkError instanceof Error ? checkError.message : String(checkError);
+          result.errors.push(`Error checking for existing tool ${tool.name}: ${errorMessage}`);
           continue;
         }
 
@@ -124,7 +135,8 @@ export async function discoverAndAddAgenticTools(): Promise<{
           }]);
 
         if (insertError) {
-          result.errors.push(`Error inserting tool ${tool.name}: ${insertError.message}`);
+          const errorMessage = insertError instanceof Error ? insertError.message : String(insertError);
+          result.errors.push(`Error inserting tool ${tool.name}: ${errorMessage}`);
           continue;
         }
 
@@ -145,16 +157,19 @@ export async function discoverAndAddAgenticTools(): Promise<{
           }
         } catch (faviconError) {
           // Non-critical error, just log it
-          result.errors.push(`Error updating favicon for ${tool.name}: ${faviconError.message}`);
+          const errorMessage = faviconError instanceof Error ? faviconError.message : String(faviconError);
+          result.errors.push(`Error updating favicon for ${tool.name}: ${errorMessage}`);
         }
       } catch (error) {
-        result.errors.push(`Error processing tool ${tool.name}: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        result.errors.push(`Error processing tool ${tool.name}: ${errorMessage}`);
       }
     }
 
     return result;
   } catch (error) {
-    result.errors.push(`Critical error in discovery process: ${error.message}`);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    result.errors.push(`Critical error in discovery process: ${errorMessage}`);
     return result;
   }
 }

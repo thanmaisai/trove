@@ -255,7 +255,7 @@ function AIToolCard({ tool }: AIToolCardProps) {
 
                     // 3. If all services fail, show the first letter
                     showLetterFallback(target, tool?.name || 'A');
-                  } catch (error) {
+                  } catch {
                     // If any error occurs, try to show the first letter
                     try {
                       showLetterFallback(e.target as HTMLImageElement, tool?.name || 'A');

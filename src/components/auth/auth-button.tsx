@@ -6,7 +6,7 @@ import { LogIn, LogOut } from 'lucide-react';
 
 export function AuthButton() {
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ id: string } | null>(null);
 
   // Check for user on component mount
   useEffect(() => {
