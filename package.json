@@ -14,7 +14,16 @@
     "discover": "node scripts/standaloneDiscovery.js",
     "discover:limited": "MAX_SOURCES=1 node scripts/standaloneDiscovery.js",
     "discover:all": "MAX_SOURCES=7 node scripts/standaloneDiscovery.js",
-    "discover:mock": "USE_MOCK_DATA=true MAX_SOURCES=1 node scripts/standaloneDiscovery.js"
+    "discover:mock": "USE_MOCK_DATA=true MAX_SOURCES=1 node scripts/standaloneDiscovery.js",
+    "discover:optimized": "node scripts/optimizedDiscovery.js",
+    "discover:optimized:mock": "USE_MOCK_DATA=true node scripts/optimizedDiscovery.js",
+    "discover:optimized:limited": "MAX_SOURCES=1 node scripts/optimizedDiscovery.js",
+    "discover:optimized:all": "node scripts/optimizedDiscovery.js --all-sources",
+    "discover:optimized:strict": "node scripts/optimizedDiscovery.js --strict-dupes",
+    "discover:optimized:strict-all": "node scripts/optimizedDiscovery.js --all-sources --strict-dupes",
+    "remove-duplicates": "node scripts/removeDuplicates.js",
+    "remove-duplicates:strict": "node scripts/removeDuplicates.js --strict",
+    "remove-duplicates:force": "node scripts/removeDuplicates.js --force"
   },
   "dependencies": {
     "@google/generative-ai": "^0.2.1",
@@ -23,11 +32,16 @@
     "@supabase/supabase-js": "^2.49.4",
     "clsx": "^2.1.1",
     "framer-motion": "^12.9.2",
+    "lru-cache": "^10.4.3",
     "lucide-react": "^0.503.0",
     "next": "15.3.1",
+    "p-limit": "^3.1.0",
+    "p-retry": "^4.6.2",
+    "p-throttle": "^4.1.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.2.0"
+    "tailwind-merge": "^3.2.0",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
