@@ -1,72 +1,95 @@
-import { supabase } from '@/lib/supabase';
 import { AITool } from '@/types';
+import {
+  fetchFromSupabase,
+  createItem,
+  deleteItem
+} from '@/lib/api-client';
 
-// Get all bookmarks for a user
+// Table name constant to avoid typos
+const BOOKMARKS_TABLE = 'bookmarks';
+
+// Cache key prefixes
+const CACHE_KEYS = {
+  USER_BOOKMARKS: 'user_bookmarks_',
+  BOOKMARKED_TOOLS: 'bookmarked_tools_',
+};
+
+/**
+ * Get all bookmarks for a user
+ */
 export async function getUserBookmarks(userId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('bookmarks')
-    .select('tool_id')
-    .eq('user_id', userId);
-
-  if (error) {
-    throw new Error(`Failed to fetch bookmarks: ${error.message}`);
-  }
+  const data = await fetchFromSupabase<any[]>(
+    BOOKMARKS_TABLE,
+    (builder) => builder.select('tool_id').eq('user_id', userId),
+    `${CACHE_KEYS.USER_BOOKMARKS}${userId}`
+  );
 
   return data?.map(bookmark => bookmark.tool_id) || [];
 }
 
-// Get all bookmarked tools for a user
+/**
+ * Get all bookmarked tools for a user
+ */
 export async function getBookmarkedTools(userId: string): Promise<AITool[]> {
-  const { data, error } = await supabase
-    .from('bookmarks')
-    .select('ai_tools(*)')
-    .eq('user_id', userId);
-
-  if (error) {
-    throw new Error(`Failed to fetch bookmarked tools: ${error.message}`);
-  }
+  const data = await fetchFromSupabase<any[]>(
+    BOOKMARKS_TABLE,
+    (builder) => builder.select('ai_tools(*)').eq('user_id', userId),
+    `${CACHE_KEYS.BOOKMARKED_TOOLS}${userId}`
+  );
 
   return data?.map(item => item.ai_tools) || [];
 }
 
-// Add a bookmark
+/**
+ * Add a bookmark
+ */
 export async function addBookmark(userId: string, toolId: string): Promise<void> {
-  const { error } = await supabase
-    .from('bookmarks')
-    .insert([
-      { user_id: userId, tool_id: toolId }
-    ]);
-
-  if (error) {
-    throw new Error(`Failed to add bookmark: ${error.message}`);
-  }
+  await createItem(
+    BOOKMARKS_TABLE,
+    { user_id: userId, tool_id: toolId },
+    `${CACHE_KEYS.USER_BOOKMARKS}${userId}`
+  );
 }
 
-// Remove a bookmark
+/**
+ * Remove a bookmark
+ * Note: We're using a custom query here since deleteItem only supports deleting by ID
+ */
 export async function removeBookmark(userId: string, toolId: string): Promise<void> {
-  const { error } = await supabase
-    .from('bookmarks')
-    .delete()
-    .eq('user_id', userId)
-    .eq('tool_id', toolId);
+  await fetchFromSupabase(
+    BOOKMARKS_TABLE,
+    (builder) => builder.delete().eq('user_id', userId).eq('tool_id', toolId),
+    `delete_${CACHE_KEYS.USER_BOOKMARKS}${userId}_${toolId}`,
+    null
+  );
 
-  if (error) {
-    throw new Error(`Failed to remove bookmark: ${error.message}`);
-  }
+  // Invalidate the cache for this user's bookmarks
+  await fetchFromSupabase(
+    BOOKMARKS_TABLE,
+    (builder) => builder.select('*').limit(1), // Dummy query to invalidate cache
+    `${CACHE_KEYS.USER_BOOKMARKS}${userId}`,
+    null,
+    0 // Set TTL to 0 to force cache invalidation
+  );
 }
 
-// Check if a tool is bookmarked by a user
+/**
+ * Check if a tool is bookmarked by a user
+ */
 export async function isToolBookmarked(userId: string, toolId: string): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('bookmarks')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('tool_id', toolId)
-    .single();
+  try {
+    const data = await fetchFromSupabase<any[]>(
+      BOOKMARKS_TABLE,
+      (builder) => builder.select('id').eq('user_id', userId).eq('tool_id', toolId),
+      `is_bookmarked_${userId}_${toolId}`
+    );
 
-  if (error && error.code !== 'PGRST116') { // PGRST116 is the error code for no rows returned
-    throw new Error(`Failed to check bookmark: ${error.message}`);
+    return data && data.length > 0;
+  } catch (error) {
+    // If the error is because no rows were found, return false
+    if (error instanceof Error && error.message.includes('PGRST116')) {
+      return false;
+    }
+    throw error;
   }
-
-  return !!data;
 }

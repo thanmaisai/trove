@@ -128,7 +128,8 @@ async function retryWithBackoff(operation, maxRetries = 5, initialDelay = 1000) 
 async function searchForAgenticTools(genAI, sourceUrl) {
   return retryWithBackoff(async () => {
     try {
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+      // Try to use gemini-1.5-flash which has higher rate limits
+      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
       const prompt = `Visit the website ${sourceUrl} and find AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
 
@@ -302,7 +303,8 @@ If you can't find exactly 5 tools, return as many as you can find. Don't make up
 async function verifyAndExtractToolData(genAI, url) {
   return retryWithBackoff(async () => {
     try {
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+      // Try to use gemini-1.5-flash which has higher rate limits
+      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
       const prompt = `Visit and analyze the website at URL: ${url}.
 
@@ -447,8 +449,8 @@ async function discoverAndAddAgenticTools(options = {}) {
   // Default options
   const config = {
     maxSourcesToProcess: process.env.MAX_SOURCES || 3, // Process only the first 3 sources by default
-    delayBetweenSources: 10000, // 10 seconds
-    delayBetweenVerifications: 15000, // 15 seconds
+    delayBetweenSources: 30000, // 30 seconds
+    delayBetweenVerifications: 45000, // 45 seconds
     ...options
   };
 

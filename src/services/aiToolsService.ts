@@ -1,40 +1,23 @@
-import { supabase } from '@/lib/supabase';
 import { AITool } from '@/types';
 import { extractDomain, getFaviconUrl } from '@/lib/favicon';
 import { aiTools as localAiTools } from '@/data/tools';
+import {
+  fetchFromSupabase,
+  createItem,
+  updateItem,
+  deleteItem,
+  clearCache
+} from '@/lib/api-client';
 
-// Fetch all AI tools from Supabase with fallback to local data
-export async function getAllAITools(): Promise<AITool[]> {
-  try {
-    // Try to fetch from Supabase first
-    const { data, error } = await supabase
-      .from('ai_tools')
-      .select('*')
-      .order('name');
+// Table name constant to avoid typos
+const AI_TOOLS_TABLE = 'ai_tools';
 
-    // If there's an error or no data, log it and use local data
-    if (error) {
-      console.error('Supabase error:', error.message);
-      console.log('Falling back to local data');
-      return enhanceLocalTools(localAiTools);
-    }
-
-    // If we got data from Supabase, return it
-    if (data && data.length > 0) {
-      console.log(`Successfully fetched ${data.length} tools from Supabase`);
-      return data;
-    }
-
-    // If no data from Supabase, use local data
-    console.log('No data from Supabase, using local data');
-    return enhanceLocalTools(localAiTools);
-  } catch (err) {
-    // If any error occurs during the fetch, use local data
-    console.error('Error fetching from Supabase:', err);
-    console.log('Falling back to local data due to error');
-    return enhanceLocalTools(localAiTools);
-  }
-}
+// Cache key prefixes
+const CACHE_KEYS = {
+  ALL_TOOLS: 'all_tools',
+  CATEGORY: 'category_',
+  SEARCH: 'search_',
+};
 
 // Helper function to enhance local tools with favicons
 function enhanceLocalTools(tools: AITool[]): AITool[] {
@@ -56,99 +39,73 @@ function enhanceLocalTools(tools: AITool[]): AITool[] {
   });
 }
 
-// Fetch AI tools by category with fallback to local data
-export async function getAIToolsByCategory(category: string): Promise<AITool[]> {
-  try {
-    // Try to fetch from Supabase first
-    const { data, error } = await supabase
-      .from('ai_tools')
-      .select('*')
-      .eq('category', category)
-      .order('name');
-
-    // If there's an error, log it and use local data
-    if (error) {
-      console.error('Supabase error fetching category:', error.message);
-      console.log(`Falling back to local data for category: ${category}`);
-      // Filter local data by category
-      const filteredTools = localAiTools.filter(tool => tool.category === category);
-      return enhanceLocalTools(filteredTools);
-    }
-
-    // If we got data from Supabase, return it
-    if (data && data.length > 0) {
-      return data;
-    }
-
-    // If no data from Supabase, use local data
-    console.log(`No data from Supabase for category: ${category}, using local data`);
-    const filteredTools = localAiTools.filter(tool => tool.category === category);
-    return enhanceLocalTools(filteredTools);
-  } catch (err) {
-    // If any error occurs during the fetch, use local data
-    console.error('Error fetching category from Supabase:', err);
-    console.log(`Falling back to local data for category: ${category}`);
-    const filteredTools = localAiTools.filter(tool => tool.category === category);
-    return enhanceLocalTools(filteredTools);
-  }
+/**
+ * Fetch all AI tools from Supabase with fallback to local data
+ */
+export async function getAllAITools(): Promise<AITool[]> {
+  return fetchFromSupabase<AITool[]>(
+    AI_TOOLS_TABLE,
+    (builder) => builder.select('*').order('name'),
+    CACHE_KEYS.ALL_TOOLS,
+    enhanceLocalTools(localAiTools)
+  );
 }
 
-// Search AI tools by name, description, or tags with fallback to local data
+
+
+/**
+ * Fetch AI tools by category with fallback to local data
+ */
+export async function getAIToolsByCategory(category: string): Promise<AITool[]> {
+  const filteredLocalTools = localAiTools.filter(tool => tool.category === category);
+
+  return fetchFromSupabase<AITool[]>(
+    AI_TOOLS_TABLE,
+    (builder) => builder.select('*').eq('category', category).order('name'),
+    `${CACHE_KEYS.CATEGORY}${category}`,
+    enhanceLocalTools(filteredLocalTools)
+  );
+}
+
+/**
+ * Search AI tools by name, description, or tags with fallback to local data
+ */
 export async function searchAITools(query: string): Promise<AITool[]> {
-  try {
-    // Try to fetch from Supabase first
-    const { data, error } = await supabase
-      .from('ai_tools')
+  // Helper function to search local tools
+  function searchLocalTools(searchQuery: string): AITool[] {
+    const lowerQuery = searchQuery.toLowerCase();
+    const filteredTools = localAiTools.filter(tool => {
+      // Search in name
+      if (tool.name.toLowerCase().includes(lowerQuery)) {
+        return true;
+      }
+      // Search in description
+      if (tool.description.toLowerCase().includes(lowerQuery)) {
+        return true;
+      }
+      // Search in tags
+      if (tool.tags && tool.tags.some(tag => tag.toLowerCase().includes(lowerQuery))) {
+        return true;
+      }
+      return false;
+    });
+    return enhanceLocalTools(filteredTools);
+  }
+
+  return fetchFromSupabase<AITool[]>(
+    AI_TOOLS_TABLE,
+    (builder) => builder
       .select('*')
       .or(`name.ilike.%${query}%,description.ilike.%${query}%,tags.cs.{${query}}`)
-      .order('name');
-
-    // If there's an error, log it and use local data
-    if (error) {
-      console.error('Supabase error searching:', error.message);
-      console.log(`Falling back to local data for search: ${query}`);
-      // Search local data
-      return searchLocalTools(query);
-    }
-
-    // If we got data from Supabase, return it
-    if (data && data.length > 0) {
-      return data;
-    }
-
-    // If no data from Supabase, use local data
-    console.log(`No search results from Supabase for: ${query}, using local data`);
-    return searchLocalTools(query);
-  } catch (err) {
-    // If any error occurs during the fetch, use local data
-    console.error('Error searching Supabase:', err);
-    console.log(`Falling back to local data for search: ${query}`);
-    return searchLocalTools(query);
-  }
+      .order('name'),
+    `${CACHE_KEYS.SEARCH}${query}`,
+    searchLocalTools(query)
+  );
 }
 
-// Helper function to search local tools
-function searchLocalTools(query: string): AITool[] {
-  const lowerQuery = query.toLowerCase();
-  const filteredTools = localAiTools.filter(tool => {
-    // Search in name
-    if (tool.name.toLowerCase().includes(lowerQuery)) {
-      return true;
-    }
-    // Search in description
-    if (tool.description.toLowerCase().includes(lowerQuery)) {
-      return true;
-    }
-    // Search in tags
-    if (tool.tags && tool.tags.some(tag => tag.toLowerCase().includes(lowerQuery))) {
-      return true;
-    }
-    return false;
-  });
-  return enhanceLocalTools(filteredTools);
-}
-
-// Add a new AI tool with better error handling
+/**
+ * Add a new AI tool with better error handling
+ */
 export async function addAITool(tool: Omit<AITool, 'id' | 'favicon'>): Promise<AITool> {
   // Get favicon URL if URL is provided
   let favicon = null;
@@ -166,26 +123,19 @@ export async function addAITool(tool: Omit<AITool, 'id' | 'favicon'>): Promise<A
     // The Favicon component will handle fallbacks
   }
 
-  try {
-    const { data, error } = await supabase
-      .from('ai_tools')
-      .insert([{ ...tool, favicon }])
-      .select()
-      .single();
+  // Invalidate all caches when adding a new tool
+  const result = await createItem<AITool>(
+    AI_TOOLS_TABLE,
+    { ...tool, favicon },
+    'ai_tools' // This will invalidate all ai_tools related caches
+  );
 
-    if (error) {
-      console.error('Failed to add AI tool to Supabase:', error.message);
-      throw new Error(`Failed to add AI tool: ${error.message}`);
-    }
-
-    return data;
-  } catch (err) {
-    console.error('Error adding AI tool:', err);
-    throw err; // Re-throw to let the caller handle it
-  }
+  return result;
 }
 
-// Update an existing AI tool with better error handling
+/**
+ * Update an existing AI tool with better error handling
+ */
 export async function updateAITool(id: string, tool: Partial<AITool>): Promise<AITool> {
   // If URL changed, get new favicon
   const updatedTool = { ...tool };
@@ -204,40 +154,32 @@ export async function updateAITool(id: string, tool: Partial<AITool>): Promise<A
     // The Favicon component will handle fallbacks
   }
 
-  try {
-    const { data, error } = await supabase
-      .from('ai_tools')
-      .update(updatedTool)
-      .eq('id', id)
-      .select()
-      .single();
+  // Invalidate all caches when updating a tool
+  const result = await updateItem<AITool>(
+    AI_TOOLS_TABLE,
+    id,
+    updatedTool,
+    'ai_tools' // This will invalidate all ai_tools related caches
+  );
 
-    if (error) {
-      console.error('Failed to update AI tool in Supabase:', error.message);
-      throw new Error(`Failed to update AI tool: ${error.message}`);
-    }
-
-    return data;
-  } catch (err) {
-    console.error('Error updating AI tool:', err);
-    throw err; // Re-throw to let the caller handle it
-  }
+  return result;
 }
 
-// Delete an AI tool with better error handling
+/**
+ * Delete an AI tool with better error handling
+ */
 export async function deleteAITool(id: string): Promise<void> {
-  try {
-    const { error } = await supabase
-      .from('ai_tools')
-      .delete()
-      .eq('id', id);
+  // Invalidate all caches when deleting a tool
+  await deleteItem(
+    AI_TOOLS_TABLE,
+    id,
+    'ai_tools' // This will invalidate all ai_tools related caches
+  );
+}
 
-    if (error) {
-      console.error('Failed to delete AI tool from Supabase:', error.message);
-      throw new Error(`Failed to delete AI tool: ${error.message}`);
-    }
-  } catch (err) {
-    console.error('Error deleting AI tool:', err);
-    throw err; // Re-throw to let the caller handle it
-  }
+/**
+ * Clear all AI tools cache
+ */
+export function clearAIToolsCache(): void {
+  clearCache('ai_tools');
 }
