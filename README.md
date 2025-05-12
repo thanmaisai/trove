@@ -26,7 +26,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3004](http://localhost:3004) with your browser to see the result.
 
 ### Production Build
 
@@ -66,7 +66,7 @@ This project includes Docker configuration for easy deployment.
    ./deploy.sh
    ```
 
-4. Access your application at `http://your-server-ip:3000`
+4. Access your application at `http://your-server-ip:3004`
 
 ### Manual Docker Deployment
 
@@ -77,7 +77,7 @@ Alternatively, you can manually build and run the Docker container:
 docker build -t aitools-handbook .
 
 # Run the container
-docker run -p 3000:3000 -d aitools-handbook
+docker run -p 3004:3004 -d aitools-handbook
 ```
 
 ## Environment Variables
@@ -86,7 +86,7 @@ Create a `.env` file in the root directory with the following variables:
 
 ```
 # Application
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3003
 
 # Add any other environment variables your application needs
 ```

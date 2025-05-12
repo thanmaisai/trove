@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev -p 3004",
     "build": "next build",
-    "start": "next start -p 3003",
+    "start": "next start -p 3004",
     "lint": "next lint",
     "analyze": "ANALYZE=true next build",
     "migrate": "ts-node -r tsconfig-paths/register scripts/migrateToSupabase.ts",
@@ -13,6 +13,7 @@
     "discover-tools": "ts-node -r tsconfig-paths/register scripts/discoverTools.ts",
     "discover": "node scripts/standaloneDiscovery.js",
     "discover:limited": "MAX_SOURCES=1 node scripts/standaloneDiscovery.js",
+    "discover:all": "MAX_SOURCES=7 node scripts/standaloneDiscovery.js",
     "discover:mock": "USE_MOCK_DATA=true MAX_SOURCES=1 node scripts/standaloneDiscovery.js"
   },
   "dependencies": {
