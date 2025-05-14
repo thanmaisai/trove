@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 // No need to import AIToolData as it's not used directly in this file
-import { searchForAgenticTools, verifyAndExtractToolData, isGeminiAvailable } from '@/lib/gemini';
-import { toolDiscoverySources } from '@/config/sources';
-import { extractDomain, getFaviconUrl } from '@/lib/favicon';
+import { searchForAgenticTools, verifyAndExtractToolData, isGeminiAvailable } from '../lib/gemini';
+import { toolDiscoverySources } from '../../src/config/sources';
+import { extractDomain, getFaviconUrl } from '../lib/favicon';
 
 // Create a Supabase client directly for the discovery service
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';

@@ -32,7 +32,6 @@ const responseCache = new LRUCache<string, any>({
 const throttledRequest = pThrottle({
   limit: REQUESTS_PER_MINUTE,
   interval: 60 * 1000, // 1 minute
-  concurrency: CONCURRENT_REQUESTS
 });
 
 // Function to check if Gemini API is configured
@@ -76,7 +75,7 @@ const MOCK_AGENTIC_TOOLS = [
  */
 function getModel(preferredModel: string = MODELS.FLASH): GenerativeModel | null {
   if (!genAI) return null;
-  
+
   try {
     return genAI.getGenerativeModel({ model: preferredModel });
   } catch (error) {
@@ -107,20 +106,20 @@ async function executeGeminiRequest<T>(
     console.log('Using mock data for Gemini request');
     return mockData;
   }
-  
+
   // Check if API is available
   if (!isGeminiAvailable) {
     console.warn('Gemini API not available, using mock data');
     return mockData;
   }
-  
+
   // Check cache first
   const cachedResult = responseCache.get(cacheKey);
   if (cachedResult) {
     console.log(`Cache hit for key: ${cacheKey}`);
     return cachedResult;
   }
-  
+
   // Execute the throttled request
   try {
     const throttled = throttledRequest(async () => {
@@ -138,7 +137,7 @@ async function executeGeminiRequest<T>(
         throw error;
       }
     });
-    
+
     return await throttled();
   } catch (error) {
     console.error('Error executing Gemini request:', error);
@@ -153,24 +152,24 @@ async function executeGeminiRequest<T>(
  */
 export async function searchForAgenticTools(sourceUrl: string): Promise<{ name: string; url: string }[]> {
   const cacheKey = `search:${sourceUrl}`;
-  
+
   return executeGeminiRequest(
     cacheKey,
     async () => {
       // Try to use the faster model first
       const model = getModel(MODELS.FLASH);
       if (!model) throw new Error('Failed to initialize Gemini model');
-      
+
       const prompt = `Search ${sourceUrl} for new AI tools launched in the past 7-10 days that are described as 'agentic', 'autonomous agents', or involve 'task automation'. List their names and direct URLs in JSON format like this: [{"name": "Tool Name", "url": "https://tool-url.com"}]`;
-      
+
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
+
       // Extract JSON from the response
       const jsonMatch = text.match(/\[.*\]/s);
       if (!jsonMatch) return [];
-      
+
       try {
         const tools = JSON.parse(jsonMatch[0]);
         return tools;
@@ -191,14 +190,14 @@ export async function searchForAgenticTools(sourceUrl: string): Promise<{ name: 
  */
 export async function verifyAndExtractToolData(url: string): Promise<AIToolData | null> {
   const cacheKey = `verify:${url}`;
-  
+
   return executeGeminiRequest(
     cacheKey,
     async () => {
       // Use the more capable model for detailed analysis
       const model = getModel(MODELS.PRO);
       if (!model) throw new Error('Failed to initialize Gemini model');
-      
+
       const prompt = `Analyze the content at the URL: ${url}.
       1. Confirm if this tool primarily functions as an 'agentic' AI (can it understand goals, plan steps, execute tasks autonomously across multiple interactions or applications?). Answer Yes/No.
       2. If Yes, extract the following information based *only* on the website content, format it as JSON:
@@ -210,28 +209,28 @@ export async function verifyAndExtractToolData(url: string): Promise<AIToolData 
          - pricing: [Briefly mention pricing model if obvious, e.g., 'Free Trial', 'Subscription', 'Freemium', 'Contact Sales', or 'Unknown']
          - features: [List 2-3 key features as a JSON array of strings, if available]
       If No to question 1, or if extraction fails, return null or an empty JSON object.`;
-      
+
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
+
       // Check if the tool is not agentic
       if (text.toLowerCase().includes('no') && !text.toLowerCase().includes('yes')) {
         return null;
       }
-      
+
       // Extract JSON from the response
       const jsonMatch = text.match(/\{.*\}/s);
       if (!jsonMatch) return null;
-      
+
       try {
         const toolData = JSON.parse(jsonMatch[0]);
-        
+
         // Validate required fields
         if (!toolData.name || !toolData.description || !toolData.url || !toolData.category) {
           return null;
         }
-        
+
         return toolData;
       } catch (e) {
         console.error('Failed to parse JSON from Gemini response:', e);

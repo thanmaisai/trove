@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
-import { discoverAndAddAgenticTools } from '../src/services/toolDiscoveryService';
+import { discoverAndAddAgenticTools } from '../backend/services/toolDiscoveryService';
 import fs from 'fs';
 
 // Load environment variables from .env.local

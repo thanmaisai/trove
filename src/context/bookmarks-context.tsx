@@ -1,8 +1,8 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
-import { addBookmark as addBookmarkToSupabase, removeBookmark as removeBookmarkFromSupabase, getUserBookmarks } from '@/services/bookmarksService';
+import { supabase } from '@/backend/lib/supabase';
+import { addBookmark as addBookmarkToSupabase, removeBookmark as removeBookmarkFromSupabase, getUserBookmarks } from '@/backend/services/bookmarksService';
 
 interface BookmarksContextType {
   bookmarkedTools: string[]; // Array of tool IDs

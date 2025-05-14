@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { getAllAITools } from '@/services/aiToolsService';
+import { getAllAITools } from '@/backend/services/aiToolsService';
 import { AITool } from '@/types';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
 import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';

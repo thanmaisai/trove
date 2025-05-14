@@ -1,9 +1,9 @@
-import { AITool } from '@/types';
+import { AITool } from '../../src/types';
 import {
   fetchFromSupabase,
   createItem,
   deleteItem
-} from '@/lib/api-client';
+} from '../lib/api-client';
 
 // Table name constant to avoid typos
 const BOOKMARKS_TABLE = 'bookmarks';

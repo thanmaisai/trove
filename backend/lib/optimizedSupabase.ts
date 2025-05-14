@@ -1,7 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { LRUCache } from 'lru-cache';
 import pRetry from 'p-retry';
-import { Database } from '@/types/supabase';
+import { Database } from '../types/supabase';
 
 // Cache configuration
 const CACHE_SIZE = 100;
@@ -46,7 +46,7 @@ if (supabaseUrl) {
       },
     });
   }
-  
+
   if (supabaseServiceKey) {
     supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey, {
       auth: {
@@ -79,7 +79,7 @@ export function getSupabaseClient(requireAdmin: boolean = false): SupabaseClient
  * @returns The result of the operation or fallback data
  */
 export async function executeSupabaseQuery<T>(
-  operation: () => Promise<{ data: T | null; error: any }>,
+  operation: () => any,
   fallbackData?: T
 ): Promise<T> {
   if (!isSupabaseAvailable) {
@@ -87,20 +87,21 @@ export async function executeSupabaseQuery<T>(
     if (fallbackData !== undefined) return fallbackData;
     throw new Error('Supabase not available and no fallback data provided');
   }
-  
+
   try {
     const result = await pRetry(
       async () => {
-        const { data, error } = await operation();
-        
+        const response = await operation();
+        const { data, error } = response;
+
         if (error) {
           // Determine if error is retryable
-          const isRetryable = 
+          const isRetryable =
             error.code === '429' || // Too many requests
             error.code === '500' || // Internal server error
             error.code === '503' || // Service unavailable
             error.message?.includes('timeout');
-            
+
           if (isRetryable) {
             throw new Error(`Retryable Supabase error: ${error.message}`);
           } else {
@@ -108,7 +109,7 @@ export async function executeSupabaseQuery<T>(
             throw new pRetry.AbortError(`Non-retryable Supabase error: ${error.message}`);
           }
         }
-        
+
         return data;
       },
       {
@@ -119,15 +120,15 @@ export async function executeSupabaseQuery<T>(
         }
       }
     );
-    
+
     return result as T;
   } catch (error) {
     console.error('All Supabase query attempts failed:', error);
-    
+
     if (fallbackData !== undefined) {
       return fallbackData;
     }
-    
+
     throw error;
   }
 }
@@ -153,32 +154,32 @@ export async function fetchFromSupabase<T>(
     console.log(`Cache hit for key: ${cacheKey}`);
     return cachedResult;
   }
-  
+
   const client = getSupabaseClient();
   if (!client) {
     if (fallbackData !== undefined) return fallbackData;
     throw new Error('Supabase client not available');
   }
-  
+
   try {
     const result = await executeSupabaseQuery<T>(
       () => queryBuilder(client),
       fallbackData
     );
-    
+
     // Cache the result
     if (result) {
       queryCache.set(cacheKey, result, { ttl });
     }
-    
+
     return result;
   } catch (error) {
     console.error(`Error fetching from Supabase for ${cacheKey}:`, error);
-    
+
     if (fallbackData !== undefined) {
       return fallbackData;
     }
-    
+
     throw error;
   }
 }
@@ -190,7 +191,7 @@ export async function fetchFromSupabase<T>(
  * @param requireAdmin Whether admin permissions are required
  */
 export async function insertIntoSupabase<T>(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   data: any,
   requireAdmin: boolean = true
 ): Promise<T> {
@@ -198,9 +199,9 @@ export async function insertIntoSupabase<T>(
   if (!client) {
     throw new Error('Supabase client not available');
   }
-  
+
   return executeSupabaseQuery<T>(
-    () => client.from(table).insert(data).select().single()
+    () => client.from(table as any).insert(data).select().single()
   );
 }
 
@@ -212,7 +213,7 @@ export async function insertIntoSupabase<T>(
  * @param requireAdmin Whether admin permissions are required
  */
 export async function updateInSupabase<T>(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   data: any,
   match: { column: string; value: any },
   requireAdmin: boolean = true
@@ -221,9 +222,9 @@ export async function updateInSupabase<T>(
   if (!client) {
     throw new Error('Supabase client not available');
   }
-  
+
   return executeSupabaseQuery<T>(
-    () => client.from(table).update(data).eq(match.column, match.value).select().single()
+    () => client.from(table as any).update(data).eq(match.column, match.value).select().single()
   );
 }
 
@@ -236,7 +237,7 @@ export function clearCache(pattern?: string): void {
     queryCache.clear();
     return;
   }
-  
+
   const regex = new RegExp(pattern);
   for (const key of queryCache.keys()) {
     if (regex.test(key)) {

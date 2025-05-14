@@ -1,17 +1,17 @@
 import { v4 as uuidv4 } from 'uuid';
-import { 
-  searchForAgenticTools, 
-  verifyAndExtractToolData, 
-  AIToolData 
-} from '@/lib/optimizedGemini';
-import { 
-  fetchFromSupabase, 
-  insertIntoSupabase, 
-  updateInSupabase 
-} from '@/lib/optimizedSupabase';
-import { extractDomain, getFaviconUrl } from '@/lib/favicon';
+import {
+  searchForAgenticTools,
+  verifyAndExtractToolData,
+  AIToolData
+} from '../lib/optimizedGemini';
+import {
+  fetchFromSupabase,
+  insertIntoSupabase,
+  updateInSupabase
+} from '../lib/optimizedSupabase';
+import { extractDomain, getFaviconUrl } from '../lib/favicon';
 import pLimit from 'p-limit';
-import { shuffle } from '@/utils/array';
+import { shuffle } from '../utils/array';
 
 // Configuration
 const MAX_CONCURRENT_SEARCHES = 2;
@@ -81,7 +81,7 @@ export async function discoverAndAddAgenticTools(options: {
 
     // Step 1: Fetch existing tool URLs from Supabase for duplicate checking
     let existingUrls = new Set<string>();
-    
+
     if (!config.skipDuplicateCheck) {
       try {
         console.log('Fetching existing tools from Supabase...');
@@ -91,7 +91,7 @@ export async function discoverAndAddAgenticTools(options: {
           'existing-tool-urls',
           []
         );
-        
+
         existingUrls = new Set(existingTools.map(tool => tool.url.toLowerCase()));
         console.log(`Found ${existingUrls.size} existing tools in the database`);
       } catch (error) {
@@ -104,12 +104,12 @@ export async function discoverAndAddAgenticTools(options: {
     // Step 2: Select and shuffle sources to process
     const sourcesToProcess = shuffle(config.sourcesToCheck)
       .slice(0, config.maxSourcesToProcess);
-    
+
     console.log(`Processing ${sourcesToProcess.length} out of ${config.sourcesToCheck.length} sources`);
 
     // Step 3: Search for candidate tools from each source (with concurrency limit)
     const searchLimiter = pLimit(MAX_CONCURRENT_SEARCHES);
-    const searchPromises = sourcesToProcess.map(source => 
+    const searchPromises = sourcesToProcess.map(source =>
       searchLimiter(async () => {
         result.sourcesChecked.push(source);
         try {
@@ -129,19 +129,19 @@ export async function discoverAndAddAgenticTools(options: {
     const searchResults = await Promise.all(searchPromises);
     const candidateTools = searchResults.flat();
     result.candidatesFound = candidateTools.length;
-    
+
     console.log(`Found ${candidateTools.length} total candidate tools`);
 
     // Step 4: Filter out duplicates
     const uniqueCandidates = candidateTools.filter(tool => {
       // Normalize URL for comparison
       const normalizedUrl = tool.url.toLowerCase().trim();
-      
+
       // Check if URL already exists in database
       if (existingUrls.has(normalizedUrl)) {
         return false;
       }
-      
+
       // Add to set to check for duplicates within current batch
       existingUrls.add(normalizedUrl);
       return true;
@@ -153,20 +153,20 @@ export async function discoverAndAddAgenticTools(options: {
 
     // Step 5: Verify each candidate and extract data (with concurrency limit)
     const verificationLimiter = pLimit(MAX_CONCURRENT_VERIFICATIONS);
-    
+
     // Process candidates in batches to avoid overwhelming the API
     const verifiedTools: AIToolData[] = [];
-    
+
     for (let i = 0; i < uniqueCandidates.length; i += BATCH_SIZE) {
       const batch = uniqueCandidates.slice(i, i + BATCH_SIZE);
       console.log(`Processing batch ${Math.floor(i/BATCH_SIZE) + 1} of ${Math.ceil(uniqueCandidates.length/BATCH_SIZE)}`);
-      
-      const batchPromises = batch.map(candidate => 
+
+      const batchPromises = batch.map(candidate =>
         verificationLimiter(async () => {
           try {
             console.log(`Verifying tool: ${candidate.name} (${candidate.url})`);
             const toolData = await verifyAndExtractToolData(candidate.url);
-            
+
             if (toolData) {
               console.log(`✓ Verified as agentic: ${candidate.name}`);
               result.verifiedAgentic++;
@@ -183,7 +183,7 @@ export async function discoverAndAddAgenticTools(options: {
           }
         })
       );
-      
+
       const batchResults = await Promise.all(batchPromises);
       verifiedTools.push(...batchResults.filter((tool): tool is AIToolData => tool !== null));
     }
@@ -195,7 +195,7 @@ export async function discoverAndAddAgenticTools(options: {
       try {
         // Final check to prevent race conditions
         console.log(`Final check for tool: ${tool.name} (${tool.url})`);
-        
+
         const existingTool = await fetchFromSupabase<any | null>(
           'ai_tools',
           (client) => client.from('ai_tools').select('id').eq('url', tool.url).maybeSingle(),
@@ -213,7 +213,7 @@ export async function discoverAndAddAgenticTools(options: {
         const id = uuidv4();
 
         console.log(`Inserting tool into database: ${tool.name}`);
-        
+
         // Insert the tool into Supabase
         await insertIntoSupabase(
           'ai_tools',
@@ -241,14 +241,14 @@ export async function discoverAndAddAgenticTools(options: {
           const domain = extractDomain(tool.url);
           if (domain) {
             const favicon = getFaviconUrl(domain);
-            
+
             // Update the tool with the favicon URL
             await updateInSupabase(
               'ai_tools',
               { favicon },
               { column: 'url', value: tool.url }
             );
-            
+
             console.log(`Updated favicon for ${tool.name}`);
           }
         } catch (faviconError) {

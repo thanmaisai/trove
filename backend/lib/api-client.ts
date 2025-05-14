@@ -1,7 +1,8 @@
 'use client';
 
-import { supabase } from '@/lib/supabase';
-import { isSupabaseAvailable } from '@/lib/supabase';
+import { supabase } from './supabase';
+import { isSupabaseAvailable } from './supabase';
+import { PostgrestQueryBuilder } from '@supabase/postgrest-js';
 
 // Cache implementation
 type CacheItem<T> = {
@@ -42,7 +43,7 @@ export function clearCache(keyPattern?: string): void {
  * @param ttl Cache time-to-live in milliseconds
  */
 export async function fetchFromSupabase<T>(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   queryBuilder: (builder: any) => any,
   cacheKey: string,
   fallbackData?: T,
@@ -64,7 +65,8 @@ export async function fetchFromSupabase<T>(
 
   try {
     // Build and execute query
-    const builder = supabase.from(table);
+    // Use type assertion to handle the string type
+    const builder = supabase.from(table as any);
     const { data, error } = await queryBuilder(builder);
 
     if (error) {
@@ -80,7 +82,7 @@ export async function fetchFromSupabase<T>(
     if (data) {
       console.log(`Caching data for: ${cacheKey}`);
       cache.set(cacheKey, { data, timestamp: Date.now() });
-      return data;
+      return data as T;
     }
 
     // If no data returned but no error, return fallback or empty array
@@ -88,7 +90,7 @@ export async function fetchFromSupabase<T>(
       console.log(`No data from Supabase for: ${cacheKey}, using fallback data`);
       return fallbackData;
     }
-    
+
     return [] as unknown as T;
   } catch (err) {
     console.error(`Error fetching ${cacheKey}:`, err);
@@ -107,13 +109,13 @@ export async function fetchFromSupabase<T>(
  * @param cacheKeyToInvalidate Optional cache key pattern to invalidate
  */
 export async function createItem<T>(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   data: any,
   cacheKeyToInvalidate?: string
 ): Promise<T> {
   try {
     const { data: result, error } = await supabase
-      .from(table)
+      .from(table as any)
       .insert([data])
       .select()
       .single();
@@ -128,7 +130,7 @@ export async function createItem<T>(
       clearCache(cacheKeyToInvalidate);
     }
 
-    return result;
+    return result as T;
   } catch (err) {
     console.error(`Error creating item in ${table}:`, err);
     throw err;
@@ -143,14 +145,14 @@ export async function createItem<T>(
  * @param cacheKeyToInvalidate Optional cache key pattern to invalidate
  */
 export async function updateItem<T>(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   id: string,
   data: any,
   cacheKeyToInvalidate?: string
 ): Promise<T> {
   try {
     const { data: result, error } = await supabase
-      .from(table)
+      .from(table as any)
       .update(data)
       .eq('id', id)
       .select()
@@ -166,7 +168,7 @@ export async function updateItem<T>(
       clearCache(cacheKeyToInvalidate);
     }
 
-    return result;
+    return result as T;
   } catch (err) {
     console.error(`Error updating item in ${table}:`, err);
     throw err;
@@ -180,13 +182,13 @@ export async function updateItem<T>(
  * @param cacheKeyToInvalidate Optional cache key pattern to invalidate
  */
 export async function deleteItem(
-  table: string,
+  table: 'ai_tools' | 'bookmarks' | string,
   id: string,
   cacheKeyToInvalidate?: string
 ): Promise<void> {
   try {
     const { error } = await supabase
-      .from(table)
+      .from(table as any)
       .delete()
       .eq('id', id);
 

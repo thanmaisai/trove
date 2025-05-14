@@ -1,13 +1,13 @@
-import { AITool } from '@/types';
-import { extractDomain, getFaviconUrl } from '@/lib/favicon';
-import { aiTools as localAiTools } from '@/data/tools';
+import { AITool } from '../../src/types';
+import { extractDomain, getFaviconUrl } from '../lib/favicon';
+import { aiTools as localAiTools } from '../../src/data/tools';
 import {
   fetchFromSupabase,
   createItem,
   updateItem,
   deleteItem,
   clearCache
-} from '@/lib/api-client';
+} from '../lib/api-client';
 
 // Table name constant to avoid typos
 const AI_TOOLS_TABLE = 'ai_tools';

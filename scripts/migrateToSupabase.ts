@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { aiTools } from '@/data/tools';
-import { extractDomain, fetchDirectFavicon, getFaviconUrl } from '@/lib/favicon';
+import { extractDomain, fetchDirectFavicon, getFaviconUrl } from '@/backend/lib/favicon';
 import dotenv from 'dotenv';
 import path from 'path';
 

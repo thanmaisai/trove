@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import React from 'react';
-import { extractDomain, getFaviconUrl, getGoogleFaviconUrl, getDuckDuckGoFaviconUrl } from '@/lib/favicon';
+import { extractDomain, getFaviconUrl, getGoogleFaviconUrl, getDuckDuckGoFaviconUrl } from '@/backend/lib/favicon';
 
 // Simple in-memory cache for favicon URLs
 const faviconCache = new Map<string, string>();

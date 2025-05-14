@@ -6,7 +6,7 @@ import { Navbar } from '@/components/navbar';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { SearchParamsProvider, useSearchParamsContext } from '@/components/search-params-provider';
-import { getAllAITools } from '@/services/aiToolsService';
+import { getAllAITools } from '@/backend/services/aiToolsService';
 import { AITool } from '@/types';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
 import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
