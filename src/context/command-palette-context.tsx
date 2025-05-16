@@ -3,8 +3,9 @@
 import { AITool } from '@/types';
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { aiTools } from '@/data/tools';
+import { aiTools as localAiTools } from '@/data/tools';
 import { getUniqueCategories } from '@/components/filter-bar';
+import { getAllAITools } from '@/backend/services/aiToolsService';
 
 interface CommandPaletteContextType {
   isOpen: boolean;
@@ -18,10 +19,27 @@ const CommandPaletteContext = createContext<CommandPaletteContextType | undefine
 
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [tools, setTools] = useState<AITool[]>(localAiTools);
+  const [categories, setCategories] = useState<string[]>(getUniqueCategories(localAiTools));
   const pathname = usePathname();
 
-  // Get categories once
-  const categories = getUniqueCategories(aiTools);
+  // Fetch tools from Supabase
+  useEffect(() => {
+    async function fetchTools() {
+      try {
+        const data = await getAllAITools();
+        setTools(data);
+        setCategories(getUniqueCategories(data));
+      } catch (err) {
+        console.error('Error in command palette context while fetching tools:', err);
+        // Fallback to local tools if fetch fails
+        setTools(localAiTools);
+        setCategories(getUniqueCategories(localAiTools));
+      }
+    }
+
+    fetchTools();
+  }, []);
 
   // Handle keyboard shortcut
   useEffect(() => {
@@ -50,7 +68,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         isOpen,
         openCommandPalette,
         closeCommandPalette,
-        tools: aiTools,
+        tools,
         categories
       }}
     >

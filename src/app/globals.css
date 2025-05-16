@@ -354,12 +354,31 @@ body::before {
   }
 }
 
+@keyframes pulse-subtle {
+  0% {
+    opacity: 0.9;
+    box-shadow: 0 0 5px rgba(109, 40, 217, 0.2);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(109, 40, 217, 0.4);
+  }
+  100% {
+    opacity: 0.9;
+    box-shadow: 0 0 5px rgba(109, 40, 217, 0.2);
+  }
+}
+
 .animate-float {
   animation: float 6s ease-in-out infinite;
 }
 
 .animate-pulse-slow {
   animation: pulse 3s ease-in-out infinite;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s ease-in-out infinite;
 }
 
 /* More intensive shimmer effect - use sparingly */

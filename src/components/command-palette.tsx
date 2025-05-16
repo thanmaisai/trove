@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Tag, Bookmark } from 'lucide-react';
+import { Search, X, Tag, Bookmark, ChevronRight } from 'lucide-react';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { AITool } from '@/types';
 import { Favicon } from '@/components/favicon';
@@ -40,75 +40,99 @@ export function CommandPalette({
     onClose();
   }, [onClose]);
 
-  // Filter tools based on search query
-  useEffect(() => {
+  // Get filtered tools
+  const getFilteredTools = useCallback(() => {
     if (searchQuery.trim() === '') {
-      setFilteredTools([]); // Show no tools when no query
-    } else {
-      const filtered = tools.filter(tool =>
-        tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tool.description.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-      setFilteredTools(filtered.slice(0, 8)); // Limit to 8 results
+      return [];
+    }
+    return tools.filter(tool =>
+      tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+    ).slice(0, 8); // Limit to 8 results
+  }, [searchQuery, tools]);
+
+  // Update filtered tools when search query changes
+  useEffect(() => {
+    if (activeTab === 'tools') {
+      setFilteredTools(getFilteredTools());
     }
     setSelectedIndex(0);
-  }, [searchQuery, tools]);
+  }, [searchQuery, tools, activeTab, getFilteredTools]);
 
   // Handle keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
 
+      // Get the current items based on active tab
+      let currentItems: any[] = [];
+      if (activeTab === 'tools') {
+        currentItems = filteredTools;
+      } else if (activeTab === 'categories') {
+        currentItems = searchQuery.trim() === ''
+          ? categories
+          : categories.filter(category => category.toLowerCase().includes(searchQuery.toLowerCase()));
+      } else if (activeTab === 'bookmarks') {
+        currentItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
+        if (searchQuery.trim() !== '') {
+          currentItems = currentItems.filter(tool =>
+            tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            tool.description.toLowerCase().includes(searchQuery.toLowerCase())
+          );
+        }
+      }
+
+      const maxIndex = currentItems.length - 1;
+
       switch (e.key) {
         case 'ArrowDown':
           e.preventDefault();
-          if (activeTab === 'tools') {
-            setSelectedIndex(prev => (prev < filteredTools.length - 1 ? prev + 1 : prev));
-          } else if (activeTab === 'categories') {
-            setSelectedIndex(prev => (prev < categories.length - 1 ? prev + 1 : prev));
-          } else if (activeTab === 'bookmarks') {
-            const bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
-            setSelectedIndex(prev => (prev < bookmarkedItems.length - 1 ? prev + 1 : prev));
+          if (maxIndex >= 0) {
+            // Ensure we don't go past the end of the list
+            const newIndex = selectedIndex < maxIndex ? selectedIndex + 1 : selectedIndex;
+            setSelectedIndex(newIndex);
+
+            // Scroll the selected item into view if needed
+            const selectedElement = document.querySelector(`[data-command-index="${newIndex}"]`);
+            if (selectedElement) {
+              selectedElement.scrollIntoView({ block: 'nearest' });
+            }
           }
           break;
         case 'ArrowUp':
           e.preventDefault();
-          setSelectedIndex(prev => (prev > 0 ? prev - 1 : 0));
+          if (maxIndex >= 0) {
+            // Ensure we don't go past the beginning of the list
+            const newIndex = selectedIndex > 0 ? selectedIndex - 1 : 0;
+            setSelectedIndex(newIndex);
+
+            // Scroll the selected item into view if needed
+            const selectedElement = document.querySelector(`[data-command-index="${newIndex}"]`);
+            if (selectedElement) {
+              selectedElement.scrollIntoView({ block: 'nearest' });
+            }
+          }
           break;
         case 'Enter':
           e.preventDefault();
-          if (activeTab === 'tools' && filteredTools.length > 0) {
-            window.open(filteredTools[selectedIndex].url, '_blank');
+          if (currentItems.length === 0) break;
+
+          if (selectedIndex >= currentItems.length) {
+            setSelectedIndex(0);
+            break;
+          }
+
+          if (activeTab === 'tools') {
+            window.open(currentItems[selectedIndex].url, '_blank');
             handleClose();
           } else if (activeTab === 'categories') {
-            if (searchQuery.trim() === '') {
-              // When no search, use the visible categories
-              if (selectedIndex < categories.length) {
-                onCategorySelect(categories[selectedIndex]);
-                // Close without resetting tab
-                setSearchQuery('');
-                setSelectedIndex(0);
-                onClose();
-              }
-            } else {
-              // When searching, use the filtered categories
-              const filteredCategories = categories.filter(category =>
-                category.toLowerCase().includes(searchQuery.toLowerCase())
-              );
-              if (selectedIndex < filteredCategories.length) {
-                onCategorySelect(filteredCategories[selectedIndex]);
-                // Close without resetting tab
-                setSearchQuery('');
-                setSelectedIndex(0);
-                onClose();
-              }
-            }
+            onCategorySelect(currentItems[selectedIndex]);
+            setSearchQuery('');
+            setSelectedIndex(0);
+            onClose();
           } else if (activeTab === 'bookmarks') {
-            const bookmarkedItems = tools.filter(tool => bookmarkedTools.includes(tool.id));
-            if (selectedIndex < bookmarkedItems.length) {
-              window.open(bookmarkedItems[selectedIndex].url, '_blank');
-              handleClose();
-            }
+            window.open(currentItems[selectedIndex].url, '_blank');
+            handleClose();
           }
           break;
         case 'Escape':
@@ -130,14 +154,24 @@ export function CommandPalette({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, selectedIndex, filteredTools, categories, activeTab, onClose, onCategorySelect, bookmarkedTools, handleClose, searchQuery, tools]);
+  }, [isOpen, selectedIndex, activeTab, onClose, onCategorySelect, handleClose, searchQuery, filteredTools, categories, tools, bookmarkedTools]);
 
-  // Focus input when opened
+  // Focus input when opened and reset state
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
+    if (isOpen) {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+      // Reset the active tab to tools when opened
+      setActiveTab('tools');
+      setSelectedIndex(0);
     }
   }, [isOpen]);
+
+  // Reset selected index when active tab changes
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [activeTab]);
 
   // Handle search input change
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -254,10 +288,11 @@ export function CommandPalette({
                           <li key={tool.id}>
                             <button
                               className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                selectedIndex === index ? 'bg-accent/50' : ''
+                                selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary animate-pulse-subtle rounded-r-md' : ''
                               }`}
                               onClick={() => handleToolClick(tool)}
                               onMouseEnter={() => setSelectedIndex(index)}
+                              data-command-index={index}
                             >
                               <div className="h-5 w-5">
                                 <Favicon
@@ -267,8 +302,11 @@ export function CommandPalette({
                                 />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="font-medium text-xs truncate">{tool.name}</div>
+                                <div className="text-xs truncate">{tool.name}</div>
                               </div>
+                              {selectedIndex === index && (
+                                <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                              )}
                             </button>
                           </li>
                         ))}
@@ -289,17 +327,21 @@ export function CommandPalette({
                           <li key={category}>
                             <button
                               className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                selectedIndex === index ? 'bg-accent/50' : ''
+                                selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                               }`}
                               onClick={() => handleCategoryClick(category)}
                               onMouseEnter={() => setSelectedIndex(index)}
+                              data-command-index={index}
                             >
                               <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
                                 <Tag className="h-3 w-3 text-primary" />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="font-medium text-xs">{category}</div>
+                                <div className="text-xs">{category}</div>
                               </div>
+                              {selectedIndex === index && (
+                                <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                              )}
                             </button>
                           </li>
                         ))}
@@ -314,17 +356,21 @@ export function CommandPalette({
                             <li key={category}>
                               <button
                                 className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                  selectedIndex === index ? 'bg-accent/50' : ''
+                                  selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                                 }`}
                                 onClick={() => handleCategoryClick(category)}
                                 onMouseEnter={() => setSelectedIndex(index)}
+                                data-command-index={index}
                               >
                                 <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
                                   <Tag className="h-3 w-3 text-primary" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <div className="font-medium text-xs">{category}</div>
+                                  <div className="text-xs">{category}</div>
                                 </div>
+                                {selectedIndex === index && (
+                                  <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                                )}
                               </button>
                             </li>
                           ))}
@@ -349,10 +395,11 @@ export function CommandPalette({
                             <li key={tool.id}>
                               <button
                                 className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                  selectedIndex === index ? 'bg-accent/50' : ''
+                                  selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                                 }`}
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
+                                data-command-index={index}
                               >
                                 <div className="h-5 w-5">
                                   <Favicon
@@ -362,8 +409,11 @@ export function CommandPalette({
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <div className="font-medium text-xs truncate">{tool.name}</div>
+                                  <div className="text-xs truncate">{tool.name}</div>
                                 </div>
+                                {selectedIndex === index && (
+                                  <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                                )}
                               </button>
                             </li>
                           ))}
@@ -380,10 +430,11 @@ export function CommandPalette({
                             <li key={tool.id}>
                               <button
                                 className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                  selectedIndex === index ? 'bg-accent/50' : ''
+                                  selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                                 }`}
                                 onClick={() => handleToolClick(tool)}
                                 onMouseEnter={() => setSelectedIndex(index)}
+                                data-command-index={index}
                               >
                                 <div className="h-5 w-5">
                                   <Favicon
@@ -393,8 +444,11 @@ export function CommandPalette({
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <div className="font-medium text-xs truncate">{tool.name}</div>
+                                  <div className="text-xs truncate">{tool.name}</div>
                                 </div>
+                                {selectedIndex === index && (
+                                  <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                                )}
                               </button>
                             </li>
                           ))}
