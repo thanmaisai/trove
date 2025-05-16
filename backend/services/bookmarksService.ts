@@ -28,16 +28,35 @@ export async function getUserBookmarks(userId: string): Promise<string[]> {
 }
 
 /**
- * Get all bookmarked tools for a user
+ * Get bookmarked tools for a user with pagination
+ * @param userId The user ID
+ * @param page The page number (0-based)
+ * @param pageSize The number of items per page
  */
-export async function getBookmarkedTools(userId: string): Promise<AITool[]> {
+export async function getBookmarkedTools(
+  userId: string,
+  page: number = 0,
+  pageSize: number = 10
+): Promise<AITool[]> {
+  // Calculate range for pagination
+  const startIndex = page * pageSize;
+  const endIndex = startIndex + pageSize - 1;
+
+  // Create a unique cache key that includes pagination info
+  const cacheKey = `${CACHE_KEYS.BOOKMARKED_TOOLS}${userId}_page${page}_size${pageSize}`;
+
   const data = await fetchFromSupabase<any[]>(
     BOOKMARKS_TABLE,
-    (builder) => builder.select('ai_tools(*)').eq('user_id', userId),
-    `${CACHE_KEYS.BOOKMARKED_TOOLS}${userId}`
+    (builder) => builder
+      .select('ai_tools(*)')
+      .eq('user_id', userId)
+      .range(startIndex, endIndex),
+    cacheKey,
+    [],
+    0 // Set TTL to 0 to avoid caching paginated results
   );
 
-  return data?.map(item => item.ai_tools) || [];
+  return data?.map(item => item.ai_tools).filter(Boolean) || [];
 }
 
 /**

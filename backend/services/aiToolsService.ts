@@ -6,7 +6,9 @@ import {
   createItem,
   updateItem,
   deleteItem,
-  clearCache
+  clearCache,
+  PaginationOptions,
+  supabase
 } from '../lib/api-client';
 
 // Table name constant to avoid typos
@@ -39,69 +41,110 @@ function enhanceLocalTools(tools: AITool[]): AITool[] {
   });
 }
 
-/**
- * Fetch all AI tools from Supabase with fallback to local data
- */
-export async function getAllAITools(): Promise<AITool[]> {
-  return fetchFromSupabase<AITool[]>(
-    AI_TOOLS_TABLE,
-    (builder) => builder.select('*').order('name'),
-    CACHE_KEYS.ALL_TOOLS,
-    enhanceLocalTools(localAiTools)
-  );
-}
-
-
+// getAllAITools function has been removed to prevent fetching all data at once
+// Use getPaginatedAITools instead for better performance
 
 /**
- * Fetch AI tools by category with fallback to local data
+ * Fetch AI tools with pagination
+ * @param page Page number (0-based)
+ * @param pageSize Number of items per page
+ * @param category Optional category filter
+ * @param searchQuery Optional search query
  */
-export async function getAIToolsByCategory(category: string): Promise<AITool[]> {
-  const filteredLocalTools = localAiTools.filter(tool => tool.category === category);
+export async function getPaginatedAITools(
+  page: number = 0,
+  pageSize: number = 10,
+  category?: string,
+  searchQuery?: string
+): Promise<AITool[]> {
+  console.log(`getPaginatedAITools called with page=${page}, pageSize=${pageSize}, category=${category}, searchQuery=${searchQuery}`);
 
-  return fetchFromSupabase<AITool[]>(
-    AI_TOOLS_TABLE,
-    (builder) => builder.select('*').eq('category', category).order('name'),
-    `${CACHE_KEYS.CATEGORY}${category}`,
-    enhanceLocalTools(filteredLocalTools)
-  );
-}
+  // Create a unique cache key for this pagination request
+  // We want to avoid caching pagination requests to ensure fresh data
+  const uniqueCacheKey = `paginated_tools_${page}_${pageSize}_${Date.now()}`;
 
-/**
- * Search AI tools by name, description, or tags with fallback to local data
- */
-export async function searchAITools(query: string): Promise<AITool[]> {
-  // Helper function to search local tools
-  function searchLocalTools(searchQuery: string): AITool[] {
-    const lowerQuery = searchQuery.toLowerCase();
-    const filteredTools = localAiTools.filter(tool => {
-      // Search in name
-      if (tool.name.toLowerCase().includes(lowerQuery)) {
-        return true;
-      }
-      // Search in description
-      if (tool.description.toLowerCase().includes(lowerQuery)) {
-        return true;
-      }
-      // Search in tags
-      if (tool.tags && tool.tags.some(tag => tag.toLowerCase().includes(lowerQuery))) {
-        return true;
-      }
-      return false;
-    });
-    return enhanceLocalTools(filteredTools);
+  // Create pagination options
+  const pagination: PaginationOptions = {
+    page,
+    pageSize
+  };
+
+  // Determine the appropriate fallback data based on filters
+  let fallbackData: AITool[] = enhanceLocalTools(localAiTools);
+  console.log(`Total fallback data items: ${fallbackData.length}`);
+
+  if (category && category !== 'All') {
+    fallbackData = fallbackData.filter(tool =>
+      tool.category.toLowerCase() === category.toLowerCase()
+    );
+    console.log(`After category filter (${category}): ${fallbackData.length} items`);
   }
 
-  return fetchFromSupabase<AITool[]>(
-    AI_TOOLS_TABLE,
-    (builder) => builder
-      .select('*')
-      .or(`name.ilike.%${query}%,description.ilike.%${query}%,tags.cs.{${query}}`)
-      .order('name'),
-    `${CACHE_KEYS.SEARCH}${query}`,
-    searchLocalTools(query)
-  );
+  if (searchQuery) {
+    const lowerQuery = searchQuery.toLowerCase();
+    fallbackData = fallbackData.filter(tool => {
+      return (
+        tool.name.toLowerCase().includes(lowerQuery) ||
+        tool.description.toLowerCase().includes(lowerQuery) ||
+        (tool.tags && tool.tags.some(tag => tag.toLowerCase().includes(lowerQuery)))
+      );
+    });
+    console.log(`After search filter (${searchQuery}): ${fallbackData.length} items`);
+  }
+
+  // Apply pagination to fallback data
+  const startIndex = page * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedFallbackData = fallbackData.slice(startIndex, endIndex);
+  console.log(`Paginated fallback data: ${paginatedFallbackData.length} items (page ${page}, size ${pageSize})`);
+
+  // Build the query based on filters
+  try {
+    const result = await fetchFromSupabase<AITool[]>(
+      AI_TOOLS_TABLE,
+      (builder) => {
+        let query = builder.select('*');
+
+        // Apply category filter
+        if (category && category !== 'All') {
+          query = query.eq('category', category);
+        }
+
+        // Apply search filter
+        if (searchQuery) {
+          query = query.or(
+            `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,tags.cs.{${searchQuery}}`
+          );
+        }
+
+        // Apply range for pagination
+        query = query.range(startIndex, endIndex - 1);
+
+        // Apply ordering
+        return query.order('name');
+      },
+      uniqueCacheKey, // Use a unique cache key to avoid caching
+      paginatedFallbackData,
+      0, // Set TTL to 0 to disable caching
+      pagination
+    );
+
+    console.log(`Fetched ${result.length} items from Supabase for page ${page}`);
+    return result;
+  } catch (error) {
+    console.error('Error in getPaginatedAITools:', error);
+    console.log('Returning fallback data due to error');
+    return paginatedFallbackData;
+  }
 }
+
+
+
+// getAIToolsByCategory function has been removed to prevent fetching all data at once
+// Use getPaginatedAITools with a category filter instead for better performance
+
+// searchAITools function has been removed to prevent fetching all data at once
+// Use getPaginatedAITools with a search query instead for better performance
 
 /**
  * Add a new AI tool with better error handling
@@ -182,4 +225,109 @@ export async function deleteAITool(id: string): Promise<void> {
  */
 export function clearAIToolsCache(): void {
   clearCache('ai_tools');
+}
+
+/**
+ * Get all unique categories without fetching all tools
+ * This is more efficient than fetching all tools just to get categories
+ */
+export async function getAllCategories(): Promise<string[]> {
+  try {
+    // Try to get distinct categories from Supabase
+    const { data, error } = await supabase
+      .from(AI_TOOLS_TABLE)
+      .select('category')
+      .order('category');
+
+    if (error) {
+      console.error('Error fetching categories:', error);
+      // Fallback to local data
+      return [...new Set(localAiTools.map(tool => tool.category))];
+    }
+
+    // Extract unique categories from the response
+    return [...new Set(data.map(item => item.category))];
+  } catch (err) {
+    console.error('Error in getAllCategories:', err);
+    // Fallback to local data
+    return [...new Set(localAiTools.map(tool => tool.category))];
+  }
+}
+
+/**
+ * Get the total count of AI tools (for pagination)
+ * @param category Optional category filter
+ * @param searchQuery Optional search query
+ */
+export async function getAIToolsCount(
+  category?: string,
+  searchQuery?: string
+): Promise<number> {
+  // Create a cache key based on the filters
+  let cacheKey = `${CACHE_KEYS.ALL_TOOLS}_count`;
+
+  // Apply category filter if provided
+  if (category && category !== 'All') {
+    cacheKey = `${CACHE_KEYS.CATEGORY}${category}_count`;
+  }
+
+  // Apply search filter if provided
+  if (searchQuery) {
+    cacheKey = `${CACHE_KEYS.SEARCH}${searchQuery}_count`;
+  }
+
+  // Determine the appropriate fallback count based on filters
+  let fallbackCount = localAiTools.length;
+
+  if (category && category !== 'All') {
+    fallbackCount = localAiTools.filter(tool =>
+      tool.category.toLowerCase() === category.toLowerCase()
+    ).length;
+  }
+
+  if (searchQuery) {
+    const lowerQuery = searchQuery.toLowerCase();
+    fallbackCount = localAiTools.filter(tool => {
+      return (
+        tool.name.toLowerCase().includes(lowerQuery) ||
+        tool.description.toLowerCase().includes(lowerQuery) ||
+        (tool.tags && tool.tags.some(tag => tag.toLowerCase().includes(lowerQuery)))
+      );
+    }).length;
+  }
+
+  try {
+    // Build the query based on filters
+    const { count, error } = await supabase
+      .from(AI_TOOLS_TABLE)
+      .select('*', { count: 'exact', head: true })
+      .then(result => {
+        // Apply filters to the count query
+        let query = supabase.from(AI_TOOLS_TABLE).select('*', { count: 'exact', head: true });
+
+        // Apply category filter
+        if (category && category !== 'All') {
+          query = query.eq('category', category);
+        }
+
+        // Apply search filter
+        if (searchQuery) {
+          query = query.or(
+            `name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,tags.cs.{${searchQuery}}`
+          );
+        }
+
+        return query;
+      });
+
+    if (error) {
+      console.error('Error getting count:', error);
+      return fallbackCount;
+    }
+
+    return count || fallbackCount;
+  } catch (err) {
+    console.error('Error getting count:', err);
+    return fallbackCount;
+  }
 }

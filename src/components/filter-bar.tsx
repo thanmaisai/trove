@@ -70,27 +70,24 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, staggerChildren: 0.05 }}
           >
-            <motion.button
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className="px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all"
-              style={{
-                backgroundColor: activeCategory === 'All' ? 'var(--primary)' : 'var(--accent)',
-                color: activeCategory === 'All' ? 'white' : 'var(--foreground)',
-                fontWeight: activeCategory === 'All' ? '600' : '400',
-                boxShadow: activeCategory === 'All' ? 'var(--shadow-sm)' : 'none'
-              }}
+              className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all cursor-pointer ${
+                activeCategory === 'All'
+                  ? 'bg-primary text-white font-semibold shadow-sm'
+                  : 'bg-accent text-foreground font-normal'
+              }`}
               onClick={() => onFilterChange('All')}
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.97 }}
-              suppressHydrationWarning
             >
               {getCategoryIcon('All')}
               <span className="text-xs font-medium">All</span>
-            </motion.button>
+            </motion.div>
 
-            {categories.map((category) => {
+            {categories.filter(category => category !== 'All').map((category) => {
 
               // Get the appropriate background color for the active state
               let activeColor = '#6b7280'; // Default gray
@@ -119,26 +116,26 @@ export function FilterBar({ categories, onFilterChange, activeCategory }: Filter
               }
 
               return (
-                <motion.button
+                <motion.div
                   key={category}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3 }}
-                  className="px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all"
+                  className={`px-3 py-1.5 rounded-full flex items-center space-x-1.5 transition-all cursor-pointer ${
+                    activeCategory === category
+                      ? 'text-white font-semibold shadow-sm'
+                      : 'bg-accent text-foreground font-normal'
+                  }`}
                   style={{
-                    backgroundColor: activeCategory === category ? activeColor : 'var(--accent)',
-                    color: activeCategory === category ? 'white' : 'var(--foreground)',
-                    fontWeight: activeCategory === category ? '600' : '400',
-                    boxShadow: activeCategory === category ? 'var(--shadow-sm)' : 'none'
+                    backgroundColor: activeCategory === category ? activeColor : undefined
                   }}
                   onClick={() => onFilterChange(category)}
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.97 }}
-                  suppressHydrationWarning
                 >
                   {getCategoryIcon(category)}
                   <span className="text-xs font-medium">{category}</span>
-                </motion.button>
+                </motion.div>
               );
             })}
           </motion.div>

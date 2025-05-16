@@ -848,11 +848,12 @@ async function discoverAndAddAgenticTools(options = {}) {
     console.log('Initializing Gemini client');
     const genAI = initGemini();
 
-    // Step 1: Fetch existing tools from Supabase with all fields for better duplicate detection
-    console.log('Fetching existing tools from Supabase...');
+    // Step 1: Fetch only necessary fields from existing tools for duplicate detection
+    // This is more efficient than fetching all fields
+    console.log('Fetching existing tools from Supabase (optimized query)...');
     const { data: existingTools, error: fetchError } = await supabase
       .from('ai_tools')
-      .select('*');
+      .select('id, name, url');
 
     if (fetchError) {
       throw new Error(`Failed to fetch existing tools: ${fetchError.message}`);

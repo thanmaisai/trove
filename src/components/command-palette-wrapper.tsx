@@ -7,10 +7,13 @@ import { Search } from 'lucide-react';
 
 
 export function CommandPaletteWrapper() {
-  const { isOpen, closeCommandPalette, openCommandPalette, tools, categories } = useCommandPalette();
+  const { isOpen, closeCommandPalette, openCommandPalette, tools, categories, loadMoreTools } = useCommandPalette();
   const router = useRouter();
-  const handleSearch = () => {
-    // We don't need to do anything here as search is handled in the CommandPalette component
+  const handleSearch = (query: string) => {
+    // Load more tools when searching
+    if (query.trim().length > 0) {
+      loadMoreTools(query);
+    }
   };
 
   const handleCategorySelect = (category: string) => {

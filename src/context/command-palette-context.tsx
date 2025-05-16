@@ -5,7 +5,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { usePathname } from 'next/navigation';
 import { aiTools as localAiTools } from '@/data/tools';
 import { getUniqueCategories } from '@/components/filter-bar';
-import { getAllAITools } from '@/backend/services/aiToolsService';
+import { getAllCategories, getPaginatedAITools } from '@/backend/services/aiToolsService';
 
 interface CommandPaletteContextType {
   isOpen: boolean;
@@ -13,6 +13,7 @@ interface CommandPaletteContextType {
   closeCommandPalette: () => void;
   tools: AITool[];
   categories: string[];
+  loadMoreTools: (searchQuery?: string) => Promise<void>;
 }
 
 const CommandPaletteContext = createContext<CommandPaletteContextType | undefined>(undefined);
@@ -23,22 +24,27 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<string[]>(getUniqueCategories(localAiTools));
   const pathname = usePathname();
 
-  // Fetch tools from Supabase
+  // Fetch categories and initial set of tools
   useEffect(() => {
-    async function fetchTools() {
+    async function fetchCategoriesAndTools() {
       try {
-        const data = await getAllAITools();
-        setTools(data);
-        setCategories(getUniqueCategories(data));
+        // Fetch categories separately
+        const categoryList = await getAllCategories();
+        setCategories(['All', ...categoryList]);
+
+        // Fetch just the first page of tools for the command palette
+        // This is more efficient than fetching all tools
+        const initialTools = await getPaginatedAITools(0, 20); // Fetch first 20 tools
+        setTools(initialTools);
       } catch (err) {
-        console.error('Error in command palette context while fetching tools:', err);
+        console.error('Error in command palette context while fetching data:', err);
         // Fallback to local tools if fetch fails
         setTools(localAiTools);
-        setCategories(getUniqueCategories(localAiTools));
+        setCategories(['All', ...getUniqueCategories(localAiTools)]);
       }
     }
 
-    fetchTools();
+    fetchCategoriesAndTools();
   }, []);
 
   // Handle keyboard shortcut
@@ -59,7 +65,34 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     setIsOpen(false);
   }, [pathname]);
 
-  const openCommandPalette = () => setIsOpen(true);
+  // Function to load more tools when needed (e.g., when searching)
+  const loadMoreTools = async (searchQuery?: string) => {
+    try {
+      // If we already have a good number of tools, don't fetch more
+      if (tools.length >= 50 && !searchQuery) return;
+
+      // Fetch more tools with the search query if provided
+      const page = Math.floor(tools.length / 20); // Calculate next page
+      const moreTools = await getPaginatedAITools(page, 20, undefined, searchQuery);
+
+      // Merge with existing tools, avoiding duplicates
+      const existingIds = new Set(tools.map(tool => tool.id));
+      const uniqueNewTools = moreTools.filter(tool => !existingIds.has(tool.id));
+
+      if (uniqueNewTools.length > 0) {
+        setTools(prev => [...prev, ...uniqueNewTools]);
+      }
+    } catch (err) {
+      console.error('Error loading more tools:', err);
+    }
+  };
+
+  const openCommandPalette = () => {
+    // Load more tools when opening the command palette
+    loadMoreTools();
+    setIsOpen(true);
+  };
+
   const closeCommandPalette = () => setIsOpen(false);
 
   return (
@@ -69,7 +102,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         openCommandPalette,
         closeCommandPalette,
         tools,
-        categories
+        categories,
+        loadMoreTools
       }}
     >
       {children}

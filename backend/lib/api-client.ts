@@ -1,8 +1,9 @@
 'use client';
 
-import { supabase } from './supabase';
-import { isSupabaseAvailable } from './supabase';
-import { PostgrestQueryBuilder } from '@supabase/postgrest-js';
+import { supabase, isSupabaseAvailable } from './supabase';
+
+// Re-export supabase client for direct use
+export { supabase };
 
 // Cache implementation
 type CacheItem<T> = {
@@ -35,19 +36,31 @@ export function clearCache(keyPattern?: string): void {
 }
 
 /**
+ * Pagination options for fetching data
+ */
+export interface PaginationOptions {
+  page?: number;
+  pageSize?: number;
+  startIndex?: number;
+  endIndex?: number;
+}
+
+/**
  * Fetches data from Supabase with caching
  * @param table The Supabase table to query
  * @param queryBuilder Function to build the query
  * @param cacheKey Key to store the result in cache
  * @param fallbackData Optional fallback data if query fails
  * @param ttl Cache time-to-live in milliseconds
+ * @param pagination Optional pagination options
  */
 export async function fetchFromSupabase<T>(
   table: 'ai_tools' | 'bookmarks' | string,
   queryBuilder: (builder: any) => any,
   cacheKey: string,
   fallbackData?: T,
-  ttl: number = DEFAULT_CACHE_TTL
+  ttl: number = DEFAULT_CACHE_TTL,
+  pagination?: PaginationOptions
 ): Promise<T> {
   // Check if Supabase is available
   if (!isSupabaseAvailable) {
@@ -56,23 +69,47 @@ export async function fetchFromSupabase<T>(
     throw new Error('Supabase not available and no fallback data provided');
   }
 
-  // Check cache first
-  const cachedItem = cache.get(cacheKey);
-  if (cachedItem && Date.now() - cachedItem.timestamp < ttl) {
-    console.log(`Cache hit for: ${cacheKey}`);
-    return cachedItem.data;
+  // Create a cache key that includes pagination info if provided
+  let paginatedCacheKey = cacheKey;
+  if (pagination) {
+    // For pagination, we want to disable caching to ensure fresh data
+    // This ensures we always get the latest data for each page
+    console.log(`Pagination request for ${cacheKey}, page ${pagination.page}, size ${pagination.pageSize}`);
+  } else {
+    // Only check cache for non-paginated requests
+    const cachedItem = cache.get(paginatedCacheKey);
+    if (cachedItem && Date.now() - cachedItem.timestamp < ttl) {
+      console.log(`Cache hit for: ${paginatedCacheKey}`);
+      return cachedItem.data;
+    }
   }
 
   try {
     // Build and execute query
     // Use type assertion to handle the string type
     const builder = supabase.from(table as any);
-    const { data, error } = await queryBuilder(builder);
+
+    // Apply pagination if provided
+    let query = queryBuilder(builder);
+
+    if (pagination) {
+      if (pagination.startIndex !== undefined && pagination.endIndex !== undefined) {
+        // Use range for pagination if start and end indices are provided
+        query = query.range(pagination.startIndex, pagination.endIndex);
+      } else if (pagination.page !== undefined && pagination.pageSize !== undefined) {
+        // Use limit and offset for pagination if page and pageSize are provided
+        const from = pagination.page * pagination.pageSize;
+        const to = from + pagination.pageSize - 1;
+        query = query.range(from, to);
+      }
+    }
+
+    const { data, error } = await query;
 
     if (error) {
-      console.error(`Supabase error for ${cacheKey}:`, error.message);
+      console.error(`Supabase error for ${paginatedCacheKey}:`, error.message);
       if (fallbackData) {
-        console.log(`Using fallback data for: ${cacheKey}`);
+        console.log(`Using fallback data for: ${paginatedCacheKey}`);
         return fallbackData;
       }
       throw error;
@@ -80,22 +117,27 @@ export async function fetchFromSupabase<T>(
 
     // Store in cache and return data
     if (data) {
-      console.log(`Caching data for: ${cacheKey}`);
-      cache.set(cacheKey, { data, timestamp: Date.now() });
+      // Only cache non-paginated requests
+      if (!pagination) {
+        console.log(`Caching data for: ${paginatedCacheKey}`);
+        cache.set(paginatedCacheKey, { data, timestamp: Date.now() });
+      } else {
+        console.log(`Returning paginated data for page ${pagination.page}, size ${pagination.pageSize}, items: ${data.length}`);
+      }
       return data as T;
     }
 
     // If no data returned but no error, return fallback or empty array
     if (fallbackData) {
-      console.log(`No data from Supabase for: ${cacheKey}, using fallback data`);
+      console.log(`No data from Supabase for: ${paginatedCacheKey}, using fallback data`);
       return fallbackData;
     }
 
     return [] as unknown as T;
   } catch (err) {
-    console.error(`Error fetching ${cacheKey}:`, err);
+    console.error(`Error fetching ${paginatedCacheKey}:`, err);
     if (fallbackData) {
-      console.log(`Error occurred, using fallback data for: ${cacheKey}`);
+      console.log(`Error occurred, using fallback data for: ${paginatedCacheKey}`);
       return fallbackData;
     }
     throw err;

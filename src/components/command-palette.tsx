@@ -323,15 +323,38 @@ export function CommandPalette({
                   <>
                     {searchQuery.trim() === '' ? (
                       <ul>
-                        {categories.map((category, index) => (
+                        {/* Special "All" button at the top */}
+                        <li key="All">
+                          <button
+                            className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
+                              selectedIndex === 0 ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
+                            }`}
+                            onClick={() => handleCategoryClick('All')}
+                            onMouseEnter={() => setSelectedIndex(0)}
+                            data-command-index={0}
+                          >
+                            <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
+                              <Tag className="h-3 w-3 text-primary" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="text-xs">All</div>
+                            </div>
+                            {selectedIndex === 0 && (
+                              <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                            )}
+                          </button>
+                        </li>
+
+                        {/* Other categories */}
+                        {categories.filter(category => category !== 'All').map((category, index) => (
                           <li key={category}>
                             <button
                               className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
+                                selectedIndex === index + 1 ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                               }`}
                               onClick={() => handleCategoryClick(category)}
-                              onMouseEnter={() => setSelectedIndex(index)}
-                              data-command-index={index}
+                              onMouseEnter={() => setSelectedIndex(index + 1)}
+                              data-command-index={index + 1}
                             >
                               <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
                                 <Tag className="h-3 w-3 text-primary" />
@@ -348,19 +371,44 @@ export function CommandPalette({
                       </ul>
                     ) : (
                       <ul>
+                        {/* Include "All" in search if it matches */}
+                        {'All'.toLowerCase().includes(searchQuery.toLowerCase()) && (
+                          <li key="All">
+                            <button
+                              className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
+                                selectedIndex === 0 ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
+                              }`}
+                              onClick={() => handleCategoryClick('All')}
+                              onMouseEnter={() => setSelectedIndex(0)}
+                              data-command-index={0}
+                            >
+                              <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
+                                <Tag className="h-3 w-3 text-primary" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs">All</div>
+                              </div>
+                              {selectedIndex === 0 && (
+                                <ChevronRight className="h-3 w-3 text-primary animate-pulse-subtle" />
+                              )}
+                            </button>
+                          </li>
+                        )}
+
+                        {/* Other matching categories */}
                         {categories
                           .filter(category =>
-                            category.toLowerCase().includes(searchQuery.toLowerCase())
+                            category !== 'All' && category.toLowerCase().includes(searchQuery.toLowerCase())
                           )
                           .map((category, index) => (
                             <li key={category}>
                               <button
                                 className={`w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-accent/50 transition-colors ${
-                                  selectedIndex === index ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
+                                  selectedIndex === index + ('All'.toLowerCase().includes(searchQuery.toLowerCase()) ? 1 : 0) ? 'bg-primary/20 font-medium border-l-4 border-primary pl-[9px] shadow-sm text-primary' : ''
                                 }`}
                                 onClick={() => handleCategoryClick(category)}
-                                onMouseEnter={() => setSelectedIndex(index)}
-                                data-command-index={index}
+                                onMouseEnter={() => setSelectedIndex(index + ('All'.toLowerCase().includes(searchQuery.toLowerCase()) ? 1 : 0))}
+                                data-command-index={index + ('All'.toLowerCase().includes(searchQuery.toLowerCase()) ? 1 : 0)}
                               >
                                 <div className="h-5 w-5 rounded-md bg-primary/10 flex items-center justify-center">
                                   <Tag className="h-3 w-3 text-primary" />

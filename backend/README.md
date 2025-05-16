@@ -53,10 +53,10 @@ The backend code is imported by the frontend components as needed. The paths in 
 
 ```typescript
 // Before
-import { getAllAITools } from '@/services/aiToolsService';
+import { getPaginatedAITools } from '@/services/aiToolsService';
 
 // After
-import { getAllAITools } from '@/backend/services/aiToolsService';
+import { getPaginatedAITools } from '@/backend/services/aiToolsService';
 ```
 
 ## Scripts

@@ -13,7 +13,7 @@ interface LazyAIToolCardProps {
 // Placeholder component for when the card is loading
 function CardPlaceholder() {
   return (
-    <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative">
+    <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative shimmer-card">
       <div className="h-0.5 w-full bg-gradient-primary"></div>
       <div className="p-3.5">
         <div>
