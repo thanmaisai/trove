@@ -12,11 +12,39 @@ export async function middleware(req: NextRequest) {
       return res;
     }
 
+    const { pathname } = req.nextUrl;
+
     // Create a Supabase client configured to use cookies
     const supabase = createMiddlewareClient({ req, res });
 
     // Refresh session if expired - required for Server Components
-    await supabase.auth.getSession();
+    const { data: { session } } = await supabase.auth.getSession();
+
+    // Protect /admin: require auth and specific admin email
+    if (pathname.startsWith('/admin')) {
+      // If no session, redirect to /login with next=/admin
+      if (!session) {
+        const loginUrl = new URL('/login', req.url);
+        loginUrl.searchParams.set('next', pathname);
+        return NextResponse.redirect(loginUrl);
+      }
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        const loginUrl = new URL('/login', req.url);
+        loginUrl.searchParams.set('next', pathname);
+        return NextResponse.redirect(loginUrl);
+      }
+      // Fetch role from profiles using RLS (user can read own row)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+      if (profile?.role !== 'admin') {
+        return NextResponse.redirect(new URL('/', req.url));
+      }
+    }
   } catch {
     // No-op: avoid blocking requests due to auth refresh errors
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import { LogIn, LogOut } from 'lucide-react';
 
@@ -31,22 +32,11 @@ export function AuthButton() {
     };
   }, []);
 
-  const handleSignIn = async () => {
-    if (!isSupabaseAvailable) return;
-    setLoading(true);
-    try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_APP_URL;
-      await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${origin}/auth/callback`,
-        },
-      });
-    } catch {
-      // Silent fail for sign-in errors - UI will remain in non-authenticated state
-    } finally {
-      setLoading(false);
-    }
+  const router = useRouter();
+
+  const handleSignIn = () => {
+    // Navigate to dedicated login page; it will handle redirect and role-based flow
+    router.push('/login');
   };
 
   const handleSignOut = async () => {

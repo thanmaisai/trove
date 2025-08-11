@@ -6,11 +6,13 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
 import { AuthButton } from './auth/auth-button';
+import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Instant theme toggle with no transitions - memoized with useCallback
   const toggleTheme = useCallback(() => {
@@ -101,6 +103,26 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
+  // Track admin status based on Supabase auth user
+  useEffect(() => {
+    if (!isSupabaseAvailable) return;
+
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const email = user?.email?.toLowerCase();
+      setIsAdmin(email === 'dev.thanmaisai@gmail.com');
+    };
+
+    init();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const email = session?.user?.email?.toLowerCase();
+      setIsAdmin(email === 'dev.thanmaisai@gmail.com');
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   return (
     <>
       <AnimatedContainer
@@ -141,6 +163,11 @@ export function Navbar() {
               >
                 <span className="font-medium">GitHub</span>
               </a>
+              {isAdmin && (
+                <Link href="/admin" className="text-foreground hover:text-primary transition-colors">
+                  Update Tools
+                </Link>
+              )}
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
@@ -220,6 +247,15 @@ export function Navbar() {
               >
                 GitHub
               </a>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="text-foreground hover:text-primary transition-colors text-lg"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Update Tools
+                </Link>
+              )}
               <div className="mt-2">
                 <AuthButton />
               </div>

@@ -95,6 +95,35 @@ CREATE POLICY "Users can delete their own bookmarks"
   TO authenticated
   USING (auth.uid() = user_id);
 
+-- Profiles table for roles and metadata
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT UNIQUE NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can read own profile"
+  ON public.profiles
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = id);
+
+CREATE POLICY "Users can upsert own profile"
+  ON public.profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "Users can update own profile"
+  ON public.profiles
+  FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = id);
+
 -- Create function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -109,3 +138,42 @@ CREATE TRIGGER update_ai_tools_updated_at
 BEFORE UPDATE ON public.ai_tools
 FOR EACH ROW
 EXECUTE FUNCTION update_updated_at_column();
+
+
+-- Automatically create a profile row when a new auth user is created
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- Insert profile for the new user; set admin role for specific email
+  INSERT INTO public.profiles (id, email, role)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    CASE WHEN lower(coalesce(NEW.email, '')) = 'dev.thanmaisai@gmail.com' THEN 'admin' ELSE 'user' END
+  )
+  ON CONFLICT (id) DO UPDATE
+    SET email = EXCLUDED.email; -- Keep existing role if present
+
+  RETURN NEW;
+END;
+$$;
+
+-- Ensure trigger exists on auth.users to call the function after a new user is inserted
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_new_user();
+
+-- One-time backfill for existing users missing a profile
+INSERT INTO public.profiles (id, email, role)
+SELECT u.id,
+       u.email,
+       CASE WHEN lower(coalesce(u.email, '')) = 'dev.thanmaisai@gmail.com' THEN 'admin' ELSE 'user' END
+FROM auth.users u
+LEFT JOIN public.profiles p ON p.id = u.id
+WHERE p.id IS NULL;
