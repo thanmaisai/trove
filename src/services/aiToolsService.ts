@@ -1,10 +1,15 @@
-import { supabase } from '@/lib/supabase';
+import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import { AITool } from '@/types';
 import { extractDomain, getFaviconUrl } from '@/lib/favicon';
 import { aiTools as localAiTools } from '@/data/tools';
+import { logger } from '@/lib/logger';
 
 // Fetch all AI tools from Supabase with fallback to local data
 export async function getAllAITools(): Promise<AITool[]> {
+  // If Supabase is not configured, immediately use local data
+  if (!isSupabaseAvailable) {
+    return enhanceLocalTools(localAiTools);
+  }
   try {
     // Try to fetch from Supabase first
     const { data, error } = await supabase
@@ -14,24 +19,26 @@ export async function getAllAITools(): Promise<AITool[]> {
 
     // If there's an error or no data, log it and use local data
     if (error) {
-      console.error('Supabase error:', error.message);
-      console.log('Falling back to local data');
+      // Network or query error: fall back to local data and keep logs minimal in prod
+      const msg = typeof (error as { message?: string }).message === 'string' ? (error as { message: string }).message : String(error);
+      logger.warn('Supabase error:', msg);
+      logger.debug('Falling back to local data');
       return enhanceLocalTools(localAiTools);
     }
 
     // If we got data from Supabase, return it
     if (data && data.length > 0) {
-      console.log(`Successfully fetched ${data.length} tools from Supabase`);
+      logger.debug(`Successfully fetched ${data.length} tools from Supabase`);
       return data;
     }
 
     // If no data from Supabase, use local data
-    console.log('No data from Supabase, using local data');
+    logger.info('No data from Supabase, using local data');
     return enhanceLocalTools(localAiTools);
   } catch (err) {
     // If any error occurs during the fetch, use local data
-    console.error('Error fetching from Supabase:', err);
-    console.log('Falling back to local data due to error');
+    logger.error('Error fetching from Supabase:', err);
+    logger.debug('Falling back to local data due to error');
     return enhanceLocalTools(localAiTools);
   }
 }
@@ -93,35 +100,59 @@ export async function getAIToolsByCategory(category: string): Promise<AITool[]> 
 
 // Search AI tools by name, description, or tags with fallback to local data
 export async function searchAITools(query: string): Promise<AITool[]> {
+  const q = (query || '').trim();
+  if (q.length < 2) {
+    // Avoid expensive wide queries for very short input
+    return [];
+  }
+
+  // If Supabase is not configured, search local data
+  if (!isSupabaseAvailable) {
+    return searchLocalTools(q);
+  }
+
   try {
-    // Try to fetch from Supabase first
-    const { data, error } = await supabase
-      .from('ai_tools')
-      .select('*')
-      .or(`name.ilike.%${query}%,description.ilike.%${query}%,tags.cs.{${query}}`)
-      .order('name');
+    // Perform separate safe queries and merge results to avoid complex .or interpolation
+    const pattern = `%${q}%`;
 
-    // If there's an error, log it and use local data
-    if (error) {
-      console.error('Supabase error searching:', error.message);
-      console.log(`Falling back to local data for search: ${query}`);
-      // Search local data
-      return searchLocalTools(query);
+    const [byName, byDesc, byTags] = await Promise.all([
+      supabase.from('ai_tools').select('*').ilike('name', pattern),
+      supabase.from('ai_tools').select('*').ilike('description', pattern),
+      // Note: contains matches exact tag values; partial tag matches are handled in local fallback
+      supabase.from('ai_tools').select('*').contains('tags', [q])
+    ]);
+
+    const results = [
+      ...(byName.data || []),
+      ...(byDesc.data || []),
+      ...(byTags.data || [])
+    ];
+
+    // If any error occurred in all three, fall back to local search
+    const hadAllErrors = (!!byName.error) && (!!byDesc.error) && (!!byTags.error);
+    if (hadAllErrors) {
+      return searchLocalTools(q);
     }
 
-    // If we got data from Supabase, return it
-    if (data && data.length > 0) {
-      return data;
+    // De-duplicate by id and sort by name
+    const dedupedMap = new Map<string, AITool>();
+    for (const tool of results) {
+      if (tool && tool.id && !dedupedMap.has(tool.id)) {
+        dedupedMap.set(tool.id, tool);
+      }
+    }
+    const deduped = Array.from(dedupedMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+
+    if (deduped.length > 0) {
+      return deduped;
     }
 
-    // If no data from Supabase, use local data
-    console.log(`No search results from Supabase for: ${query}, using local data`);
-    return searchLocalTools(query);
+    // No results from Supabase, search local as fallback
+    return searchLocalTools(q);
   } catch (err) {
     // If any error occurs during the fetch, use local data
-    console.error('Error searching Supabase:', err);
-    console.log(`Falling back to local data for search: ${query}`);
-    return searchLocalTools(query);
+    logger.error('Error searching Supabase:', err);
+    return searchLocalTools(q);
   }
 }
 

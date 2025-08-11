@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import { addBookmark as addBookmarkToSupabase, removeBookmark as removeBookmarkFromSupabase, getUserBookmarks } from '@/services/bookmarksService';
 
 interface BookmarksContextType {
@@ -23,7 +23,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
 
   // Check for authenticated user and set up auth state listener
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isSupabaseAvailable) return;
 
     // Get current session
     const checkSession = async () => {

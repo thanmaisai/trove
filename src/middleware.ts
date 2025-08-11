@@ -1,16 +1,26 @@
 import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { hasSupabasePublic } from '@/lib/env';
 
 export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
-  
-  // Create a Supabase client configured to use cookies
-  const supabase = createMiddlewareClient({ req, res });
-  
-  // Refresh session if expired - required for Server Components
-  await supabase.auth.getSession();
-  
+
+  try {
+    // Only attempt to create client if env is configured
+    if (!hasSupabasePublic) {
+      return res;
+    }
+
+    // Create a Supabase client configured to use cookies
+    const supabase = createMiddlewareClient({ req, res });
+
+    // Refresh session if expired - required for Server Components
+    await supabase.auth.getSession();
+  } catch {
+    // No-op: avoid blocking requests due to auth refresh errors
+  }
+
   return res;
 }
 
