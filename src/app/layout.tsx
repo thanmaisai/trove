@@ -5,6 +5,7 @@ import "./globals.css";
 import { CommandPaletteProvider } from "@/context/command-palette-context";
 import { CommandPaletteWrapper } from "@/components/command-palette-wrapper";
 import { BookmarksProvider } from "@/context/bookmarks-context";
+import { QueryProvider } from "@/components/providers/query-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -126,12 +127,14 @@ export default function RootLayout({
             `,
           }}
         />
-        <BookmarksProvider>
-          <CommandPaletteProvider>
-            {children}
-            <CommandPaletteWrapper />
-          </CommandPaletteProvider>
-        </BookmarksProvider>
+        <QueryProvider>
+          <BookmarksProvider>
+            <CommandPaletteProvider>
+              {children}
+              <CommandPaletteWrapper />
+            </CommandPaletteProvider>
+          </BookmarksProvider>
+        </QueryProvider>
       </body>
     </html>
   );

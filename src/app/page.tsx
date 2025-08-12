@@ -6,7 +6,7 @@ import { Navbar } from '@/components/navbar';
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { SearchParamsProvider, useSearchParamsContext } from '@/components/search-params-provider';
-import { getAllAITools } from '@/services/aiToolsService';
+import { useAITools } from '@/hooks/use-ai-tools';
 import { AITool } from '@/types';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
 import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
@@ -16,31 +16,8 @@ function HomeContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const searchParams = useSearchParamsContext();
-  const [tools, setTools] = useState<AITool[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch tools from Supabase
-  useEffect(() => {
-    async function fetchTools() {
-      console.log('Starting to fetch AI tools...');
-      try {
-        setIsLoading(true);
-        const data = await getAllAITools();
-        console.log(`Successfully fetched ${data.length} AI tools`);
-        setTools(data);
-        setError(null);
-      } catch (err) {
-        console.error('Error in page component while fetching tools:', err);
-        setError('Failed to load AI tools. Please try again later.');
-      } finally {
-        setIsLoading(false);
-        console.log('Finished loading state');
-      }
-    }
-
-    fetchTools();
-  }, []);
+  // Use React Query for cached data fetching
+  const { data: tools = [], isLoading, error } = useAITools();
 
   // Get categories from tools
   const categories = useMemo(() => getUniqueCategories(tools), [tools]);
@@ -106,7 +83,9 @@ function HomeContent() {
                 <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
                   <div className="text-5xl mb-4 animate-float">⚠️</div>
                   <h3 className="text-xl font-bold mb-2 gradient-text">Error Loading Tools</h3>
-                  <p className="text-muted-foreground">{error}</p>
+                  <p className="text-muted-foreground">
+                    {error instanceof Error ? error.message : 'Failed to load AI tools. Please try again later.'}
+                  </p>
                   <motion.button
                     onClick={() => window.location.reload()}
                     className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"

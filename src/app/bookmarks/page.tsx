@@ -6,8 +6,7 @@ import { useBookmarks } from '@/context/bookmarks-context';
 import { motion } from 'framer-motion';
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { getAllAITools } from '@/services/aiToolsService';
+import { useAITools } from '@/hooks/use-ai-tools';
 import { AITool } from '@/types';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
 import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
@@ -15,31 +14,8 @@ import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
 export default function BookmarksPage() {
   // Get bookmarked tools
   const { bookmarkedTools } = useBookmarks();
-  const [tools, setTools] = useState<AITool[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Fetch all tools from Supabase
-  useEffect(() => {
-    async function fetchTools() {
-      console.log('Bookmarks page: Starting to fetch AI tools...');
-      try {
-        setIsLoading(true);
-        const data = await getAllAITools();
-        console.log(`Bookmarks page: Successfully fetched ${data.length} AI tools`);
-        setTools(data);
-        setError(null);
-      } catch (err) {
-        console.error('Bookmarks page: Error while fetching tools:', err);
-        setError('Failed to load AI tools. Please try again later.');
-      } finally {
-        setIsLoading(false);
-        console.log('Bookmarks page: Finished loading state');
-      }
-    }
-
-    fetchTools();
-  }, []);
+  // Use React Query for cached data fetching
+  const { data: tools = [], isLoading, error } = useAITools();
 
   // Filter tools to only show bookmarked ones
   const bookmarkedAITools = tools.filter((tool: AITool) => bookmarkedTools.includes(tool.id));
@@ -85,7 +61,9 @@ export default function BookmarksPage() {
                   <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
                     <div className="text-5xl mb-4 animate-float">⚠️</div>
                     <h3 className="text-xl font-bold mb-2 gradient-text">Error Loading Bookmarks</h3>
-                    <p className="text-muted-foreground">{error}</p>
+                    <p className="text-muted-foreground">
+                      {error instanceof Error ? error.message : 'Failed to load AI tools. Please try again later.'}
+                    </p>
                     <motion.button
                       onClick={() => window.location.reload()}
                       className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
