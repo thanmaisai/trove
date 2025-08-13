@@ -33,23 +33,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
     })
   );
 
-  // If persister is available (client-side), use PersistQueryClientProvider
-  // Otherwise, use regular QueryClientProvider (server-side)
-  if (persister) {
-    return (
-      <PersistQueryClientProvider
-        client={queryClient}
-        persistOptions={{
-          persister,
-          // Persist cache for 24 hours
-          maxAge: 24 * 60 * 60 * 1000, // 24 hours
-        }}
-      >
-        {children}
-      </PersistQueryClientProvider>
-    );
-  }
-
+  // Always use regular QueryClientProvider to avoid hydration issues
   return (
     <QueryClientProvider client={queryClient}>
       {children}

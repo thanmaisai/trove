@@ -362,6 +362,35 @@ body::before {
   animation: pulse 3s ease-in-out infinite;
 }
 
+/* Login page specific animations */
+@keyframes login-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(124, 58, 237, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(124, 58, 237, 0.6), 0 0 60px rgba(236, 72, 153, 0.3);
+  }
+}
+
+.login-glow {
+  animation: login-glow 4s ease-in-out infinite;
+}
+
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.gradient-animate {
+  background: linear-gradient(-45deg, #6d28d9, #9333ea, #c026d3, #ec4899);
+  background-size: 400% 400%;
+  animation: gradient-shift 6s ease infinite;
+}
+
 /* More intensive shimmer effect - use sparingly */
 .shimmer {
   background: linear-gradient(
