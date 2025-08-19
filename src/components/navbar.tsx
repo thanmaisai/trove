@@ -103,21 +103,39 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
-  // Track admin status based on Supabase auth user
+  // Track admin status based on Supabase auth user and profile role
   useEffect(() => {
     if (!isSupabaseAvailable) return;
 
+    const checkAdminStatus = async (user: any) => {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+
+        setIsAdmin(profile?.role === 'admin');
+      } catch (error) {
+        console.error('Error checking admin status:', error);
+        setIsAdmin(false);
+      }
+    };
+
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      const email = user?.email?.toLowerCase();
-      setIsAdmin(email === 'dev.thanmaisai@gmail.com');
+      await checkAdminStatus(user);
     };
 
     init();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      const email = session?.user?.email?.toLowerCase();
-      setIsAdmin(email === 'dev.thanmaisai@gmail.com');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      await checkAdminStatus(session?.user);
     });
 
     return () => subscription.unsubscribe();
@@ -163,11 +181,35 @@ export function Navbar() {
               >
                 <span className="font-medium">GitHub</span>
               </a>
-              {isAdmin && (
-                <Link href="/admin" className="text-foreground hover:text-primary transition-colors">
-                  Update Tools
-                </Link>
-              )}
+              {/* Debug: Always show admin button for testing */}
+              <button
+                onClick={async () => {
+                  console.log('Admin button clicked, navigating to /admin');
+                  console.log('Current isAdmin state:', isAdmin);
+
+                  // Double-check admin status
+                  try {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    console.log('Current user:', user?.email);
+
+                    if (user) {
+                      const { data: profile } = await supabase
+                        .from('profiles')
+                        .select('role')
+                        .eq('id', user.id)
+                        .single();
+                      console.log('Current profile role:', profile?.role);
+                    }
+                  } catch (error) {
+                    console.error('Error checking admin status:', error);
+                  }
+
+                  window.location.href = '/admin';
+                }}
+                className="text-foreground hover:text-primary transition-colors cursor-pointer"
+              >
+                Update Tools (Debug)
+              </button>
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
@@ -248,13 +290,16 @@ export function Navbar() {
                 GitHub
               </a>
               {isAdmin && (
-                <Link
-                  href="/admin"
-                  className="text-foreground hover:text-primary transition-colors text-lg"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  onClick={() => {
+                    console.log('Mobile admin button clicked, navigating to /admin');
+                    setIsMobileMenuOpen(false);
+                    window.location.href = '/admin';
+                  }}
+                  className="text-foreground hover:text-primary transition-colors text-lg cursor-pointer"
                 >
                   Update Tools
-                </Link>
+                </button>
               )}
               <div className="mt-2">
                 <AuthButton />

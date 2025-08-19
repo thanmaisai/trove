@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Loader2, Plus, RotateCcw, Save, X } from 'lucide-react';
 
 interface AdminToolPayload {
   name: string;
@@ -14,7 +15,18 @@ interface AdminToolPayload {
   favicon: string | null;
 }
 
-export function AdminToolForm() {
+interface AITool extends AdminToolPayload {
+  id: string;
+  created_at: string;
+}
+
+interface AdminToolFormProps {
+  editingTool?: AITool | null;
+  onEditComplete?: () => void;
+  onToolAdded?: () => void;
+}
+
+export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: AdminToolFormProps = {}) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [url, setUrl] = useState('');
@@ -24,10 +36,29 @@ export function AdminToolForm() {
   const [image, setImage] = useState('');
   const [features, setFeatures] = useState('');
   const [favicon, setFavicon] = useState('');
-  const [submitted, setSubmitted] = useState<AdminToolPayload | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (editingTool) {
+      setName(editingTool.name);
+      setDescription(editingTool.description);
+      setUrl(editingTool.url);
+      setCategory(editingTool.category);
+      setTags(editingTool.tags.join(', '));
+      setPricing(editingTool.pricing);
+      setImage(editingTool.image || '');
+      setFeatures(editingTool.features?.join(', ') || '');
+      setFavicon(editingTool.favicon || '');
+      setSubmitMessage(null);
+    }
+  }, [editingTool]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
+    setSubmitMessage(null);
 
     // Parse comma separated values
     const parsedTags = tags
@@ -53,8 +84,12 @@ export function AdminToolForm() {
     };
 
     try {
-      const res = await fetch('/api/admin/ai-tools', {
-        method: 'POST',
+      const isEditing = !!editingTool;
+      const url = isEditing ? `/api/admin/ai-tools/${editingTool.id}` : '/api/admin/ai-tools';
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -64,12 +99,23 @@ export function AdminToolForm() {
         throw new Error(info.error || `Request failed (${res.status})`);
       }
 
-      setSubmitted(payload);
-      alert('Tool saved (admin only).');
-      onReset();
+      const result = await res.json();
+      const action = isEditing ? 'updated' : 'added';
+      setSubmitMessage({ type: 'success', text: `Tool "${name}" has been successfully ${action}!` });
+
+      if (isEditing && onEditComplete) {
+        onEditComplete();
+      } else {
+        onReset();
+        if (onToolAdded) {
+          onToolAdded();
+        }
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to save tool';
-      alert(message);
+      setSubmitMessage({ type: 'error', text: message });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -83,11 +129,40 @@ export function AdminToolForm() {
     setImage('');
     setFeatures('');
     setFavicon('');
-    setSubmitted(null);
+    setSubmitMessage(null);
   };
+
+  const isEditing = !!editingTool;
 
   return (
     <div className="glass-card p-6 rounded-xl">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold">
+          {isEditing ? `Edit Tool: ${editingTool.name}` : 'Add New AI Tool'}
+        </h2>
+        {isEditing && onEditComplete && (
+          <button
+            onClick={onEditComplete}
+            className="p-2 rounded-md hover:bg-muted"
+            title="Cancel editing"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Success/Error Message */}
+      {submitMessage && (
+        <div className={`mb-6 p-4 rounded-xl border ${
+          submitMessage.type === 'success'
+            ? 'bg-green-500/10 border-green-500/20 text-green-400'
+            : 'bg-red-500/10 border-red-500/20 text-red-400'
+        }`}>
+          <p className="text-sm font-medium">{submitMessage.text}</p>
+        </div>
+      )}
+
       <form onSubmit={onSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1">Name</label>
@@ -199,26 +274,34 @@ export function AdminToolForm() {
         <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
-            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover"
+            disabled={isSubmitting}
+            className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Submit (no-op)
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {isEditing ? 'Updating...' : 'Adding Tool...'}
+              </>
+            ) : (
+              <>
+                {isEditing ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {isEditing ? 'Update Tool' : 'Add AI Tool'}
+              </>
+            )}
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="px-4 py-2 rounded-md border border-border hover:bg-muted"
+            disabled={isSubmitting}
+            className="flex items-center gap-2 px-4 py-2 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
           >
+            <RotateCcw className="h-4 w-4" />
             Reset
           </button>
         </div>
       </form>
 
-      {submitted && (
-        <div className="mt-6 p-4 rounded-md border border-border bg-muted text-sm overflow-auto">
-          <div className="font-medium mb-2">Payload (not saved):</div>
-          <pre className="whitespace-pre-wrap break-words">{JSON.stringify(submitted, null, 2)}</pre>
-        </div>
-      )}
+
     </div>
   );
 }
