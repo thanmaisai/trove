@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactNode, useEffect, useRef } from 'react';
+import { type CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AccountButton } from '@/components/account-button';
@@ -67,6 +67,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
   const mainRef = useScrollRestoration();
 
+  // The bar reacts to a tap at once, while the page itself is still loading
+  const [tapped, setTapped] = useState<string | null>(null);
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    setTapped(null);
+  }
+  const current = tapped ?? pathname;
+
   useEffect(() => {
     document.addEventListener('pointerdown', showRipple);
     return () => document.removeEventListener('pointerdown', showRipple);
@@ -107,6 +116,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     destinations.push({ href: '/admin', label: 'Manage', icon: 'shield_person', activeIcon: 'shield_person-fill' });
   }
 
+  // The favorites are a tab of the Saved page
+  const activeIndex = destinations.findIndex(({ href }) => href === current || (href === '/bookmarks' && current === '/favorites'));
+  // Phones have no item for the admin page
+  const isOnBar = activeIndex !== -1 && destinations[activeIndex].href !== '/admin';
+
   return (
     <div className="app">
       <a href="#main" className="btn btn-filled skip-link">Skip to content</a>
@@ -125,19 +139,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AccountButton />
       </header>
 
-      <nav className="app-nav" aria-label="Main">
-        {destinations.map(({ href, label, icon, activeIcon }) => {
-          // The favorites are a tab of the Saved page
-          const isActive = pathname === href || (href === '/bookmarks' && pathname === '/favorites');
-          return (
-            <Link key={href} href={href} className="nav-item" aria-current={isActive ? (pathname === href ? 'page' : 'true') : undefined}>
-              <span className="nav-indicator state">
-                <Icon name={isActive ? activeIcon : icon} />
-              </span>
-              {label}
-            </Link>
-          );
-        })}
+      <nav className="app-nav" aria-label="Main" data-active={isOnBar} style={{ '--active': Math.max(activeIndex, 0) } as CSSProperties}>
+        <span className="nav-pill" aria-hidden="true" />
+        {destinations.map(({ href, label, icon, activeIcon }, index) => (
+          <Link
+            key={href}
+            href={href}
+            className="nav-item"
+            style={{ '--index': index } as CSSProperties}
+            aria-current={index === activeIndex ? (current === href ? 'page' : 'true') : undefined}
+            onNavigate={() => setTapped(href)}
+          >
+            <span className="nav-indicator state">
+              <Icon name={icon} className="nav-icon" />
+              <Icon name={activeIcon} className="nav-icon nav-icon-active" />
+            </span>
+            <span className="nav-label">{label}</span>
+          </Link>
+        ))}
       </nav>
 
       <main id="main" ref={mainRef} className="app-main" tabIndex={-1}>

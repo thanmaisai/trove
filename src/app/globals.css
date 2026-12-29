@@ -212,6 +212,15 @@
   .app-nav { grid-area: nav; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 12px; }
   .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1rem; font-weight: 500; letter-spacing: 0.5px; }
   .nav-indicator { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; transition: background-color 0.2s; }
+  /* Both icons are always there, so that the filled one can fade in */
+  .nav-icon { grid-area: 1 / 1; transition: opacity 0.2s linear; }
+  .nav-icon-active, .nav-item[aria-current] .nav-icon { opacity: 0; }
+  .nav-item[aria-current] .nav-icon-active { opacity: 1; }
+  /* The sliding pill of the bar on phones */
+  .nav-pill { display: none; }
+  /* The focus ring follows the pill instead of drawing a box around the label as well */
+  .nav-item:focus-visible { outline: none; }
+  .nav-item:focus-visible .nav-indicator { outline: 3px solid var(--secondary); outline-offset: 0; }
   .nav-item[aria-current] { color: var(--on-surface); }
   .nav-item[aria-current] .nav-indicator { background: var(--secondary-container); color: var(--on-secondary-container); }
   .app-main { grid-area: main; min-width: 0; margin: 0 16px 16px 0; border-radius: 16px; background: var(--panel); overflow: auto; overscroll-behavior: contain; outline: none; }
@@ -451,12 +460,38 @@
 
   /* Phones: the page itself scrolls, with a bottom bar in place of the side rail */
   @media (max-width: 599px) {
+    /* Keeps focused elements clear of the bar */
+    html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     body { background: var(--panel); }
-    .app { display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+    .app { display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     .app-top { position: sticky; top: 0; z-index: 10; flex: none; height: 64px; padding: 0 8px 0 16px; background: var(--panel); }
-    .app-nav { position: fixed; inset: auto 0 0; z-index: 10; flex-direction: row; align-items: start; gap: 0; height: calc(80px + env(safe-area-inset-bottom)); padding: 12px 0 0; background: var(--surface-container); }
-    .nav-item { flex: 1; width: auto; }
-    .nav-indicator { width: min(64px, 100%); }
+    /* The page fades out behind the bar */
+    .app::after { content: ""; position: fixed; inset: auto 0 0; z-index: 9; height: calc(108px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 75%); pointer-events: none; }
+    /*
+     * A floating bar of icons, where the current page also shows its name. Its size never changes:
+     * one pill glides below the icons, and the icons after it make room for the name. Only translate
+     * and opacity change, so the browser can animate without laying out the page again.
+     */
+    .app-nav { --item: clamp(44px, 13.5vw, 56px); --name: 3.5em; position: fixed; inset: auto 0 calc(12px + env(safe-area-inset-bottom)); z-index: 10; flex-direction: row; gap: 0; width: calc(5 * var(--item) + var(--name) + 12px); margin: 0 auto; padding: 6px; border-radius: 32px; background: var(--surface-container-high); box-shadow: var(--shadow-3); font-size: 0.875rem; }
+    .nav-pill { display: block; position: absolute; left: 6px; top: 6px; width: calc(var(--item) + var(--name)); height: 48px; border-radius: 24px; background: var(--secondary-container); translate: calc(var(--active) * var(--item)) 0; }
+    .app-nav[data-active="false"] .nav-pill { opacity: 0; }
+    .nav-item { position: relative; display: block; flex: none; width: var(--item); height: 48px; border-radius: 24px; font-size: inherit; letter-spacing: 0.1px; }
+    .nav-item[aria-current] { width: calc(var(--item) + var(--name)); margin-right: calc(-1 * var(--name)); }
+    .nav-item[aria-current] ~ .nav-item { translate: var(--name) 0; }
+    /* On a page that is not in the bar, the icons share the space of the name */
+    .app-nav[data-active="false"] .nav-item { translate: calc(var(--index) * var(--name) / 4) 0; }
+    .nav-item:focus-visible { outline: 3px solid var(--secondary); outline-offset: 0; }
+    .nav-item:focus-visible .nav-indicator { outline: none; }
+    .nav-indicator, .nav-item[aria-current] .nav-indicator { width: var(--item); height: 48px; border-radius: 24px; background: none; }
+    .nav-label { position: absolute; inset: 0 auto 0 calc(var(--item) / 2 + 12px); display: grid; place-items: center; width: calc(var(--item) / 2 + var(--name) - 20px); color: var(--on-secondary-container); white-space: nowrap; pointer-events: none; opacity: 0; translate: -8px 0; }
+    .nav-item[aria-current] .nav-label { opacity: 1; translate: 0 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      /* The pill, the icons and the name share one curve, so that they move as one */
+      .nav-pill, .nav-item, .nav-label { transition: translate 0.4s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.12s linear; will-change: translate; }
+      .nav-item[aria-current] .nav-label { transition: translate 0.4s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.2s linear 0.12s; }
+    }
+    /* A bar holds five items at most, so this one is in the account menu only */
+    .nav-item[href="/admin"] { display: none; }
     .app-main { flex: 1; display: flex; flex-direction: column; margin: 0; border-radius: 0; overflow: visible; }
     .page { width: 100%; padding: 16px 16px 24px; }
     .display { font-size: 2rem; line-height: 2.5rem; }
@@ -474,7 +509,7 @@
     .search[data-open="true"] .search-results { flex: 1; max-height: none; overscroll-behavior: contain; }
     .search[data-open="true"] .search-back { display: grid; }
     .search[data-open="true"] .search-icon { display: none; }
-    .snackbar { bottom: calc(96px + env(safe-area-inset-bottom)); }
+    .snackbar { bottom: calc(84px + env(safe-area-inset-bottom)); }
     .about { gap: 64px; }
     .bento-card { padding: 24px; }
     .lost { flex: 1; }

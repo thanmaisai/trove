@@ -26,6 +26,8 @@ const contentSecurityPolicy = [
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The development badge covers the first item of the navigation bar on phones. Errors still show
+  devIndicators: false,
   output: 'standalone',
   async headers() {
     return [
