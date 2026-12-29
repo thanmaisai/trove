@@ -12,7 +12,7 @@ export function Header() {
             <span>Discover the best AI tools in one place</span>
           </div>
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary-hover">
-            AI Tools Handbook
+            Trove
           </h1>
           <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto">
             A curated collection of the best AI tools available on the internet.

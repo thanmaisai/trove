@@ -8,7 +8,7 @@ export default function TermsPage() {
     <TextPage title="Terms of Service">
       <h2>The directory</h2>
       <p>
-        AI Tools Handbook lists tools made by other companies. Descriptions and prices can be out of date, so check the
+        Trove lists tools made by other companies. Descriptions and prices can be out of date, so check the
         tool&apos;s own website before you rely on them.
       </p>
       <h2>Your use</h2>

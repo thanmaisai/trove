@@ -1,4 +1,4 @@
-# Aura - AI Tools Handbook Documentation
+# Trove Documentation
 
 ## Project Overview
 

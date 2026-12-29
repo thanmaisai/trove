@@ -30,7 +30,7 @@ export function Footer() {
                 <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center text-white">
                   <Sparkles className="h-5 w-5" />
                 </div>
-                <span className="font-bold text-xl">AI Tools Handbook</span>
+                <span className="font-bold text-xl">Trove</span>
               </Link>
               <p className="text-muted-foreground max-w-md">
                 Discover the best AI tools available on the internet. A curated collection of tools for content creation, image generation, productivity, and more.
@@ -122,7 +122,7 @@ export function Footer() {
           className="flex flex-col md:flex-row justify-between items-center mt-16 pt-8 border-t border-border"
         >
           <p className="text-sm text-muted-foreground mb-4 md:mb-0">
-            © {currentYear} AI Tools Handbook. All rights reserved.
+            © {currentYear} Trove. All rights reserved.
           </p>
           <div className="flex items-center space-x-4">
             <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground transition-colors">

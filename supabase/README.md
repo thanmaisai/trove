@@ -1,6 +1,6 @@
-# Supabase Setup for AI Tools Handbook
+# Supabase Setup for Trove
 
-This directory contains the necessary files to set up the Supabase backend for the AI Tools Handbook application.
+This directory contains the necessary files to set up the Supabase backend for the Trove application.
 
 ## Prerequisites
 

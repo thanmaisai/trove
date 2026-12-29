@@ -1,4 +1,4 @@
-# AI Tools Handbook
+# Trove
 
 A curated collection of AI tools across various categories with a clean, minimal UI and excellent user experience.
 

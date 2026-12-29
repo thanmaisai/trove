@@ -1,14 +1,11 @@
--- Create tables for AI Tools Handbook
-
--- Enable UUID extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Tables for Trove
 
 -- Create ai_tools table
 CREATE TABLE IF NOT EXISTS public.ai_tools (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   description TEXT NOT NULL,
-  url TEXT NOT NULL,
+  url TEXT NOT NULL UNIQUE,
   category TEXT NOT NULL,
   tags TEXT[] NOT NULL,
   pricing TEXT NOT NULL,
@@ -21,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.ai_tools (
 
 -- Create bookmarks table
 CREATE TABLE IF NOT EXISTS public.bookmarks (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   tool_id UUID NOT NULL REFERENCES public.ai_tools(id) ON DELETE CASCADE,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -54,21 +51,21 @@ CREATE POLICY "Users can read their own bookmarks"
   ON public.bookmarks
   FOR SELECT
   TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((SELECT auth.uid()) = user_id);
 
 -- Users can insert their own bookmarks
 CREATE POLICY "Users can insert their own bookmarks"
   ON public.bookmarks
   FOR INSERT
   TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK ((SELECT auth.uid()) = user_id);
 
 -- Users can delete their own bookmarks
 CREATE POLICY "Users can delete their own bookmarks"
   ON public.bookmarks
   FOR DELETE
   TO authenticated
-  USING (auth.uid() = user_id);
+  USING ((SELECT auth.uid()) = user_id);
 
 -- Profiles table for roles and metadata
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -85,16 +82,25 @@ CREATE POLICY "Users can read own profile"
   ON public.profiles
   FOR SELECT
   TO authenticated
-  USING (auth.uid() = id);
+  USING ((SELECT auth.uid()) = id);
 
 -- No insert/update policies on purpose: with one, any user could set their own
 -- role to 'admin'. The trigger below creates profiles; roles are set in SQL.
 
+-- Data API access. Row level security above still decides which rows are visible.
+REVOKE ALL ON public.ai_tools, public.bookmarks, public.profiles FROM anon, authenticated;
+GRANT SELECT ON public.ai_tools TO anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON public.bookmarks TO authenticated;
+GRANT SELECT ON public.profiles TO authenticated;
+GRANT ALL ON public.ai_tools, public.bookmarks, public.profiles TO service_role;
+
 -- Create function to update updated_at timestamp
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+RETURNS TRIGGER
+SET search_path = ''
+AS $$
 BEGIN
-  NEW.updated_at = NOW();
+  NEW.updated_at = pg_catalog.now();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -103,7 +109,12 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER update_ai_tools_updated_at
 BEFORE UPDATE ON public.ai_tools
 FOR EACH ROW
-EXECUTE FUNCTION update_updated_at_column();
+EXECUTE FUNCTION public.update_updated_at_column();
+
+CREATE TRIGGER update_profiles_updated_at
+BEFORE UPDATE ON public.profiles
+FOR EACH ROW
+EXECUTE FUNCTION public.update_updated_at_column();
 
 
 -- Automatically create a profile row when a new auth user is created
@@ -122,6 +133,9 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- Only the trigger may run it, not API callers
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
 -- Ensure trigger exists on auth.users to call the function after a new user is inserted
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;

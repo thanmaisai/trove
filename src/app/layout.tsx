@@ -31,15 +31,15 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    template: '%s | AI Tools Handbook',
-    default: 'AI Tools Handbook - A Curated Collection of AI Tools',
+    template: '%s | Trove',
+    default: 'Trove - A Curated Collection of AI Tools',
   },
   description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories including chatbots, image generation, productivity, and more.",
   keywords: ["AI tools", "artificial intelligence", "machine learning", "chatbots", "image generation", "productivity", "AI handbook", "AI directory"],
-  authors: [{ name: "AI Tools Handbook Team" }],
-  creator: "AI Tools Handbook",
-  publisher: "AI Tools Handbook",
-  applicationName: "AI Tools Handbook",
+  authors: [{ name: "Trove Team" }],
+  creator: "Trove",
+  publisher: "Trove",
+  applicationName: "Trove",
   formatDetection: {
     email: false,
     address: false,
@@ -49,13 +49,13 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: siteUrl,
-    title: "AI Tools Handbook - A Curated Collection of AI Tools",
+    title: "Trove - A Curated Collection of AI Tools",
     description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
-    siteName: "AI Tools Handbook",
+    siteName: "Trove",
   },
   twitter: {
     card: "summary",
-    title: "AI Tools Handbook - A Curated Collection of AI Tools",
+    title: "Trove - A Curated Collection of AI Tools",
     description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
   },
   robots: {
@@ -82,7 +82,7 @@ export default function RootLayout({
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/favicon.svg" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
       <body

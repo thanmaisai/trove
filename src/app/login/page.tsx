@@ -6,12 +6,22 @@ import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import { LogIn, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { safePath } from '@/lib/safe-path';
+import { env } from '@/lib/env';
 import { motion } from 'framer-motion';
+
+/** Supabase shows a raw JSON page when the provider is off, so check before leaving the site. */
+async function isGoogleEnabled(): Promise<boolean> {
+  const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY },
+  });
+  if (!response.ok) throw new Error('Could not read the sign-in settings');
+  return (await response.json()).external.google;
+}
 
 function LoginContent() {
   const params = useSearchParams();
   const next = safePath(params.get('next'));
-  const signInFailed = params.has('error');
+  const [error, setError] = useState(params.has('error') ? 'Sign-in did not finish. Please try again.' : '');
 
   // Check if already logged in and redirect
   useEffect(() => {
@@ -32,15 +42,23 @@ function LoginContent() {
   const handleGoogleSignIn = async () => {
     if (!isSupabaseAvailable) return;
     setLoading(true);
+    setError('');
     try {
+      if (!(await isGoogleEnabled())) {
+        setError('Google sign-in is not set up yet.');
+        return;
+      }
       const callback = new URL('/auth/callback', window.location.origin);
       callback.searchParams.set('next', next);
-      await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: callback.toString(),
         },
       });
+      if (error) throw error;
+    } catch {
+      setError('Could not reach the sign-in service. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -91,9 +109,9 @@ function LoginContent() {
               </div>
             )}
 
-            {signInFailed && (
+            {error && (
               <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
-                <p className="text-sm">Sign-in did not finish. Please try again.</p>
+                <p className="text-sm">{error}</p>
               </div>
             )}
 

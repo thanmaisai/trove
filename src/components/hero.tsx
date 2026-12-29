@@ -33,7 +33,7 @@ export function Hero({ searchQuery, onSearchChange }: HeroProps) {
 
           <AnimatedContainer delay={0.2}>
             <h1 className="text-4xl md:text-6xl font-bold mb-6 gradient-text">
-              AI Tools Handbook
+              Trove
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto">
               A curated collection of the best AI tools available on the internet.

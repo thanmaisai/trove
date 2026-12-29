@@ -31,10 +31,10 @@ export default function About() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                <h2 className="text-3xl font-bold mb-6 gradient-text">About AI Tools Handbook</h2>
+                <h2 className="text-3xl font-bold mb-6 gradient-text">About Trove</h2>
                 <div className="space-y-4 text-muted-foreground">
                   <p>
-                    Welcome to AI Tools Handbook, your comprehensive guide to the best artificial intelligence tools available on the internet.
+                    Welcome to Trove, your comprehensive guide to the best artificial intelligence tools available on the internet.
                   </p>
                   <p>
                     Our mission is to help you discover and utilize the most powerful AI tools for various purposes, from content creation and image generation to productivity enhancement and development assistance.

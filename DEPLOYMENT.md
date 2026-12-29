@@ -47,7 +47,7 @@ Production Build
 - npm start (port 3000)
 
 Image Domains
-Tool logos load from www.google.com, then external-content.duckduckgo.com. The browser loads them directly.
+/api/icon fetches tool logos from www.google.com, then external-content.duckduckgo.com, and caches them.
 
 Security Headers
 next.config.mjs sets CSP, Referrer-Policy, X-Frame-Options, and Permissions-Policy. Adjust if you add external resources.

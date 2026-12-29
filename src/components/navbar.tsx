@@ -110,7 +110,7 @@ export function Navbar() {
               >
                 <Sparkles className="h-5 w-5" />
               </motion.div>
-              <span className="font-bold text-xl hidden sm:inline-block">AI Tools Handbook</span>
+              <span className="font-bold text-xl hidden sm:inline-block">Trove</span>
             </Link>
 
             {/* Desktop Navigation */}
