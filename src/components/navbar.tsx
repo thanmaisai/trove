@@ -6,11 +6,13 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
 import { AuthButton } from './auth/auth-button';
+import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Instant theme toggle with no transitions - memoized with useCallback
   const toggleTheme = useCallback(() => {
@@ -101,6 +103,44 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [handleScroll]);
 
+  // Track admin status based on Supabase auth user and profile role
+  useEffect(() => {
+    if (!isSupabaseAvailable) return;
+
+    const checkAdminStatus = async (user: any) => {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+
+        setIsAdmin(profile?.role === 'admin');
+      } catch (error) {
+        console.error('Error checking admin status:', error);
+        setIsAdmin(false);
+      }
+    };
+
+    const init = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      await checkAdminStatus(user);
+    };
+
+    init();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      await checkAdminStatus(session?.user);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   return (
     <>
       <AnimatedContainer
@@ -141,6 +181,35 @@ export function Navbar() {
               >
                 <span className="font-medium">GitHub</span>
               </a>
+              {/* Debug: Always show admin button for testing */}
+              <button
+                onClick={async () => {
+                  console.log('Admin button clicked, navigating to /admin');
+                  console.log('Current isAdmin state:', isAdmin);
+
+                  // Double-check admin status
+                  try {
+                    const { data: { user } } = await supabase.auth.getUser();
+                    console.log('Current user:', user?.email);
+
+                    if (user) {
+                      const { data: profile } = await supabase
+                        .from('profiles')
+                        .select('role')
+                        .eq('id', user.id)
+                        .single();
+                      console.log('Current profile role:', profile?.role);
+                    }
+                  } catch (error) {
+                    console.error('Error checking admin status:', error);
+                  }
+
+                  window.location.href = '/admin';
+                }}
+                className="text-foreground hover:text-primary transition-colors cursor-pointer"
+              >
+                Update Tools (Debug)
+              </button>
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
@@ -220,6 +289,18 @@ export function Navbar() {
               >
                 GitHub
               </a>
+              {isAdmin && (
+                <button
+                  onClick={() => {
+                    console.log('Mobile admin button clicked, navigating to /admin');
+                    setIsMobileMenuOpen(false);
+                    window.location.href = '/admin';
+                  }}
+                  className="text-foreground hover:text-primary transition-colors text-lg cursor-pointer"
+                >
+                  Update Tools
+                </button>
+              )}
               <div className="mt-2">
                 <AuthButton />
               </div>
