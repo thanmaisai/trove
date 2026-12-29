@@ -3,11 +3,13 @@
 import Link from 'next/link';
 import { BrandMark } from '@/components/brand-mark';
 import { ToolCard, ToolGridSkeleton } from '@/components/tool-card';
+import { useAuth } from '@/context/auth-context';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { useToolsByIds } from '@/hooks/use-ai-tools';
 
 export function SavedTools() {
   const { bookmarkedTools, isLoading: isLoadingBookmarks } = useBookmarks();
+  const { user, isLoading: isLoadingUser, openSignIn } = useAuth();
   const { data = [], isLoading: isLoadingTools, error, refetch } = useToolsByIds(bookmarkedTools);
 
   if (isLoadingBookmarks || isLoadingTools) return <ToolGridSkeleton count={3} />;
@@ -40,10 +42,20 @@ export function SavedTools() {
   }
 
   return (
-    <ul className="tool-grid">
-      {tools.map(tool => (
-        <ToolCard key={tool.id} tool={tool} />
-      ))}
-    </ul>
+    <>
+      {!user && !isLoadingUser && (
+        <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-container py-3 pr-3 pl-5">
+          <p className="min-w-60 flex-1">These are saved in this browser only. Sign in to have them on every device.</p>
+          <button type="button" className="btn btn-tonal state" onClick={openSignIn}>
+            Sign in
+          </button>
+        </div>
+      )}
+      <ul className="tool-grid">
+        {tools.map(tool => (
+          <ToolCard key={tool.id} tool={tool} />
+        ))}
+      </ul>
+    </>
   );
 }

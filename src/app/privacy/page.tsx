@@ -11,11 +11,12 @@ export default function PrivacyPage() {
       <h2>With an account</h2>
       <p>
         When you sign in with Google, we store your email address, the basic profile details Google shares, and your
-        bookmarks. Supabase hosts this data for us. Cookies keep you signed in.
+        bookmarks. Tools you saved in this browser move to your account. Supabase hosts this data for us. Cookies keep you
+        signed in.
       </p>
       <h2>Other services</h2>
       <p>
-        Links to tools open websites that have their own privacy policies.
+        The sign-in button loads from Google. Links to tools open websites that have their own privacy policies.
       </p>
     </TextPage>
   );

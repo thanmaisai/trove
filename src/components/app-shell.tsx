@@ -7,6 +7,7 @@ import { AccountButton } from '@/components/account-button';
 import { BrandMark } from '@/components/brand-mark';
 import { Icon, type IconName } from '@/components/icon';
 import { focusSearchOnArrival } from '@/components/search-box';
+import { SignInDialog } from '@/components/sign-in';
 import { ToolDetails } from '@/components/tool-details';
 import { useAuth } from '@/context/auth-context';
 
@@ -134,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div id="sheet-slot" className="sheet-slot" />
       <ToolDetails />
+      <SignInDialog />
     </div>
   );
 }

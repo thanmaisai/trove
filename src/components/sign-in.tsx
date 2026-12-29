@@ -1,86 +1,185 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { env } from '@/lib/env';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { BrandMark } from '@/components/brand-mark';
+import { Icon } from '@/components/icon';
+import { useAuth } from '@/context/auth-context';
+import { useBookmarks } from '@/context/bookmarks-context';
+import { isGoogleConfigured, loadGoogle, renderGoogleButton, type GoogleCredential } from '@/lib/google-identity';
 import { safePath } from '@/lib/safe-path';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 
-/** Supabase shows a raw JSON page when the provider is off, so check before leaving the site. */
-async function isGoogleEnabled(): Promise<boolean> {
-  const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
-    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY },
-  });
-  if (!response.ok) throw new Error('Could not read the sign-in settings');
-  return (await response.json()).external.google;
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['class'] });
+  return () => observer.disconnect();
 }
 
-export function GoogleButton({ loading = false, ...props }: { loading?: boolean; disabled?: boolean; onClick?: () => void }) {
+function GoogleButton({ onSignIn }: { onSignIn: (credential: GoogleCredential) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const isDark = useSyncExternalStore(
+    subscribeToTheme,
+    () => document.documentElement.classList.contains('dark'),
+    () => false
+  );
+
+  useEffect(() => {
+    let active = true;
+    loadGoogle()
+      .then(google => {
+        if (!active || !ref.current) return;
+        renderGoogleButton(google, ref.current, { isDark, onSignIn });
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (active) setStatus('failed');
+      });
+    return () => { active = false; };
+  }, [isDark, onSignIn, attempt]);
+
+  if (status === 'failed') {
+    return (
+      <div className="alert flex items-center gap-2" role="alert">
+        <span className="flex-1">Google sign-in did not load. An ad blocker can cause this.</span>
+        <button
+          type="button"
+          className="btn btn-text state !text-inherit"
+          onClick={() => {
+            setStatus('loading');
+            setAttempt(count => count + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+  return <div ref={ref} className="google-btn" data-loading={status === 'loading'} />;
+}
+
+/** The Google button with its progress and errors. The session itself arrives through useAuth. */
+function SignInForm() {
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSignIn = useCallback(async ({ token, nonce }: GoogleCredential) => {
+    setIsSigningIn(true);
+    setError('');
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce });
+    if (!error) return;
+    console.warn('Sign-in failed:', error.message);
+    setError('Could not sign you in. Please try again.');
+    setIsSigningIn(false);
+  }, []);
+
+  if (!isSupabaseAvailable || !isGoogleConfigured) {
+    return <p className="alert" role="alert">Google sign-in is not set up yet.</p>;
+  }
+
   return (
-    <button type="button" className="google-btn state" {...props}>
-      <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
-        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-      </svg>
-      {loading ? 'Opening Google…' : 'Continue with Google'}
-    </button>
+    <div className="grid gap-4">
+      {error && <p className="alert" role="alert">{error}</p>}
+      {isSigningIn && (
+        <div className="grid h-11 content-center gap-3 text-center" role="status">
+          Signing you in…
+          <div className="progress" />
+        </div>
+      )}
+      {/* Stays in place while signing in, so that it is ready again after an error */}
+      <div hidden={isSigningIn}>
+        <GoogleButton onSignIn={handleSignIn} />
+      </div>
+    </div>
   );
 }
 
-export function SignIn() {
-  const params = useSearchParams();
-  const next = safePath(params.get('next'));
-  const [error, setError] = useState(params.has('error') ? 'Sign-in did not finish. Please try again.' : '');
-  const [loading, setLoading] = useState(false);
+function Pitch() {
+  const count = useBookmarks().bookmarkedTools.length;
+  if (count === 0) return <>Keep your saved tools on every device.</>;
+  return <>Your {count === 1 ? 'saved tool comes' : `${count} saved tools come`} with you, on every device.</>;
+}
 
-  // Check if already logged in and redirect
+function Terms() {
+  return (
+    <p className="text-muted">
+      By continuing, you agree to the <Link href="/terms" className="link">Terms of service</Link> and{' '}
+      <Link href="/privacy" className="link">Privacy policy</Link>.
+    </p>
+  );
+}
+
+/** Sign-in on top of the current page. Shows while useAuth().isSignInOpen is true. */
+export function SignInDialog() {
+  const { isSignInOpen } = useAuth();
+  return isSignInOpen ? <OpenSignInDialog /> : null;
+}
+
+function OpenSignInDialog() {
+  const { closeSignIn } = useAuth();
+  const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    let active = true;
-    (async () => {
-      if (!isSupabaseAvailable) return;
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!active) return;
-      if (session?.user) {
-        window.location.replace(next);
-      }
-    })();
-    return () => { active = false; };
-  }, [next]);
-
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      if (!(await isGoogleEnabled())) {
-        setError('Google sign-in is not set up yet.');
-        return;
-      }
-      const callback = new URL('/auth/callback', window.location.origin);
-      callback.searchParams.set('next', next);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: callback.toString(),
-        },
-      });
-      if (error) throw error;
-    } catch {
-      setError('Could not reach the sign-in service. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const message = isSupabaseAvailable
-    ? error
-    : 'Supabase is not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.';
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   return (
-    <>
-      {message && <p className="alert" role="alert">{message}</p>}
-      <GoogleButton loading={loading} disabled={!isSupabaseAvailable || loading} onClick={handleGoogleSignIn} />
-    </>
+    <dialog
+      ref={ref}
+      className="dialog !p-0"
+      aria-labelledby="sign-in-title"
+      onCancel={event => {
+        event.preventDefault();
+        closeSignIn();
+      }}
+      onClick={event => {
+        // The content fills the dialog, so a click on the dialog itself is on the backdrop
+        const isBackdrop = event.target === ref.current;
+        const isLink = (event.target as Element).closest('a');
+        if (isBackdrop || isLink) closeSignIn();
+      }}
+    >
+      <div className="relative grid gap-6 p-6 text-center">
+        <button type="button" className="icon-btn state !absolute top-3 right-3" onClick={closeSignIn} aria-label="Close">
+          <Icon name="close" />
+        </button>
+        <div>
+          <BrandMark className="mx-auto mt-4 mb-4 !size-14" />
+          <h2 id="sign-in-title" className="headline-small">Sign in to Trove</h2>
+          <p className="mt-2 text-muted"><Pitch /></p>
+        </div>
+        <SignInForm />
+        <Terms />
+      </div>
+    </dialog>
+  );
+}
+
+/** Content of the sign-in page, which protected pages send visitors to. */
+export function SignInPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const next = safePath(useSearchParams().get('next'));
+
+  useEffect(() => {
+    if (user) router.replace(next);
+  }, [user, next, router]);
+
+  return (
+    <div className="sign-in-card">
+      <div>
+        <BrandMark className="mb-6" />
+        <h1 className="headline-large">Sign in</h1>
+        <p className="body-large mt-3"><Pitch /></p>
+      </div>
+      <div className="grid content-end gap-5">
+        <SignInForm />
+        <Terms />
+      </div>
+    </div>
   );
 }

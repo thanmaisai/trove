@@ -114,15 +114,15 @@ export default function RootLayout({
           }}
         />
         <QueryProvider>
-          <AuthProvider>
-            <BookmarksProvider>
-              <SnackbarProvider>
+          <SnackbarProvider>
+            <AuthProvider>
+              <BookmarksProvider>
                 <DetailsProvider>
                   <AppShell>{children}</AppShell>
                 </DetailsProvider>
-              </SnackbarProvider>
-            </BookmarksProvider>
-          </AuthProvider>
+              </BookmarksProvider>
+            </AuthProvider>
+          </SnackbarProvider>
         </QueryProvider>
       </body>
     </html>

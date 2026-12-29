@@ -20,13 +20,18 @@ any signed-in user make themselves an admin.
 
 ### 2. Authentication Setup
 
-1. In your Supabase dashboard, go to Authentication > Settings
-2. Set up the Google OAuth provider, which is the only sign-in the app offers:
-   - Create a project in the [Google Cloud Console](https://console.cloud.google.com/)
-   - Set up OAuth credentials with the redirect URI: `https://[YOUR_PROJECT_REF].supabase.co/auth/v1/callback`
-   - Add the Client ID and Client Secret to Supabase
+Google is the only sign-in the app offers. It uses Google's own button and a small window, so there is no redirect
+address to set up.
 
-3. In Authentication > URL Configuration, add `http://localhost:3000/auth/callback` and your live address
+1. In the [Google Auth Platform](https://console.cloud.google.com/auth/overview), create or pick a project and fill in the
+   branding: app name, support email and, once live, the logo and the links to `/privacy` and `/terms`
+2. Under Audience, choose External. While the app is in testing, only the test users you add can sign in, so publish it
+   before launch
+3. Under Clients, create a client of the type Web application. Add `http://localhost`, `http://localhost:3000` and your
+   live address as authorized JavaScript origins. Then:
+   - Put the client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. It is public
+   - In your Supabase dashboard, go to Authentication > Sign In / Providers > Google, turn it on and add the same
+     client ID. Leave the client secret empty and "Skip nonce checks" off
 4. To make yourself an admin, sign in once, then run:
 
 ```sql
@@ -42,6 +47,7 @@ UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ```
 

@@ -12,7 +12,8 @@ Environment Variables
 Copy .env.example to .env.local and fill in values:
 - NEXT_PUBLIC_SUPABASE_URL
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
-- NEXT_PUBLIC_APP_URL (public address of the site; used for metadata, sitemap.xml, robots.txt and auth redirects)
+- NEXT_PUBLIC_GOOGLE_CLIENT_ID (public client ID for Google sign-in; sign-in is off without it)
+- NEXT_PUBLIC_APP_URL (public address of the site; used for metadata, sitemap.xml and robots.txt)
 - SUPABASE_SERVICE_ROLE_KEY (admin API and scripts only; never expose to client)
 - GEMINI_API_KEY (for discovery scripts/edge functions)
 - GEMINI_MODEL (optional; defaults to gemini-flash-latest)
@@ -34,8 +35,7 @@ Run supabase/schema.sql on a new project. On a database made from an older schem
 - Sign in once, then run in the SQL editor: UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
 
 4) Auth
-- Configure Google provider. Set redirect URL to: https://YOURDOMAIN.com/auth/callback
-- Add http://localhost:3000/auth/callback for local dev.
+- Set up Google sign-in as described in supabase/README.md, and add your live address to the authorized JavaScript origins.
 
 Local Development
 - npm install

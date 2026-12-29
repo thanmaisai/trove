@@ -16,7 +16,7 @@ export interface ToolsPage {
   hasMore: boolean;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Commas, brackets, quotes and wildcards have a meaning in PostgREST filters
 function sanitizeSearch(search: string): string {
