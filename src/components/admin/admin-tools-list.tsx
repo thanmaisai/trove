@@ -3,27 +3,24 @@
 import { MouseEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/icon';
+import { Chip, ChipRow } from '@/components/chip';
 import { closeModal, Modal } from '@/components/modal';
 import { ToolLogo } from '@/components/tool-logo';
 import { useSnackbar } from '@/context/snackbar-context';
+import { sendAdminRequest, useFavorite } from '@/hooks/use-admin-entry';
+import { useCopy } from '@/hooks/use-copy';
+import { aiRequest } from '@/lib/ai-request';
 import { categoryLabel } from '@/lib/categories';
 import { kindName, priceLabel } from '@/lib/kinds';
-import type { AITool } from '@/types';
+import type { AdminTool } from '@/types';
 
-async function fetchAdminTools(): Promise<AITool[]> {
+async function fetchAdminTools(): Promise<AdminTool[]> {
   const response = await fetch('/api/admin/ai-tools');
   if (!response.ok) throw new Error('Could not load the entries');
   return (await response.json()).tools;
 }
 
-async function deleteTool(id: string): Promise<void> {
-  const response = await fetch(`/api/admin/ai-tools/${id}`, { method: 'DELETE' });
-  if (response.ok) return;
-  const info = await response.json().catch(() => ({}));
-  throw new Error(info.error || 'Could not delete the entry');
-}
-
-function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) {
+function DeleteDialog({ tool, onClose }: { tool: AdminTool; onClose: () => void }) {
   const queryClient = useQueryClient();
   const showSnackbar = useSnackbar();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -33,7 +30,7 @@ function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) 
     setIsDeleting(true);
     setError('');
     try {
-      await deleteTool(tool.id);
+      await sendAdminRequest(`/${tool.id}`, 'DELETE');
       await closeModal(currentTarget);
       showSnackbar(`Deleted ${tool.name}`);
       // Refreshes this list and the public pages
@@ -69,12 +66,96 @@ function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) 
   );
 }
 
-export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
+interface RowProps {
+  tool: AdminTool;
+  onEdit: (tool: AdminTool) => void;
+  onDelete: () => void;
+}
+
+function Row({ tool, onEdit, onDelete }: RowProps) {
+  const { isFavorite, toggleFavorite } = useFavorite(tool);
+  const facts = [kindName(tool), categoryLabel(tool.category), priceLabel(tool.pricing)].filter(Boolean);
+
+  return (
+    <li className="list-row !gap-1 !px-0">
+      <ToolLogo tool={tool} size="small" />
+      <div className="ml-3 min-w-0 flex-1">
+        <p className="body-large truncate">{tool.name}</p>
+        <p className="truncate text-muted">
+          {facts.map((fact, index) => (index ? fact.toLowerCase() : fact)).join(', ')}
+        </p>
+        {tool.update && (
+          <p className="flex items-center gap-1.5 text-primary">
+            <Icon name="smart_toy" className="!size-4" />
+            <span className="truncate">Needs an update{tool.update.note && `: ${tool.update.note}`}</span>
+          </p>
+        )}
+      </div>
+      {/* A website is always a favorite */}
+      {tool.kind !== 'site' && (
+        <button
+          type="button"
+          className="icon-btn state"
+          onClick={toggleFavorite}
+          aria-pressed={isFavorite}
+          aria-label={`${tool.name} is a favorite`}
+        >
+          <Icon name={isFavorite ? 'star-fill' : 'star'} />
+        </button>
+      )}
+      {tool.url && (
+        <a
+          href={tool.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="icon-btn state max-sm:hidden"
+          aria-label={`Open the ${tool.name} website`}
+        >
+          <Icon name="open_in_new" />
+        </a>
+      )}
+      <button
+        type="button"
+        className="icon-btn state"
+        // The star can be newer than the loaded entry
+        onClick={() => onEdit({ ...tool, is_favorite: isFavorite })}
+        aria-label={`Edit ${tool.name}`}
+      >
+        <Icon name="edit" />
+      </button>
+      <button type="button" className="icon-btn state" onClick={onDelete} aria-label={`Delete ${tool.name}`}>
+        <Icon name="delete" />
+      </button>
+    </li>
+  );
+}
+
+const VIEWS = {
+  all: { label: 'All', icon: 'apps', shows: () => true, empty: 'Nothing here yet. Add the first one.' },
+  update: {
+    label: 'Needs an update',
+    icon: 'smart_toy',
+    shows: (tool: AdminTool) => !!tool.update,
+    empty: 'Nothing waits for an update.',
+  },
+  favorites: {
+    label: 'Favorites',
+    icon: 'star',
+    shows: (tool: AdminTool) => !!tool.is_favorite,
+    empty: 'No favorites yet. Tap the star on an entry.',
+  },
+} as const;
+type View = keyof typeof VIEWS;
+
+export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }) {
   const { data: tools, isPending, error, refetch } = useQuery({
     queryKey: ['ai-tools', 'admin'],
     queryFn: fetchAdminTools,
   });
-  const [deleting, setDeleting] = useState<AITool | null>(null);
+  const [deleting, setDeleting] = useState<AdminTool | null>(null);
+  const [view, setView] = useState<View>('all');
+  const [search, setSearch] = useState('');
+  const { copied, copy } = useCopy();
 
   if (isPending) {
     return (
@@ -99,48 +180,59 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
     );
   }
 
-  if (tools.length === 0) {
-    return <p className="text-muted text-center py-14">Nothing here yet. Add the first one.</p>;
-  }
+  const waiting = tools.filter(VIEWS.update.shows);
+  const words = search.trim().toLowerCase();
+  const shown = tools
+    .filter(VIEWS[view].shows)
+    .filter(tool => !words || `${tool.name} ${tool.category} ${kindName(tool)}`.toLowerCase().includes(words));
 
   return (
     <>
-      <ul>
-        {tools.map(tool => (
-          <li key={tool.id} className="list-row !px-0 !gap-1">
-            <ToolLogo tool={tool} size="small" />
-            <div className="flex-1 min-w-0 ml-3">
-              <p className="body-large truncate">{tool.name}</p>
-              <p className="text-muted truncate">
-                {kindName(tool)}, {categoryLabel(tool.category).toLowerCase()}
-                {tool.pricing && `, ${priceLabel(tool.pricing).toLowerCase()}`}
-              </p>
-            </div>
-            {tool.url && (
-              <a
-                href={tool.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="icon-btn state"
-                aria-label={`Open the ${tool.name} website`}
-              >
-                <Icon name="open_in_new" />
-              </a>
-            )}
-            <button type="button" className="icon-btn state" onClick={() => onEdit(tool)} aria-label={`Edit ${tool.name}`}>
-              <Icon name="edit" />
-            </button>
-            <button
-              type="button"
-              className="icon-btn state"
-              onClick={() => setDeleting(tool)}
-              aria-label={`Delete ${tool.name}`}
-            >
-              <Icon name="delete" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <search className="mb-4 grid gap-4">
+        <label className="field max-w-md">
+          <input type="search" placeholder=" " value={search} onChange={event => setSearch(event.target.value)} />
+          <span>Find an entry</span>
+        </label>
+        <ChipRow label="Show">
+          {(Object.keys(VIEWS) as View[]).map(name => (
+            <Chip key={name} selected={view === name} icon={VIEWS[name].icon} onClick={() => setView(name)}>
+              {VIEWS[name].label} {tools.filter(VIEWS[name].shows).length}
+            </Chip>
+          ))}
+        </ChipRow>
+      </search>
+
+      {view === 'update' && waiting.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-container py-3 pr-3 pl-5">
+          <p className="min-w-60 flex-1">
+            Give this request to an AI agent that can reach your database. It names every entry on this list.
+          </p>
+          <button
+            type="button"
+            className="btn btn-tonal state"
+            onClick={() => copy(aiRequest(waiting), 'Request')}
+          >
+            <Icon name={copied ? 'check' : 'content_copy'} />
+            Copy request
+          </button>
+        </div>
+      )}
+
+      <p className="sr-only" role="status">{shown.length} entries</p>
+      {shown.length > 0 ? (
+        <ul>
+          {shown.map(tool => (
+            <Row
+              key={tool.id}
+              tool={tool}
+              onEdit={onEdit}
+              onDelete={() => setDeleting(tool)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="py-14 text-center text-muted">{words ? 'No entry matches.' : VIEWS[view].empty}</p>
+      )}
       {deleting && <DeleteDialog tool={deleting} onClose={() => setDeleting(null)} />}
     </>
   );

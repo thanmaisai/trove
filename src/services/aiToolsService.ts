@@ -1,7 +1,7 @@
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import type { AITool, Kind } from '@/types';
 import { aiTools as localAiTools } from '@/data/tools';
-import { type Facet, FILTERS, KIND_LIST, pricesWithLabel } from '@/lib/kinds';
+import { ALL_KINDS, type Facet, FILTERS, KIND_LIST, pricesWithLabel } from '@/lib/kinds';
 import { logger } from '@/lib/logger';
 
 export const PAGE_SIZE = 20;
@@ -11,6 +11,8 @@ export interface ToolsQuery {
   kind?: Kind;
   category?: string;
   search?: string;
+  /** Only the developer's favorites, and of every kind. */
+  favorites?: boolean;
   /** Chosen values of the filters in lib/kinds.ts, by param. */
   filters?: Record<string, string>;
 }
@@ -35,11 +37,12 @@ function kindsNamed(search: string): Kind[] {
   return (['mcp', 'skill'] as const).filter(kind => `${kind === 'mcp' ? 'mcp server' : 'skill'}s`.startsWith(q));
 }
 
-function filterLocalTools({ kind, category, search, filters = {} }: ToolsQuery): AITool[] {
+function filterLocalTools({ kind, category, search, favorites, filters = {} }: ToolsQuery): AITool[] {
   const q = search?.trim().toLowerCase() ?? '';
   const kinds = kindsNamed(q);
   return localAiTools
-    .filter(tool => !kind || tool.kind === kind)
+    .filter(tool => (kind ? tool.kind === kind : favorites || KIND_LIST.includes(tool.kind)))
+    .filter(tool => !favorites || tool.is_favorite)
     .filter(tool => !category || tool.category === category)
     .filter(tool =>
       FILTERS[tool.kind].every(({ param, value, matches }) => filters[param] !== value || matches(tool))
@@ -59,14 +62,18 @@ function filterLocalTools({ kind, category, search, filters = {} }: ToolsQuery):
 function selectTools(query: ToolsQuery, options: { count: 'exact'; head?: boolean }) {
   let request = supabase.from('ai_tools').select('*', options);
   if (query.kind) request = request.eq('kind', query.kind);
+  // Websites are no part of the directory, only of the favorites
+  else if (!query.favorites) request = request.in('kind', KIND_LIST);
+  if (query.favorites) request = request.eq('is_favorite', true);
   if (query.category) request = request.eq('category', query.category);
 
   const { price, student, runs, account, format } = query.filters ?? {};
   if (price) request = request.in('pricing', pricesWithLabel(price));
   if (student) request = request.not('student_offer', 'is', null);
   if (runs === 'online') request = request.not('address', 'is', null);
-  if (runs === 'local') request = request.is('address', null);
-  if (account) request = request.is('sign_in', null);
+  if (runs === 'local') request = request.not('command', 'is', null);
+  // An entry without a setup says nothing about accounts either
+  if (account) request = request.is('sign_in', null).or('address.not.is.null,command.not.is.null');
   if (format === 'Prompt' || format === 'Skill') request = request.eq('format', format);
 
   const search = sanitizeSearch(query.search ?? '');
@@ -141,6 +148,14 @@ export async function getKindCounts(search = ''): Promise<Record<Kind, number>> 
   return Object.fromEntries(KIND_LIST.map((kind, index) => [kind, counts[index]])) as Record<Kind, number>;
 }
 
+/** The kinds that the developer's favorites include. */
+export async function getFavoriteKinds(): Promise<Kind[]> {
+  if (!isSupabaseAvailable) return [];
+  const { data, error } = await supabase.from('ai_tools').select('kind').eq('is_favorite', true);
+  if (error) throw new Error(error.message, { cause: error });
+  return ALL_KINDS.filter(kind => data.some(tool => tool.kind === kind));
+}
+
 /** The values to filter by for every entry of a kind, so the page only offers filters that match something. */
 export async function getFacets(kind: Kind): Promise<Facet[]> {
   const local = () => localAiTools.filter(tool => tool.kind === kind);
@@ -148,7 +163,7 @@ export async function getFacets(kind: Kind): Promise<Facet[]> {
 
   const { data, error } = await supabase
     .from('ai_tools')
-    .select('category, pricing, student_offer, address, sign_in, format')
+    .select('category, pricing, student_offer, address, command, sign_in, format')
     .eq('kind', kind);
   if (error) {
     logger.warn('Supabase error, using bundled filters:', error.message);

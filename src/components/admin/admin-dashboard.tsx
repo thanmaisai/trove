@@ -5,13 +5,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/icon';
 import { Sheet } from '@/components/sheet';
 import { useSnackbar } from '@/context/snackbar-context';
-import { AITool } from '@/types';
+import type { AdminTool, Kind } from '@/types';
 import { AdminToolForm } from './admin-tool-form';
 import { AdminToolsList } from './admin-tools-list';
 
-export function AdminDashboard() {
+/** `add` opens an empty form of that type right away. */
+export function AdminDashboard({ add }: { add?: Kind }) {
   // The entry being edited, 'new' for an empty form, or null when the form is closed
-  const [editing, setEditing] = useState<AITool | 'new' | null>(null);
+  const [editing, setEditing] = useState<AdminTool | 'new' | null>(add ? 'new' : null);
   const queryClient = useQueryClient();
   const showSnackbar = useSnackbar();
   const tool = editing === 'new' ? null : editing;
@@ -38,7 +39,7 @@ export function AdminDashboard() {
       {editing && (
         <Sheet title={tool ? 'Edit entry' : 'Add entry'} onClose={() => setEditing(null)}>
           {/* The key starts a fresh form when another entry is picked */}
-          <AdminToolForm key={tool?.id ?? 'new'} tool={tool} onSaved={handleSaved} />
+          <AdminToolForm key={tool?.id ?? 'new'} tool={tool} startKind={add} onSaved={handleSaved} />
         </Sheet>
       )}
     </div>

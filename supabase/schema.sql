@@ -3,7 +3,7 @@
 -- Create ai_tools table
 CREATE TABLE IF NOT EXISTS public.ai_tools (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  kind TEXT NOT NULL DEFAULT 'app' CHECK (kind IN ('app', 'mcp', 'skill')),
+  kind TEXT NOT NULL DEFAULT 'app' CHECK (kind IN ('app', 'mcp', 'skill', 'site')),
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   -- Empty for prompts
@@ -37,19 +37,35 @@ CREATE TABLE IF NOT EXISTS public.ai_tools (
   -- When somebody last compared the entry with the official page, and which page that was
   source_url TEXT,
   checked_at DATE,
+  -- The developer's favorites. A "site" is any website, and shows among the favorites only
+  is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
+  -- A name, a description and a link are enough. The price or the setup can follow later
   CONSTRAINT ai_tools_fields_match_kind CHECK (
     CASE kind
-      WHEN 'app' THEN url IS NOT NULL AND pricing IS NOT NULL
-      WHEN 'mcp' THEN url IS NOT NULL AND slug IS NOT NULL AND num_nonnulls(address, command) = 1
+      WHEN 'app' THEN url IS NOT NULL
+      WHEN 'mcp' THEN url IS NOT NULL
+        AND num_nonnulls(address, command) <= 1
+        AND (slug IS NOT NULL OR num_nonnulls(address, command) = 0)
+      WHEN 'site' THEN url IS NOT NULL AND is_favorite
       ELSE CASE format
         WHEN 'Prompt' THEN prompt IS NOT NULL
-        WHEN 'Skill' THEN url IS NOT NULL AND command IS NOT NULL
+        WHEN 'Skill' THEN url IS NOT NULL
         ELSE FALSE
       END
     END
   ),
   CONSTRAINT ai_tools_checked_has_source CHECK (num_nonnulls(checked_at, source_url) <> 1)
 );
+
+-- Entries to complete later. A table of its own, because everybody can read ai_tools
+CREATE TABLE public.ai_tool_updates (
+  tool_id UUID PRIMARY KEY REFERENCES public.ai_tools(id) ON DELETE CASCADE,
+  note TEXT,
+  requested_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+COMMENT ON TABLE public.ai_tool_updates IS
+  'Entries of ai_tools that still need details. Look each one up on its official page, fill in ai_tools, then delete its row here. The note says what is missing.';
+ALTER TABLE public.ai_tool_updates ENABLE ROW LEVEL SECURITY;
 
 -- Create bookmarks table
 CREATE TABLE IF NOT EXISTS public.bookmarks (
@@ -78,8 +94,7 @@ CREATE POLICY "Anyone can read ai_tools"
   FOR SELECT
   USING (true);
 
--- No insert/update/delete policies: only the server, using the service role key,
--- can change ai_tools. The admin API checks profiles.role before it does so.
+-- The policies that let the admin change ai_tools follow the profiles table below.
 
 -- Create policies for bookmarks
 -- Users can read their own bookmarks
@@ -107,7 +122,9 @@ CREATE POLICY "Users can delete their own bookmarks"
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT UNIQUE NOT NULL,
-  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  -- Only the owner is an admin. The role is worked out from the email address, so no UPDATE can change it
+  role TEXT NOT NULL
+    GENERATED ALWAYS AS (CASE WHEN email = 'dev.thanmaisai@gmail.com' THEN 'admin' ELSE 'user' END) STORED,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -120,15 +137,29 @@ CREATE POLICY "Users can read own profile"
   TO authenticated
   USING ((SELECT auth.uid()) = id);
 
--- No insert/update policies on purpose: with one, any user could set their own
--- role to 'admin'. The trigger below creates profiles; roles are set in SQL.
+-- No insert/update policies on purpose: with one, any user could change their own
+-- email address, which decides the role. The trigger below creates profiles.
+
+-- The admin changes entries as the signed-in user, so the site needs no secret key for it
+CREATE POLICY "Only the admin can add ai_tools" ON public.ai_tools FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'));
+CREATE POLICY "Only the admin can change ai_tools" ON public.ai_tools FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'));
+CREATE POLICY "Only the admin can delete ai_tools" ON public.ai_tools FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'));
+CREATE POLICY "Only the admin can use ai_tool_updates" ON public.ai_tool_updates FOR ALL TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'));
 
 -- Data API access. Row level security above still decides which rows are visible.
-REVOKE ALL ON public.ai_tools, public.bookmarks, public.profiles FROM anon, authenticated;
+REVOKE ALL ON public.ai_tools, public.ai_tool_updates, public.bookmarks, public.profiles FROM anon, authenticated;
 GRANT SELECT ON public.ai_tools TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.ai_tools TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.ai_tool_updates TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.bookmarks TO authenticated;
 GRANT SELECT ON public.profiles TO authenticated;
-GRANT ALL ON public.ai_tools, public.bookmarks, public.profiles TO service_role;
+GRANT ALL ON public.ai_tools, public.ai_tool_updates, public.bookmarks, public.profiles TO service_role;
 
 -- Create function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION public.update_updated_at_column()
@@ -164,7 +195,7 @@ BEGIN
   INSERT INTO public.profiles (id, email)
   VALUES (NEW.id, NEW.email)
   ON CONFLICT (id) DO UPDATE
-    SET email = EXCLUDED.email; -- Keep existing role if present
+    SET email = EXCLUDED.email;
 
   RETURN NEW;
 END;
@@ -186,6 +217,3 @@ SELECT u.id, u.email
 FROM auth.users u
 LEFT JOIN public.profiles p ON p.id = u.id
 WHERE p.id IS NULL;
-
--- To make someone an admin, run this once after they have signed in:
---   UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';

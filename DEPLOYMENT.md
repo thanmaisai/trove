@@ -14,7 +14,7 @@ Copy .env.example to .env.local and fill in values:
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
 - NEXT_PUBLIC_GOOGLE_CLIENT_ID (public client ID for Google sign-in; sign-in is off without it)
 - NEXT_PUBLIC_APP_URL (public address of the site; used for metadata, sitemap.xml and robots.txt)
-- SUPABASE_SERVICE_ROLE_KEY (admin API and scripts only; never expose to client)
+- SUPABASE_SERVICE_ROLE_KEY (scripts only; the site does not need it; never expose to client)
 - GEMINI_API_KEY (for discovery scripts/edge functions)
 - GEMINI_MODEL (optional; defaults to gemini-flash-latest)
 
@@ -23,16 +23,17 @@ Run supabase/schema.sql on a new project. On a database made from an older schem
 
 1) Tables
 - ai_tools: id (uuid, pk), name, description, url, category, tags (text[]), pricing, image (text, nullable), features (text[], nullable), favicon (text, nullable), created_at, updated_at
+- ai_tool_updates: tool_id (uuid, pk), note, requested_at. Entries to complete later, visible to the admin only
 - bookmarks: id (uuid, pk), user_id (uuid), tool_id (uuid), created_at
 
 2) RLS Policies
-- ai_tools: Enable RLS. Allow read for anon (if desired) and authenticated. Inserts/updates only via server role (scripts/edge) or admin.
+- ai_tools: Enable RLS. Allow read for anon (if desired) and authenticated. Only the admin and the service role (scripts/edge) can insert, update or delete.
 - bookmarks: Enable RLS. Allow authenticated users to select/insert/delete their own rows (user_id = auth.uid()).
 
-- profiles: Users can read their own row. No client can write to it, because role decides who is an admin.
+- profiles: Users can read their own row. No client can write to it, because the email address decides who is the admin.
 
 3) Admins
-- Sign in once, then run in the SQL editor: UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
+- The owner's email address is fixed in supabase/schema.sql. profiles.role is a generated column, so it cannot be changed with an UPDATE.
 
 4) Auth
 - Set up Google sign-in as described in supabase/README.md, and add your live address to the authorized JavaScript origins.

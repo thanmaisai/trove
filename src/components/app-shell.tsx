@@ -119,14 +119,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Icon name="dark_mode" className="dark:hidden" />
           <Icon name="light_mode" className="hidden dark:block" />
         </button>
+        <Link href="/about" className="icon-btn state" aria-label="About Trove and its developer" title="About">
+          <Icon name="info" />
+        </Link>
         <AccountButton />
       </header>
 
       <nav className="app-nav" aria-label="Main">
         {destinations.map(({ href, label, icon, activeIcon }) => {
-          const isActive = pathname === href;
+          // The favorites are a tab of the Saved page
+          const isActive = pathname === href || (href === '/bookmarks' && pathname === '/favorites');
           return (
-            <Link key={href} href={href} className="nav-item" aria-current={isActive ? 'page' : undefined}>
+            <Link key={href} href={href} className="nav-item" aria-current={isActive ? (pathname === href ? 'page' : 'true') : undefined}>
               <span className="nav-indicator state">
                 <Icon name={isActive ? activeIcon : icon} />
               </span>

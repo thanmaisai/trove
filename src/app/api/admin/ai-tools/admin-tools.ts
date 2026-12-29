@@ -1,22 +1,26 @@
 import { NextResponse } from 'next/server';
-import { createServiceClient, getAccess } from '@/lib/supabase-server';
-import { hasSupabasePublic, hasSupabaseService } from '@/lib/env';
+import { createUserClient, getAccess } from '@/lib/supabase-server';
+import { hasSupabasePublic } from '@/lib/env';
+import type { AdminTool } from '@/types';
 import type { Database } from '@/types/supabase';
 
 type ToolInsert = Database['public']['Tables']['ai_tools']['Insert'];
-type ServiceClient = ReturnType<typeof createServiceClient>;
+type UserClient = Awaited<ReturnType<typeof createUserClient>>;
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-/** Runs the handler only for a signed-in admin, and turns failures into JSON errors. */
-export async function asAdmin(handler: (db: ServiceClient) => Promise<NextResponse>): Promise<NextResponse> {
-  if (!hasSupabasePublic || !hasSupabaseService) return fail('Server not configured', 503);
+/**
+ * Runs the handler only for the signed-in admin, and turns failures into JSON errors.
+ * The handler acts as that person, so the database checks every change once more.
+ */
+export async function asAdmin(handler: (db: UserClient) => Promise<NextResponse>): Promise<NextResponse> {
+  if (!hasSupabasePublic) return fail('Server not configured', 503);
 
   try {
     const access = await getAccess();
     if (access.level === 'anonymous') return fail('Unauthorized', 401);
     if (access.level !== 'admin') return fail('Forbidden', 403);
-    return await handler(createServiceClient());
+    return await handler(await createUserClient());
   } catch (err) {
     console.error('Admin API error:', err);
     return fail('Internal server error', 500);
@@ -32,6 +36,10 @@ const isWebUrl = (value: unknown): value is string => {
     return false;
   }
 };
+const text = (value: unknown) => (isText(value) ? value.trim() : null);
+
+/** Short name for setup commands, for example "Chrome DevTools" becomes "chrome-devtools". */
+const slugify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** The fields that only some kinds have. */
 const NO_EXTRAS = {
@@ -39,54 +47,105 @@ const NO_EXTRAS = {
   slug: null, address: null, command: null, sign_in: null, token_url: null, source_url: null, checked_at: null,
 } satisfies Partial<ToolInsert>;
 
+interface ToolRequest {
+  tool: ToolInsert;
+  /** Set while the entry still needs details. */
+  update: { note: string | null } | null;
+}
+
 /**
  * Reads an entry from the request body. Returns null when a field is missing or has the wrong type.
- * Fields that do not belong to the kind are cleared, so an entry can change its kind.
+ * A name, a description and a link are enough. Fields that do not belong to the kind are cleared,
+ * so an entry can change its kind.
  */
-export async function readTool(request: Request): Promise<ToolInsert | null> {
+export async function readTool(request: Request): Promise<ToolRequest | null> {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return null;
 
-  const { kind, name, description, category, tags, features = null, image = null, favicon = null } = body;
-  if (![name, description, category].every(isText) || !isTextList(tags)) return null;
+  const { kind, name, description, category, tags = [], features = null, image = null, favicon = null } = body;
+  if (![name, description].every(isText) || !isTextList(tags)) return null;
   if (features !== null && !isTextList(features)) return null;
   if ([image, favicon].some(value => value !== null && !isWebUrl(value))) return null;
 
   const extras = readExtras(body);
-  return extras && { ...NO_EXTRAS, kind, name, description, category, tags, features, image, favicon, ...extras };
+  if (!extras) return null;
+  return {
+    tool: {
+      ...NO_EXTRAS,
+      kind,
+      name,
+      description,
+      category: text(category) ?? 'Other',
+      tags,
+      features,
+      image,
+      favicon,
+      is_favorite: kind === 'site' || body.is_favorite === true,
+      ...extras,
+    },
+    update: body.needs_update === true ? { note: text(body.update_note) } : null,
+  };
 }
 
 function readExtras(body: Record<string, unknown>): Partial<ToolInsert> | null {
-  const { kind, url, pricing, author, format, prompt, slug, address, command, source_url, checked_at } = body;
-  const text = (value: unknown) => (isText(value) ? value : null);
+  const { kind, name, url, format, prompt, slug, address, command, token_url, source_url, checked_at } = body;
+  const author = text(body.author);
 
   if (kind === 'skill' && format === 'Prompt') {
-    return isText(prompt) ? { format, prompt, author: text(author) } : null;
+    return isText(prompt) ? { format, prompt, author } : null;
   }
 
   if (!isWebUrl(url)) return null;
+  if (kind === 'site') return { url };
+
   const isDate = isText(checked_at) && /^\d{4}-\d{2}-\d{2}$/.test(checked_at) && !isNaN(Date.parse(checked_at));
   if ((source_url || checked_at) && !(isWebUrl(source_url) && isDate)) return null;
   const shared = { url, source_url: text(source_url), checked_at: text(checked_at) };
 
   if (kind === 'app') {
-    if (!isText(pricing)) return null;
-    return { ...shared, pricing, price_note: text(body.price_note), student_offer: text(body.student_offer) };
+    return {
+      ...shared,
+      pricing: text(body.pricing),
+      price_note: text(body.price_note),
+      student_offer: text(body.student_offer),
+    };
   }
 
   // These end up in commands that people paste into a terminal, so quotes and line breaks stay out
-  const isCommand = isText(command) && !/[\n\r'"]/.test(command);
-  if (!isText(author)) return null;
-  if (kind === 'skill' && format === 'Skill') return isCommand ? { ...shared, author, format, command } : null;
+  if (command && !(isText(command) && !/[\n\r'"]/.test(command))) return null;
+  if (kind === 'skill' && format === 'Skill') return { ...shared, author, format, command: text(command) };
 
-  if (kind !== 'mcp' || !isText(slug) || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
-  const server = { ...shared, author, slug, sign_in: text(body.sign_in) };
-  if (isText(address)) {
-    if (command || !/^https:\/\/[^\s'"]+$/.test(address)) return null;
-    const token_url = text(body.token_url);
-    return !token_url || (isWebUrl(token_url) && token_url.startsWith('https:')) ? { ...server, address, token_url } : null;
-  }
-  return isCommand ? { ...server, command } : null;
+  if (kind !== 'mcp' || (address && command)) return null;
+  if (address && !(isText(address) && /^https:\/\/[^\s'"]+$/.test(address))) return null;
+  if (token_url && !(isWebUrl(token_url) && token_url.startsWith('https:'))) return null;
+  const shortName = text(slug) ?? slugify(String(name));
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(shortName)) return null;
+  return {
+    ...shared,
+    author,
+    slug: shortName,
+    address: text(address),
+    command: text(command),
+    sign_in: text(body.sign_in),
+    token_url: address ? text(token_url) : null,
+  };
+}
+
+/** Lists an entry for a later update, or takes it off that list. */
+export async function setUpdate(db: UserClient, id: string, update: ToolRequest['update']) {
+  const { error } = update
+    ? await db.from('ai_tool_updates').upsert({ tool_id: id, note: update.note })
+    : await db.from('ai_tool_updates').delete().eq('tool_id', id);
+  if (error) throw error;
+}
+
+export async function listTools(db: UserClient): Promise<AdminTool[]> {
+  const { data, error } = await db
+    .from('ai_tools')
+    .select('*, update:ai_tool_updates(note, requested_at)')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
 }
 
 const UNIQUE_VIOLATION = '23505';

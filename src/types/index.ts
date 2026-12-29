@@ -1,4 +1,5 @@
-export type Kind = 'app' | 'mcp' | 'skill';
+/** A "site" is any website. It shows among the developer's favorites only. */
+export type Kind = 'app' | 'mcp' | 'skill' | 'site';
 export type SkillFormat = 'Prompt' | 'Skill';
 
 /** One entry of the directory. The kind decides which of the optional fields are filled in. */
@@ -13,6 +14,8 @@ export interface AITool {
   image?: string | null;
   features?: string[] | null;
   favicon?: string | null; // Address of a logo, or of the website whose icon to use
+  /** One of the developer's favorites. */
+  is_favorite?: boolean;
   created_at?: string;
   updated_at?: string;
 
@@ -40,4 +43,9 @@ export interface AITool {
   /** The official page this entry was last compared with, and when. */
   source_url?: string | null;
   checked_at?: string | null;
+}
+
+/** An entry as the admin sees it. `update` is filled in while the entry still needs details. */
+export interface AdminTool extends AITool {
+  update: { note: string | null; requested_at: string } | null;
 }

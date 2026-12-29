@@ -16,7 +16,7 @@ export default function PrivacyPage() {
       </p>
       <h2>Other services</h2>
       <p>
-        The sign-in button loads from Google. Links to tools open websites that have their own privacy policies.
+        The sign-in button loads from Google, and the picture on the About page from GitHub. Links to tools open websites that have their own privacy policies.
       </p>
     </TextPage>
   );

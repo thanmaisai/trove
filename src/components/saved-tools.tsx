@@ -8,7 +8,7 @@ import { ToolCard, ToolGridSkeleton } from '@/components/tool-card';
 import { useAuth } from '@/context/auth-context';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { useToolsByIds } from '@/hooks/use-ai-tools';
-import { KIND_LIST, KINDS } from '@/lib/kinds';
+import { ALL_KINDS, KINDS } from '@/lib/kinds';
 import type { Kind } from '@/types';
 
 export function SavedTools() {
@@ -39,7 +39,7 @@ export function SavedTools() {
     );
   }
 
-  const kinds = KIND_LIST.filter(kind => tools.some(tool => tool.kind === kind));
+  const kinds = ALL_KINDS.filter(kind => tools.some(tool => tool.kind === kind));
   // Removing the last entry of a kind also takes its chip away
   const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : undefined;
   const shown = tools.filter(tool => !kind || tool.kind === kind);

@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
-import { createClient, type User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 import { env, hasSupabasePublic } from '@/lib/env';
 
@@ -22,15 +22,9 @@ export async function createUserClient() {
   });
 }
 
-/** Client that bypasses row level security. Only use it after getAccess() returned 'admin'. */
-export function createServiceClient() {
-  return createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
-
 type Access = { level: 'anonymous' } | { level: 'user' | 'admin'; user: User };
 
+/** Who is signed in. The database works out the role from the email address, and nothing can change it. */
 export async function getAccess(): Promise<Access> {
   if (!hasSupabasePublic) return { level: 'anonymous' };
 

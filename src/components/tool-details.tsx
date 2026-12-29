@@ -1,18 +1,23 @@
 'use client';
 
 import { Fragment, ReactNode, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { FavoriteBadge } from '@/components/favorite-badge';
 import { Icon, type IconName } from '@/components/icon';
 import { SetupTabs } from '@/components/setup-tabs';
 import { Sheet } from '@/components/sheet';
 import { ToolLogo } from '@/components/tool-logo';
+import { useAuth } from '@/context/auth-context';
 import { useDetails } from '@/context/details-context';
+import { useFavorite } from '@/hooks/use-admin-entry';
 import { useCopy } from '@/hooks/use-copy';
 import { useSaveTool } from '@/hooks/use-save-tool';
 import { categoryLabel } from '@/lib/categories';
 import { extractDomain } from '@/lib/favicon';
 import { kindName, priceLabel } from '@/lib/kinds';
 import { AI_APPS, type AiApp, mcpSetup, TOKEN } from '@/lib/setup';
+import { UUID } from '@/services/aiToolsService';
 import type { AITool } from '@/types';
 
 const AI_APP_KEY = 'trove-ai-app';
@@ -39,13 +44,15 @@ export function ToolDetails() {
 
 function subtitle(tool: AITool): string {
   const category = categoryLabel(tool.category);
-  if (tool.kind === 'app') return `${category}, ${priceLabel(tool.pricing).toLowerCase()}`;
+  if (tool.kind === 'app') return [category, priceLabel(tool.pricing).toLowerCase()].filter(Boolean).join(', ');
   return tool.author ? `${kindName(tool)} by ${tool.author}` : `${kindName(tool)}, ${category.toLowerCase()}`;
 }
 
 function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }) {
   const router = useRouter();
+  const { isAdmin } = useAuth();
   const { saved, toggleSaved } = useSaveTool(tool);
+  const { isFavorite, toggleFavorite } = useFavorite(tool);
   const { copied, copy } = useCopy();
   // The app somebody sets up once is the one they use, so the next server starts with it
   const [aiApp, setAiApp] = useState(readAiApp);
@@ -59,17 +66,28 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
     }
   };
 
-  const setup = tool.kind === 'mcp' ? mcpSetup(tool, aiApp).text : tool.command;
+  // An entry that only has the basics so far sends people to its website
+  const hasSetup = !!(tool.address || tool.command);
+  const setup = tool.kind === 'mcp' && hasSetup ? mcpSetup(tool, aiApp).text : tool.command;
+  const toCopy = tool.prompt ?? setup;
   const copyLabel = tool.prompt ? 'Copy prompt' : 'Copy setup';
 
   return (
     <>
-      <ToolLogo tool={tool} size="large" />
+      <FavoriteBadge show={isFavorite}>
+        <ToolLogo tool={tool} size="large" />
+      </FavoriteBadge>
       <h3 className="headline-small mt-4">{tool.name}</h3>
       <p className="text-muted">{subtitle(tool)}</p>
+      {isFavorite && (
+        <Link href="/favorites" className="chip state mt-3" onClick={onClose}>
+          <Icon name="star-fill" className="text-primary" />
+          Developer favorite
+        </Link>
+      )}
 
       <div className="my-5 flex flex-wrap gap-2">
-        {tool.kind === 'app' && tool.url ? (
+        {!toCopy && tool.url ? (
           <a href={tool.url} target="_blank" rel="noopener noreferrer" className="btn btn-filled state">
             <Icon name="open_in_new" />
             Visit website
@@ -78,7 +96,7 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
           <button
             type="button"
             className="btn btn-filled state"
-            onClick={() => copy(tool.prompt ?? setup ?? '', tool.prompt ? 'Prompt' : 'Setup')}
+            onClick={() => copy(toCopy ?? '', tool.prompt ? 'Prompt' : 'Setup')}
           >
             <Icon name={copied ? 'check' : 'content_copy'} />
             {copyLabel}
@@ -88,6 +106,13 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
           <Icon name={saved ? 'bookmark-fill' : 'bookmark'} />
           {saved ? 'Saved' : 'Save'}
         </button>
+        {/* A website is always a favorite, and the bundled list cannot change */}
+        {isAdmin && tool.kind !== 'site' && UUID.test(tool.id) && (
+          <button type="button" className="btn btn-outlined state" onClick={toggleFavorite} aria-pressed={isFavorite}>
+            <Icon name={isFavorite ? 'star-fill' : 'star'} />
+            Favorite
+          </button>
+        )}
       </div>
 
       <p className="body-large">{tool.description}</p>
@@ -95,7 +120,7 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
       {tool.kind === 'app' && <Price tool={tool} />}
       {tool.prompt && <Prompt text={tool.prompt} />}
 
-      {tool.kind === 'mcp' && (
+      {tool.kind === 'mcp' && hasSetup && (
         <>
           <h4 className="title-small mt-6">Set up in</h4>
           <SetupTabs tool={tool} app={aiApp} onChange={chooseAiApp} />
@@ -121,6 +146,9 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
         </>
       )}
       {setup && <SetupCheck tool={tool} />}
+      {!hasSetup && !tool.prompt && (tool.kind === 'mcp' || tool.kind === 'skill') && (
+        <p className="mt-5 text-muted">We have not added the setup steps yet. The website explains how to set it up.</p>
+      )}
 
       {!!tool.features?.length && (
         <>
@@ -140,14 +168,17 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
         <>
           <h4 className="title-small mt-6 mb-2">Good to know</h4>
           <ul className="facts">
-            {tool.address ? (
-              <Fact icon="cloud">Runs online by {tool.author}. Nothing to install.</Fact>
-            ) : (
+            {tool.address && (
+              <Fact icon="cloud">Runs online{tool.author && ` by ${tool.author}`}. Nothing to install.</Fact>
+            )}
+            {tool.command && (
               <Fact icon="computer">
                 Runs on your computer.{tool.command?.startsWith('npx ') && ' Needs Node.js.'}
               </Fact>
             )}
-            <Fact icon="account_circle">{tool.sign_in ? `Sign in with ${tool.sign_in}.` : 'No account needed.'}</Fact>
+            {hasSetup && (
+              <Fact icon="account_circle">{tool.sign_in ? `Sign in with ${tool.sign_in}.` : 'No account needed.'}</Fact>
+            )}
             <Fact icon="lock">
               Your AI app can act through this server. Check what it asks for before you allow it.
             </Fact>
@@ -222,8 +253,9 @@ function Price({ tool }: { tool: AITool }) {
           </Fact>
         ) : (
           <Fact icon="info">
-            {label === 'Free plan' ? 'Listed with a free plan' : `Listed as ${label.toLowerCase()}`}. We have not checked
-            this yet, so look at the website before you pay.
+            {!label
+              ? 'We have not added the price yet. The website has it.'
+              : `${label === 'Free plan' ? 'Listed with a free plan' : `Listed as ${label.toLowerCase()}`}. We have not checked this yet, so look at the website before you pay.`}
           </Fact>
         )}
       </ul>

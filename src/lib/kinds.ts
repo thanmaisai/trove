@@ -44,9 +44,21 @@ export const KINDS: Record<Kind, KindInfo> = {
     icon: 'school',
     activeIcon: 'school-fill',
   },
+  site: {
+    path: '/favorites',
+    label: 'Websites',
+    title: 'Websites',
+    one: 'website',
+    many: 'websites',
+    intro: 'Anything else on the web.',
+    icon: 'language',
+    activeIcon: 'language',
+  },
 };
 
-export const KIND_LIST = Object.keys(KINDS) as Kind[];
+export const ALL_KINDS = Object.keys(KINDS) as Kind[];
+/** The kinds that make up the directory. Websites stay out of it. */
+export const KIND_LIST: Kind[] = ALL_KINDS.filter(kind => kind !== 'site');
 
 export function countLabel(kind: Kind, count: number): string {
   return `${count} ${count === 1 ? KINDS[kind].one : KINDS[kind].many}`;
@@ -56,6 +68,7 @@ export function countLabel(kind: Kind, count: number): string {
 export function kindName(tool: Pick<AITool, 'kind' | 'format'>): string {
   if (tool.kind === 'app') return 'App';
   if (tool.kind === 'mcp') return 'MCP server';
+  if (tool.kind === 'site') return 'Website';
   return tool.format ?? 'Skill';
 }
 
@@ -71,7 +84,7 @@ export function pricesWithLabel(label: string): string[] {
 }
 
 /** The fields that filters look at. */
-export type Facet = Pick<AITool, 'category' | 'pricing' | 'student_offer' | 'address' | 'sign_in' | 'format'>;
+export type Facet = Pick<AITool, 'category' | 'pricing' | 'student_offer' | 'address' | 'command' | 'sign_in' | 'format'>;
 
 export interface Filter {
   /** Name and value in the page address, so a filtered list can be shared. */
@@ -98,11 +111,12 @@ export const FILTERS: Record<Kind, Filter[]> = {
   ],
   mcp: [
     { param: 'runs', value: 'online', label: 'Online', matches: tool => !!tool.address },
-    { param: 'runs', value: 'local', label: 'On your computer', matches: tool => !tool.address },
-    { param: 'account', value: 'none', label: 'No account needed', matches: tool => !tool.sign_in },
+    { param: 'runs', value: 'local', label: 'On your computer', matches: tool => !!tool.command },
+    { param: 'account', value: 'none', label: 'No account needed', matches: tool => !tool.sign_in && !!(tool.address || tool.command) },
   ],
   skill: [
     { param: 'format', value: 'Prompt', label: 'Prompts', matches: tool => tool.format === 'Prompt' },
     { param: 'format', value: 'Skill', label: 'Installable', matches: tool => tool.format === 'Skill' },
   ],
+  site: [],
 };

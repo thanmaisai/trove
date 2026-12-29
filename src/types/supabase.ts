@@ -12,7 +12,7 @@ export interface Database {
       ai_tools: {
         Row: {
           id: string
-          kind: 'app' | 'mcp' | 'skill'
+          kind: 'app' | 'mcp' | 'skill' | 'site'
           name: string
           description: string
           url: string | null
@@ -34,12 +34,13 @@ export interface Database {
           image: string | null
           features: string[] | null
           favicon: string | null
+          is_favorite: boolean
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
-          kind?: 'app' | 'mcp' | 'skill'
+          kind?: 'app' | 'mcp' | 'skill' | 'site'
           name: string
           description: string
           url?: string | null
@@ -61,12 +62,13 @@ export interface Database {
           image?: string | null
           features?: string[] | null
           favicon?: string | null
+          is_favorite?: boolean
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
-          kind?: 'app' | 'mcp' | 'skill'
+          kind?: 'app' | 'mcp' | 'skill' | 'site'
           name?: string
           description?: string
           url?: string | null
@@ -88,10 +90,37 @@ export interface Database {
           image?: string | null
           features?: string[] | null
           favicon?: string | null
+          is_favorite?: boolean
           created_at?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      ai_tool_updates: {
+        Row: {
+          tool_id: string
+          note: string | null
+          requested_at: string
+        }
+        Insert: {
+          tool_id: string
+          note?: string | null
+          requested_at?: string
+        }
+        Update: {
+          tool_id?: string
+          note?: string | null
+          requested_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_tool_updates_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: true
+            referencedRelation: "ai_tools"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       bookmarks: {
         Row: {
@@ -132,14 +161,12 @@ export interface Database {
         Insert: {
           id: string
           email: string
-          role?: 'user' | 'admin'
           created_at?: string | null
           updated_at?: string | null
         }
         Update: {
           id?: string
           email?: string
-          role?: 'user' | 'admin'
           created_at?: string | null
           updated_at?: string | null
         }

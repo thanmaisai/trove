@@ -32,11 +32,16 @@ address to set up.
    - Put the client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. It is public
    - In your Supabase dashboard, go to Authentication > Sign In / Providers > Google, turn it on and add the same
      client ID. Leave the client secret empty and "Skip nonce checks" off
-4. To make yourself an admin, sign in once, then run:
 
-```sql
-UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
-```
+### Admin
+
+There is one admin: the owner of Trove. The database works the role out from the email address in `profiles.role`, so
+nobody can change it through the app, the API or an `UPDATE`. To run your own copy, put your address in `schema.sql`
+before you use it.
+
+The admin adds entries at `/admin`. A name, a description and a link are enough. "Update later with AI" puts the entry
+in the table `ai_tool_updates`, which only the admin can read. An AI agent with access to the database can work through
+that table. "Copy request" on the admin page gives you the text to send to it.
 
 ### 3. Environment Variables
 
@@ -68,7 +73,7 @@ This will transfer all tools from the static data file to your Supabase database
 
 - The database is set up with Row Level Security (RLS) to ensure data protection
 - Only authenticated users can manage their own bookmarks
-- Only admin users can modify the AI tools data
+- Only the owner can modify the AI tools data
 - The anon key is safe to use in client-side code
 - The service role key should NEVER be exposed in client-side code or committed to version control
 

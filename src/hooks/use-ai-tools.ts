@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { getFacets, getKindCounts, getToolsByIds, getToolsPage, type ToolsQuery } from '@/services/aiToolsService';
+import { getFacets, getFavoriteKinds, getKindCounts, getToolsByIds, getToolsPage, type ToolsQuery } from '@/services/aiToolsService';
 import type { Kind } from '@/types';
 
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -32,6 +32,15 @@ export function useFacets(kind?: Kind) {
     enabled: kind !== undefined,
     staleTime: TEN_MINUTES,
   });
+}
+
+export function useFavoriteKinds(): Kind[] {
+  const { data = [] } = useQuery({
+    queryKey: ['ai-tools', 'favorite-kinds'],
+    queryFn: getFavoriteKinds,
+    staleTime: TEN_MINUTES,
+  });
+  return data;
 }
 
 export function useToolsByIds(ids: string[]) {

@@ -1,10 +1,12 @@
 'use client';
 
+import { FavoriteBadge } from '@/components/favorite-badge';
 import { Icon } from '@/components/icon';
 import { ToolLogo } from '@/components/tool-logo';
 import { useDetails } from '@/context/details-context';
 import { useSaveTool } from '@/hooks/use-save-tool';
 import { categoryLabel } from '@/lib/categories';
+import { extractDomain } from '@/lib/favicon';
 import { kindName, priceLabel } from '@/lib/kinds';
 import type { AITool } from '@/types';
 
@@ -22,13 +24,16 @@ export function ToolCard({ tool, mixed = false }: ToolCardProps) {
     <li>
       <article className="tool-card state" data-selected={openTool?.id === tool.id}>
         <div className="flex min-w-0 items-center gap-3 pr-10">
-          <ToolLogo tool={tool} />
+          <FavoriteBadge show={tool.is_favorite}>
+            <ToolLogo tool={tool} />
+          </FavoriteBadge>
           <div className="min-w-0 flex-1">
             <h3 className="title-medium">
               {/* Covers the whole card, see globals.css */}
               <button type="button" className="tool-card-open" onClick={() => openDetails(tool)}>
                 {tool.name}
               </button>
+              {tool.is_favorite && <span className="sr-only">Developer favorite</span>}
             </h3>
             <p className="truncate text-muted">{mixed ? kindName(tool) : categoryLabel(tool.category)}</p>
           </div>
@@ -54,7 +59,9 @@ export function ToolCard({ tool, mixed = false }: ToolCardProps) {
 
 /** The one fact that helps most to compare entries of a kind. */
 function ToolMeta({ tool }: { tool: AITool }) {
+  if (tool.kind === 'site') return extractDomain(tool.url ?? '');
   if (tool.kind === 'mcp') {
+    if (!tool.address && !tool.command) return 'See the official page';
     return (
       <>
         <Icon name={tool.address ? 'cloud' : 'computer'} />
@@ -65,7 +72,7 @@ function ToolMeta({ tool }: { tool: AITool }) {
   if (tool.kind === 'skill') return tool.format;
   return (
     <>
-      {priceLabel(tool.pricing)}
+      {priceLabel(tool.pricing) || 'Price not listed yet'}
       {tool.student_offer && (
         <>
           {' · '}
