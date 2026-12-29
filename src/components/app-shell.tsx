@@ -10,23 +10,13 @@ import { focusSearchOnArrival } from '@/components/search-box';
 import { SignInDialog } from '@/components/sign-in';
 import { ToolDetails } from '@/components/tool-details';
 import { useAuth } from '@/context/auth-context';
-
-const THEME_COLORS = { light: '#ffffff', dark: '#131314' };
-
-function toggleTheme() {
-  const theme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-  document.documentElement.classList.remove('light', 'dark');
-  document.documentElement.classList.add(theme);
-  localStorage.setItem('theme', theme);
-  document
-    .querySelectorAll('meta[name="theme-color"]')
-    .forEach(meta => meta.setAttribute('content', THEME_COLORS[theme]));
-}
+import { KIND_LIST, KINDS } from '@/lib/kinds';
+import { applyTheme, readStoredTheme, THEME_KEY, toggleTheme } from '@/lib/theme';
 
 /** Material press ripple for every element with a state layer. */
 function showRipple(event: PointerEvent) {
   const target = (event.target as Element).closest<HTMLElement>('.state');
-  if (!target) return;
+  if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = target.getBoundingClientRect();
   const size = Math.hypot(box.width, box.height) * 2;
   const ripple = document.createElement('span');
@@ -39,6 +29,9 @@ function showRipple(event: PointerEvent) {
 }
 
 const RESTORE_FRAMES = 20;
+
+/** Pages with a search box, which handles Cmd+K itself. */
+const SEARCH_PAGES = ['/', ...KIND_LIST.map(kind => KINDS[kind].path)];
 
 /** The browser restores scrolling for the page only, so the main panel needs its own on Back and Forward. */
 function useScrollRestoration() {
@@ -79,9 +72,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('pointerdown', showRipple);
   }, []);
 
-  // The home page handles the shortcut itself
   useEffect(() => {
-    if (pathname === '/') return;
+    applyTheme(readStoredTheme());
+    // Another tab changed the theme, or cleared everything, which has no key
+    const follow = ({ key, newValue }: StorageEvent) => {
+      if (key === THEME_KEY || key === null) applyTheme(newValue);
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, []);
+
+  // Everywhere else the shortcut opens the search on the home page
+  useEffect(() => {
+    if (SEARCH_PAGES.includes(pathname)) return;
     const openSearch = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
       event.preventDefault();
@@ -94,8 +97,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const destinations: { href: string; label: string; icon: IconName; activeIcon: IconName }[] = [
     { href: '/', label: 'Home', icon: 'home', activeIcon: 'home-fill' },
+    ...KIND_LIST.map(kind => {
+      const { path, label, icon, activeIcon } = KINDS[kind];
+      return { href: path, label, icon, activeIcon };
+    }),
     { href: '/bookmarks', label: 'Saved', icon: 'bookmark', activeIcon: 'bookmark-fill' },
-    { href: '/about', label: 'About', icon: 'info', activeIcon: 'info-fill' },
   ];
   if (isAdmin) {
     destinations.push({ href: '/admin', label: 'Manage', icon: 'shield_person', activeIcon: 'shield_person-fill' });
@@ -103,6 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app">
+      <a href="#main" className="btn btn-filled skip-link">Skip to content</a>
       <header className="app-top">
         <Link href="/" className="brand mr-auto">
           <BrandMark />
@@ -129,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <main ref={mainRef} className="app-main" tabIndex={-1}>
+      <main id="main" ref={mainRef} className="app-main" tabIndex={-1}>
         {children}
       </main>
 

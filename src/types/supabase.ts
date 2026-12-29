@@ -12,12 +12,25 @@ export interface Database {
       ai_tools: {
         Row: {
           id: string
+          kind: 'app' | 'mcp' | 'skill'
           name: string
           description: string
-          url: string
+          url: string | null
           category: string
           tags: string[]
-          pricing: string
+          pricing: string | null
+          author: string | null
+          format: 'Prompt' | 'Skill' | null
+          prompt: string | null
+          slug: string | null
+          address: string | null
+          command: string | null
+          sign_in: string | null
+          token_url: string | null
+          price_note: string | null
+          student_offer: string | null
+          source_url: string | null
+          checked_at: string | null
           image: string | null
           features: string[] | null
           favicon: string | null
@@ -26,12 +39,25 @@ export interface Database {
         }
         Insert: {
           id?: string
+          kind?: 'app' | 'mcp' | 'skill'
           name: string
           description: string
-          url: string
+          url?: string | null
           category: string
           tags: string[]
-          pricing: string
+          pricing?: string | null
+          author?: string | null
+          format?: 'Prompt' | 'Skill' | null
+          prompt?: string | null
+          slug?: string | null
+          address?: string | null
+          command?: string | null
+          sign_in?: string | null
+          token_url?: string | null
+          price_note?: string | null
+          student_offer?: string | null
+          source_url?: string | null
+          checked_at?: string | null
           image?: string | null
           features?: string[] | null
           favicon?: string | null
@@ -40,12 +66,25 @@ export interface Database {
         }
         Update: {
           id?: string
+          kind?: 'app' | 'mcp' | 'skill'
           name?: string
           description?: string
-          url?: string
+          url?: string | null
           category?: string
           tags?: string[]
-          pricing?: string
+          pricing?: string | null
+          author?: string | null
+          format?: 'Prompt' | 'Skill' | null
+          prompt?: string | null
+          slug?: string | null
+          address?: string | null
+          command?: string | null
+          sign_in?: string | null
+          token_url?: string | null
+          price_note?: string | null
+          student_offer?: string | null
+          source_url?: string | null
+          checked_at?: string | null
           image?: string | null
           features?: string[] | null
           favicon?: string | null

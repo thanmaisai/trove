@@ -3,17 +3,52 @@
 -- Create ai_tools table
 CREATE TABLE IF NOT EXISTS public.ai_tools (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind TEXT NOT NULL DEFAULT 'app' CHECK (kind IN ('app', 'mcp', 'skill')),
   name TEXT NOT NULL,
   description TEXT NOT NULL,
-  url TEXT NOT NULL UNIQUE,
+  -- Empty for prompts
+  url TEXT UNIQUE,
   category TEXT NOT NULL,
   tags TEXT[] NOT NULL,
-  pricing TEXT NOT NULL,
+  -- Only for apps
+  pricing TEXT,
   image TEXT,
   features TEXT[],
   favicon TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  -- Who makes the MCP server or skill
+  author TEXT,
+  -- Skills: a prompt to copy, or a skill to install
+  format TEXT CHECK (format IN ('Prompt', 'Skill')),
+  prompt TEXT,
+  -- MCP servers: the short name in setup commands, then an address (online) or a command (on your computer).
+  -- Installable skills use the command as well
+  slug TEXT CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  address TEXT CHECK (address ~ '^https://[^\s''"]+$'),
+  command TEXT CHECK (command !~ '[\n\r''"]'),
+  -- The account needed, for example "your GitHub account". Empty when none is needed
+  sign_in TEXT,
+  -- Page to create a token on, for servers that cannot sign people in from Claude Code and Cursor
+  token_url TEXT CHECK (token_url ~ '^https://'),
+  -- Apps
+  price_note TEXT,
+  student_offer TEXT,
+  -- When somebody last compared the entry with the official page, and which page that was
+  source_url TEXT,
+  checked_at DATE,
+  CONSTRAINT ai_tools_fields_match_kind CHECK (
+    CASE kind
+      WHEN 'app' THEN url IS NOT NULL AND pricing IS NOT NULL
+      WHEN 'mcp' THEN url IS NOT NULL AND slug IS NOT NULL AND num_nonnulls(address, command) = 1
+      ELSE CASE format
+        WHEN 'Prompt' THEN prompt IS NOT NULL
+        WHEN 'Skill' THEN url IS NOT NULL AND command IS NOT NULL
+        ELSE FALSE
+      END
+    END
+  ),
+  CONSTRAINT ai_tools_checked_has_source CHECK (num_nonnulls(checked_at, source_url) <> 1)
 );
 
 -- Create bookmarks table
@@ -27,6 +62,7 @@ CREATE TABLE IF NOT EXISTS public.bookmarks (
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_ai_tools_category ON public.ai_tools(category);
+CREATE INDEX IF NOT EXISTS idx_ai_tools_kind_name ON public.ai_tools(kind, name);
 CREATE INDEX IF NOT EXISTS idx_bookmarks_user_id ON public.bookmarks(user_id);
 CREATE INDEX IF NOT EXISTS idx_bookmarks_tool_id ON public.bookmarks(tool_id);
 

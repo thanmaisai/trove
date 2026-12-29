@@ -1,21 +1,18 @@
 'use client';
 
-import { useCategories, useToolTotal } from '@/hooks/use-ai-tools';
+import { useKindCounts } from '@/hooks/use-ai-tools';
+import { KIND_LIST, KINDS } from '@/lib/kinds';
 
 /** Live counts from the directory. */
 export function DirectoryStats() {
-  const tools = useToolTotal();
-  const { data: categories } = useCategories();
+  const counts = useKindCounts();
 
   return (
     <dl className="flex flex-wrap gap-3">
-      {[
-        { label: 'tools', value: tools },
-        { label: 'categories', value: categories?.length },
-      ].map(({ label, value }) => (
-        <div key={label} className="flex flex-col-reverse min-w-36 rounded-2xl bg-container px-5 py-4">
-          <dt className="text-muted">{label}</dt>
-          <dd className="headline-large tabular-nums">{value ?? '–'}</dd>
+      {KIND_LIST.map(kind => (
+        <div key={kind} className="flex flex-col-reverse min-w-36 rounded-2xl bg-container px-5 py-4">
+          <dt className="text-muted">{KINDS[kind].many}</dt>
+          <dd className="headline-large tabular-nums">{counts?.[kind] ?? '–'}</dd>
         </div>
       ))}
     </dl>

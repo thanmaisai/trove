@@ -10,7 +10,7 @@ import { AdminToolForm } from './admin-tool-form';
 import { AdminToolsList } from './admin-tools-list';
 
 export function AdminDashboard() {
-  // The tool being edited, 'new' for an empty form, or null when the form is closed
+  // The entry being edited, 'new' for an empty form, or null when the form is closed
   const [editing, setEditing] = useState<AITool | 'new' | null>(null);
   const queryClient = useQueryClient();
   const showSnackbar = useSnackbar();
@@ -26,18 +26,18 @@ export function AdminDashboard() {
   return (
     <div className="page">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="headline-large">Manage tools</h1>
+        <h1 className="headline-large">Manage Trove</h1>
         <button type="button" className="fab state" onClick={() => setEditing('new')}>
           <Icon name="add" />
-          Add tool
+          Add entry
         </button>
       </div>
 
       <AdminToolsList onEdit={setEditing} />
 
       {editing && (
-        <Sheet title={tool ? 'Edit tool' : 'Add tool'} onClose={() => setEditing(null)}>
-          {/* The key starts a fresh form when another tool is picked */}
+        <Sheet title={tool ? 'Edit entry' : 'Add entry'} onClose={() => setEditing(null)}>
+          {/* The key starts a fresh form when another entry is picked */}
           <AdminToolForm key={tool?.id ?? 'new'} tool={tool} onSaved={handleSaved} />
         </Sheet>
       )}

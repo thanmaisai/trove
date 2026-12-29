@@ -1,11 +1,13 @@
 'use client';
 
 import { KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { ToolLogo } from '@/components/tool-logo';
 import { useDetails } from '@/context/details-context';
-import { useCategories, useToolSearch, useToolTotal } from '@/hooks/use-ai-tools';
-import { categoryIcon, categoryLabel } from '@/lib/categories';
+import { useKindCounts, useToolSearch } from '@/hooks/use-ai-tools';
+import { categoryLabel } from '@/lib/categories';
+import { countLabel, kindName, KINDS } from '@/lib/kinds';
+import type { Kind } from '@/types';
 
 const RESULT_LIMIT = 8;
 const DEBOUNCE_MS = 150;
@@ -17,15 +19,26 @@ export function focusSearchOnArrival() {
   shouldFocusOnArrival = true;
 }
 
+interface Suggestion {
+  key: string;
+  icon: IconName;
+  label: string;
+  detail?: string;
+  select: () => void;
+}
+
 interface SearchBoxProps {
+  /** Looks through one kind only. */
+  kind?: Kind;
   /** The search the list is filtered by. */
   search: string;
   onSearch: (search: string) => void;
-  onCategory: (category: string) => void;
+  /** Places to go, shown until something is typed. */
+  suggestions: Suggestion[];
 }
 
-/** Search bar that opens into a list of categories, or of matching tools while typing. */
-export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
+/** Search bar that opens into a list of suggestions, or of matching entries while typing. Goes inside a search element. */
+export function SearchBox({ kind, search, onSearch, suggestions }: SearchBoxProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const isCancelled = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -46,9 +59,8 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const total = useToolTotal();
-  const { data: categories = [] } = useCategories();
-  const { data: results, isError } = useToolSearch(isOpen ? debouncedQuery : '', RESULT_LIMIT);
+  const counts = useKindCounts();
+  const { data: results, isError } = useToolSearch(isOpen ? debouncedQuery : '', RESULT_LIMIT, kind);
   const { openDetails } = useDetails();
   const tools = query ? (results?.tools ?? []) : [];
 
@@ -86,16 +98,18 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
         key: tool.id,
         icon: <ToolLogo tool={tool} size="small" />,
         label: tool.name,
-        detail: categoryLabel(tool.category),
+        detail: kind ? categoryLabel(tool.category) : kindName(tool),
         select: () => openDetails(tool),
       }))
-    : categories.map(category => ({
-        key: category,
-        icon: <Icon name={categoryIcon(category)} />,
-        label: categoryLabel(category),
-        detail: '',
-        select: () => onCategory(category),
+    : suggestions.map(({ icon, detail = '', ...suggestion }) => ({
+        ...suggestion,
+        icon: <Icon name={icon} />,
+        detail,
       }));
+
+  const placeholder = !kind
+    ? 'Search apps, MCP servers and skills'
+    : `Search ${counts ? countLabel(kind, counts[kind]) : KINDS[kind].many}`;
 
   const choose = (index: number) => {
     // Closing first keeps focus from returning to the search box when the details close
@@ -127,7 +141,7 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
     ? 'Search is not available right now.'
     : isWaiting
       ? 'Searching…'
-      : `No tools match “${query}”.`;
+      : `Nothing matches “${query}”.`;
 
   return (
     <div className="search-slot">
@@ -151,13 +165,16 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             role="combobox"
-            aria-label="Search tools"
+            aria-label={kind ? `Search ${KINDS[kind].many}` : 'Search Trove'}
             aria-expanded={isOpen}
             aria-controls="search-results"
             aria-autocomplete="list"
             aria-activedescendant={activeIndex >= 0 ? `search-option-${activeIndex}` : undefined}
-            placeholder={total ? `Search ${total} tools` : 'Search tools'}
+            placeholder={placeholder}
             value={value}
             onChange={event => {
               setValue(event.target.value);
@@ -188,7 +205,7 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
           {query && options.length === 0 && (
             <p className="body-large p-4 text-muted" role="status">{emptyMessage}</p>
           )}
-          <ul id="search-results" role="listbox" aria-label={query ? 'Tools' : 'Categories'}>
+          <ul id="search-results" role="listbox" aria-label={query ? 'Results' : 'Suggestions'}>
             {options.map((option, index) => (
               <li
                 key={option.key}
@@ -203,7 +220,7 @@ export function SearchBox({ search, onSearch, onCategory }: SearchBoxProps) {
                 {option.icon}
                 <span className="min-w-0">
                   <span className="body-large block truncate">{option.label}</span>
-                  {option.detail && <span className="block text-muted">{option.detail}</span>}
+                  {option.detail && <span className="block truncate text-muted">{option.detail}</span>}
                 </span>
               </li>
             ))}

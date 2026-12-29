@@ -1,14 +1,43 @@
+export type Kind = 'app' | 'mcp' | 'skill';
+export type SkillFormat = 'Prompt' | 'Skill';
+
+/** One entry of the directory. The kind decides which of the optional fields are filled in. */
 export interface AITool {
   id: string;
+  kind: Kind;
   name: string;
   description: string;
-  url: string;
+  url?: string | null; // Prompts have none
   category: string;
   tags: string[];
-  pricing: string;
   image?: string | null;
   features?: string[] | null;
-  favicon?: string | null; // URL to the tool's favicon
+  favicon?: string | null; // Address of a logo, or of the website whose icon to use
   created_at?: string;
   updated_at?: string;
+
+  /** Apps: how it is sold, and what is known about the price. */
+  pricing?: string | null;
+  price_note?: string | null;
+  student_offer?: string | null;
+
+  /** MCP servers and installable skills: who makes it. */
+  author?: string | null;
+  /** MCP servers: the name in setup commands, and either an address (online) or a command (on your computer). */
+  slug?: string | null;
+  address?: string | null;
+  /** Installable skills have a command as well. */
+  command?: string | null;
+  /** The account an MCP server needs, for example "your GitHub account". */
+  sign_in?: string | null;
+  /** Page to create a token on, for servers that cannot sign people in from Claude Code and Cursor. */
+  token_url?: string | null;
+
+  /** Skills: a prompt to copy, or a skill to install. */
+  format?: SkillFormat | null;
+  prompt?: string | null;
+
+  /** The official page this entry was last compared with, and when. */
+  source_url?: string | null;
+  checked_at?: string | null;
 }

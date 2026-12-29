@@ -45,7 +45,7 @@ async function migrateData() {
     for (const tool of aiTools) {
       console.log(`Processing ${tool.name}...`);
 
-      const favicon = tool.favicon || getFaviconUrl(extractDomain(tool.url));
+      const favicon = tool.favicon || (tool.kind === 'app' && tool.url ? getFaviconUrl(extractDomain(tool.url)) : null);
 
       // Add timestamps
       const now = new Date().toISOString();

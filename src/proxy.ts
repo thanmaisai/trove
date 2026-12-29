@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
   });
 
   try {
-    await supabase.auth.getUser();
+    // Checks the token here where it can, instead of asking Supabase on every page
+    await supabase.auth.getClaims();
   } catch {
     // Public pages must still load when Supabase cannot be reached
   }
@@ -31,5 +32,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml|json)$).*)'],
+  // Logos are public, so they skip the session check
+  matcher: ['/((?!_next/static|_next/image|api/icon|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml|json)$).*)'],
 };

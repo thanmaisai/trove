@@ -844,7 +844,8 @@ async function discoverAndAddAgenticTools(options = {}) {
     console.log('Fetching existing tools from Supabase (optimized query)...');
     const { data: existingTools, error: fetchError } = await supabase
       .from('ai_tools')
-      .select('id, name, url');
+      .select('id, name, url')
+      .eq('kind', 'app');
 
     if (fetchError) {
       throw new Error(`Failed to fetch existing tools: ${fetchError.message}`);

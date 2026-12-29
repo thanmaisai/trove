@@ -1,48 +1,142 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
-import { AITool } from '@/types';
-
-interface AdminToolPayload {
-  name: string;
-  description: string;
-  url: string;
-  category: string;
-  tags: string[];
-  pricing: string;
-  image: string | null;
-  features: string[] | null;
-  favicon: string | null;
-}
+import { ChangeEvent, FocusEvent, FormEvent, useId, useState } from 'react';
+import { KIND_LIST, kindName, priceLabel } from '@/lib/kinds';
+import type { AITool } from '@/types';
 
 interface AdminToolFormProps {
-  /** The tool to edit, or null to add a new one. */
+  /** The entry to edit, or null to add a new one. */
   tool: AITool | null;
   onSaved: (name: string) => void;
 }
 
-function readPayload(form: HTMLFormElement): AdminToolPayload {
+/** What the form holds. Fields of the other kinds are not on the page, so they come out empty and get cleared. */
+function readPayload(form: HTMLFormElement) {
   const data = new FormData(form);
   const text = (field: string) => String(data.get(field) ?? '').trim();
-  const list = (field: string) => text(field).split(',').map(item => item.trim()).filter(Boolean);
-  const features = list('features');
+  const list = (field: string, separator: string) =>
+    text(field).split(separator).map(item => item.trim()).filter(Boolean);
+  const features = list('features', '\n');
+  const optional = [
+    'url', 'image', 'favicon', 'pricing', 'price_note', 'student_offer', 'author', 'format', 'prompt',
+    'slug', 'address', 'command', 'sign_in', 'token_url', 'source_url', 'checked_at',
+  ];
 
   return {
+    kind: text('kind'),
     name: text('name'),
     description: text('description'),
-    url: text('url'),
     category: text('category'),
-    tags: list('tags'),
-    pricing: text('pricing'),
-    image: text('image') || null,
+    tags: list('tags', ','),
     features: features.length ? features : null,
-    favicon: text('favicon') || null,
+    ...Object.fromEntries(optional.map(field => [field, text(field) || null])),
   };
+}
+
+type FieldElement = HTMLInputElement | HTMLTextAreaElement;
+
+interface FieldProps {
+  name: string;
+  label: string;
+  defaultValue?: string | null;
+  type?: 'text' | 'url' | 'date';
+  multiline?: boolean;
+  required?: boolean;
+  hint?: string;
+  pattern?: string;
+  /** Says what the pattern allows. Shows with the error. */
+  title?: string;
+  /** For values that are not words: keeps the keyboard from changing them. */
+  exact?: boolean;
+}
+
+const EXACT = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+
+/** The browser's own error text. It does not say what a pattern allows, so that comes from the title. */
+function errorText({ validationMessage, validity, title }: FieldElement): string {
+  return validity.patternMismatch ? `${validationMessage} ${title}` : validationMessage;
+}
+
+/** Text field that shows the browser's own error text below it, first after leaving the field or on save. */
+function Field({ label, multiline = false, type = 'text', hint, exact = type === 'url', ...props }: FieldProps) {
+  const id = useId();
+  const defaultValue = props.defaultValue ?? '';
+  const [error, setError] = useState('');
+  const shared = {
+    ...props,
+    ...(exact && EXACT),
+    defaultValue,
+    placeholder: ' ',
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined,
+    onInvalid: (event: FormEvent<FieldElement>) => setError(errorText(event.currentTarget)),
+    onBlur: ({ currentTarget }: FocusEvent<FieldElement>) => {
+      if (currentTarget.value !== defaultValue) setError(errorText(currentTarget));
+    },
+    // While typing, an error can only go away
+    onChange: ({ currentTarget }: ChangeEvent<FieldElement>) => {
+      if (error) setError(errorText(currentTarget));
+    },
+  };
+
+  return (
+    <div>
+      {/* Above the field, where suggestions from the browser do not cover it */}
+      {hint && <p id={`${id}-hint`} className="field-hint">{hint}</p>}
+      <label className="field">
+        {multiline ? <textarea {...shared} /> : <input type={type} {...shared} />}
+        <span>{label}{!props.required && ' (optional)'}</span>
+      </label>
+      {error && <p id={`${id}-error`} className="field-error">Error: {error}</p>}
+    </div>
+  );
+}
+
+interface ChoiceProps<Value extends string> {
+  name: string;
+  label: string;
+  options: { value: Value; label: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
+}
+
+function Choice<Value extends string>({ name, label, options, value, onChange }: ChoiceProps<Value>) {
+  return (
+    <fieldset className="choice">
+      <legend className="title-small">{label}</legend>
+      {options.map(option => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </fieldset>
+  );
 }
 
 export function AdminToolForm({ tool, onSaved }: AdminToolFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [kind, setKind] = useState(tool?.kind ?? 'app');
+  const [pricing, setPricing] = useState(tool?.pricing ?? 'Free');
+  const [format, setFormat] = useState(tool?.format ?? 'Prompt');
+  const [runs, setRuns] = useState<'online' | 'local'>(tool?.command ? 'local' : 'online');
+  // A date without its page says nothing, so filling in one asks for the other
+  const [isChecked, setIsChecked] = useState(!!tool?.checked_at);
+
+  const isPrompt = kind === 'skill' && format === 'Prompt';
+  const prices = [...new Set(['Free', 'Freemium', 'Paid', pricing])];
+
+  const handleInput = ({ currentTarget }: FormEvent<HTMLFormElement>) => {
+    const data = new FormData(currentTarget);
+    setIsChecked(!!data.get('source_url') || !!data.get('checked_at'));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,50 +156,173 @@ export function AdminToolForm({ tool, onSaved }: AdminToolFormProps) {
       }
       onSaved(payload.name);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the tool');
+      setError(err instanceof Error ? err.message : 'Could not save the entry');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-5 pt-2">
-      <label className="field">
-        <input name="name" type="text" placeholder=" " defaultValue={tool?.name} required />
-        <span>Name</span>
-      </label>
-      <label className="field">
-        <input name="url" type="url" placeholder=" " defaultValue={tool?.url} required />
-        <span>Website address</span>
-      </label>
-      <label className="field">
-        <textarea name="description" placeholder=" " defaultValue={tool?.description} required />
-        <span>Description</span>
-      </label>
-      <label className="field">
-        <input name="category" type="text" placeholder=" " defaultValue={tool?.category} required />
-        <span>Category</span>
-      </label>
-      <label className="field">
-        <input name="pricing" type="text" placeholder=" " defaultValue={tool?.pricing} required />
-        <span>Pricing</span>
-      </label>
-      <label className="field">
-        <input name="tags" type="text" placeholder=" " defaultValue={tool?.tags.join(', ')} />
-        <span>Tags, separated by commas</span>
-      </label>
-      <label className="field">
-        <input name="features" type="text" placeholder=" " defaultValue={tool?.features?.join(', ')} />
-        <span>Features, separated by commas</span>
-      </label>
-      <label className="field">
-        <input name="image" type="url" placeholder=" " defaultValue={tool?.image ?? ''} />
-        <span>Image address (optional)</span>
-      </label>
-      <label className="field">
-        <input name="favicon" type="url" placeholder=" " defaultValue={tool?.favicon ?? ''} />
-        <span>Logo address (optional)</span>
-      </label>
+    <form onSubmit={handleSubmit} onInput={handleInput} className="grid gap-5 pt-2">
+      <Choice
+        name="kind"
+        label="Type"
+        options={KIND_LIST.map(value => ({ value, label: kindName({ kind: value }) }))}
+        value={kind}
+        onChange={setKind}
+      />
+      {kind === 'skill' && (
+        <Choice
+          name="format"
+          label="Format"
+          options={[
+            { value: 'Prompt', label: 'Prompt to copy' },
+            { value: 'Skill', label: 'Skill to install' },
+          ]}
+          value={format}
+          onChange={setFormat}
+        />
+      )}
+
+      <Field name="name" label="Name" defaultValue={tool?.name} required />
+      {kind !== 'app' && (
+        <Field name="author" label="Made by" defaultValue={tool?.author} required={!isPrompt} />
+      )}
+      {!isPrompt && (
+        <Field
+          name="url"
+          label={kind === 'app' ? 'Website address' : 'Official page'}
+          type="url"
+          defaultValue={tool?.url}
+          required
+        />
+      )}
+      <Field name="description" label="Description" defaultValue={tool?.description} multiline required />
+      <Field name="category" label="Category" defaultValue={tool?.category} required />
+
+      {kind === 'app' && (
+        <>
+          <Choice
+            name="pricing"
+            label="Price"
+            options={prices.map(value => ({ value, label: priceLabel(value) }))}
+            value={pricing}
+            onChange={setPricing}
+          />
+          <Field
+            name="price_note"
+            label="Price details"
+            defaultValue={tool?.price_note}
+            hint="For example: Free plan. Paid plans start at $10 a month."
+          />
+          <Field name="student_offer" label="Student offer" defaultValue={tool?.student_offer} />
+        </>
+      )}
+
+      {kind === 'mcp' && (
+        <>
+          <Choice
+            name="runs"
+            label="Runs"
+            options={[
+              { value: 'online', label: 'Online' },
+              { value: 'local', label: 'On your computer' },
+            ]}
+            value={runs}
+            onChange={setRuns}
+          />
+          <Field
+            name="slug"
+            label="Short name"
+            defaultValue={tool?.slug}
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            title="Use small letters, numbers and single dashes."
+            hint="The name in setup commands, for example: chrome-devtools"
+            exact
+            required
+          />
+          {runs === 'online' && (
+            <Field
+              name="address"
+              label="Server address"
+              type="url"
+              defaultValue={tool?.address}
+              pattern="https://[^\s'&quot;]+"
+              title="Start with https:// and leave out spaces and quotes."
+              required
+            />
+          )}
+          {runs === 'online' && (
+            <Field
+              name="token_url"
+              label="Page to create a token"
+              type="url"
+              defaultValue={tool?.token_url}
+              pattern="https://.+"
+              title="Start with https://."
+              hint="Only for servers that Claude Code and Cursor cannot sign in to."
+            />
+          )}
+          <Field
+            name="sign_in"
+            label="Account needed"
+            defaultValue={tool?.sign_in}
+            hint="For example: your GitHub account. Leave empty if people need none."
+          />
+        </>
+      )}
+      {((kind === 'mcp' && runs === 'local') || (kind === 'skill' && !isPrompt)) && (
+        <Field
+          name="command"
+          label={kind === 'mcp' ? 'Command that starts it' : 'Command that installs it'}
+          defaultValue={tool?.command}
+          pattern="[^'&quot;]+"
+          title="Leave out quotes."
+          exact
+          required
+        />
+      )}
+      {isPrompt && (
+        <Field
+          name="prompt"
+          label="Prompt"
+          defaultValue={tool?.prompt}
+          hint="Put the parts to fill in between square brackets, for example: [your topic]"
+          multiline
+          required
+        />
+      )}
+
+      <Field name="tags" label="Tags" defaultValue={tool?.tags.join(', ')} hint="Separate them with commas." />
+      {!isPrompt && (
+        <Field
+          name="features"
+          label={kind === 'app' ? 'Features' : 'What it can do'}
+          defaultValue={tool?.features?.join('\n')}
+          hint="One on each line."
+          multiline
+        />
+      )}
+      {!isPrompt && (
+        <>
+          <Field
+            name="source_url"
+            label="Page you checked this on"
+            type="url"
+            defaultValue={tool?.source_url}
+            required={isChecked}
+          />
+          <Field name="checked_at" label="Day you checked it" type="date" defaultValue={tool?.checked_at} required={isChecked} />
+        </>
+      )}
+      <Field
+        name="favicon"
+        label="Logo"
+        type="url"
+        defaultValue={tool?.favicon}
+        hint="The address of an image, or of a website whose logo to use."
+      />
+      {kind === 'app' && <Field name="image" label="Image address" type="url" defaultValue={tool?.image} />}
 
       {error && <p className="alert" role="alert">{error}</p>}
 

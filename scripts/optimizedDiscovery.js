@@ -572,7 +572,8 @@ async function discoverAndAddAgenticTools(options = {}) {
         console.log('Fetching existing tools from Supabase for duplicate checking...');
         const { data: tools, error: fetchError } = await supabase
           .from('ai_tools')
-          .select('id, name, url, description, category');
+          .select('id, name, url, description, category')
+          .eq('kind', 'app');
 
         if (fetchError) {
           throw new Error(`Failed to fetch existing tools: ${fetchError.message}`);
@@ -780,6 +781,7 @@ async function discoverAndAddAgenticTools(options = {}) {
         const { data: recentTools, error: recentCheckError } = await supabase
           .from('ai_tools')
           .select('id, name, url, description, category')
+          .eq('kind', 'app')
           .order('created_at', { ascending: false })
           .limit(50); // Check against the 50 most recent tools
 

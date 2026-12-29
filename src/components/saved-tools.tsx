@@ -1,45 +1,48 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { BrandMark } from '@/components/brand-mark';
+import { Chip, ChipRow } from '@/components/chip';
+import { EmptyState, LoadError } from '@/components/empty-state';
 import { ToolCard, ToolGridSkeleton } from '@/components/tool-card';
 import { useAuth } from '@/context/auth-context';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { useToolsByIds } from '@/hooks/use-ai-tools';
+import { KIND_LIST, KINDS } from '@/lib/kinds';
+import type { Kind } from '@/types';
 
 export function SavedTools() {
   const { bookmarkedTools, isLoading: isLoadingBookmarks } = useBookmarks();
   const { user, isLoading: isLoadingUser, openSignIn } = useAuth();
   const { data = [], isLoading: isLoadingTools, error, refetch } = useToolsByIds(bookmarkedTools);
+  const [chosenKind, setChosenKind] = useState<Kind>();
 
-  if (isLoadingBookmarks || isLoadingTools) return <ToolGridSkeleton count={3} />;
-  if (error) {
+  if (isLoadingBookmarks || isLoadingTools) {
     return (
-      <div className="empty" role="alert">
-        <BrandMark />
-        <h2 className="headline-small">Could not load your saved tools</h2>
-        <p className="mt-2 mb-6 text-muted">Check your connection, then try again.</p>
-        <button type="button" className="btn btn-tonal state" onClick={() => refetch()}>
-          Try again
-        </button>
-      </div>
+      <>
+        <p className="sr-only">Loading what you saved</p>
+        <ToolGridSkeleton count={3} />
+      </>
     );
   }
+  if (error) return <LoadError what="what you saved" onRetry={refetch} />;
 
   // The query keeps its last answer while it refetches, so hide what was just removed
   const tools = data.filter(tool => bookmarkedTools.includes(tool.id));
   if (tools.length === 0) {
     return (
-      <div className="empty">
-        <BrandMark />
-        <h2 className="headline-small">Nothing saved yet</h2>
-        <p className="mt-2 mb-6 text-muted">Tap the bookmark on any tool to keep it here.</p>
+      <EmptyState title="Nothing saved yet" text="Tap the bookmark on anything to keep it here.">
         <Link href="/" className="btn btn-filled state">
-          Browse tools
+          Browse Trove
         </Link>
-      </div>
+      </EmptyState>
     );
   }
+
+  const kinds = KIND_LIST.filter(kind => tools.some(tool => tool.kind === kind));
+  // Removing the last entry of a kind also takes its chip away
+  const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : undefined;
+  const shown = tools.filter(tool => !kind || tool.kind === kind);
 
   return (
     <>
@@ -51,9 +54,24 @@ export function SavedTools() {
           </button>
         </div>
       )}
+      {kinds.length > 1 && (
+        <ChipRow className="filters !mb-5 !justify-start" label="Type">
+          <Chip selected={!kind} onClick={() => setChosenKind(undefined)}>
+            All
+          </Chip>
+          {kinds.map(name => (
+            <Chip key={name} selected={name === kind} icon={KINDS[name].icon} onClick={() => setChosenKind(name)}>
+              {KINDS[name].title}
+            </Chip>
+          ))}
+        </ChipRow>
+      )}
+      <h2 className="sr-only">
+        <span role="status">{shown.length} saved</span>
+      </h2>
       <ul className="tool-grid">
-        {tools.map(tool => (
-          <ToolCard key={tool.id} tool={tool} />
+        {shown.map(tool => (
+          <ToolCard key={tool.id} tool={tool} mixed />
         ))}
       </ul>
     </>

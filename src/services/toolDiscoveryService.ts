@@ -54,7 +54,7 @@ export async function discoverAndAddAgenticTools(): Promise<{
     }
 
     // Create a Set of existing URLs for efficient lookup
-    const existingUrls = new Set(existingTools.map(tool => tool.url.toLowerCase()));
+    const existingUrls = new Set(existingTools.map(tool => tool.url?.toLowerCase()));
 
     // Step 2: Iterate through each source and find candidate tools
     let candidateTools: { name: string; url: string }[] = [];

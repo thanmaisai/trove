@@ -87,7 +87,7 @@ export async function discoverAndAddAgenticTools(options: {
         console.log('Fetching existing tools from Supabase...');
         const existingTools = await fetchFromSupabase<{ url: string }[]>(
           'ai_tools',
-          (client) => client.from('ai_tools').select('url'),
+          (client) => client.from('ai_tools').select('url').not('url', 'is', null),
           'existing-tool-urls',
           []
         );

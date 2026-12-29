@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { asAdmin, invalidTool, notFound, readTool } from '../admin-tools';
+import { asAdmin, invalidTool, notFound, readTool, saveFailed } from '../admin-tools';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -10,7 +10,7 @@ export async function PUT(request: Request, { params }: Context) {
     if (!tool) return invalidTool();
 
     const { data, error } = await db.from('ai_tools').update(tool).eq('id', id).select().maybeSingle();
-    if (error) throw error;
+    if (error) return saveFailed(error);
     return data ? NextResponse.json({ success: true, data }) : notFound();
   });
 }

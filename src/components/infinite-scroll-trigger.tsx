@@ -34,6 +34,7 @@ export function InfiniteScrollTrigger({ onTrigger, isLoading, hasMore, failed = 
   return (
     <div ref={triggerRef} className="flex justify-center py-8">
       <button
+        type="button"
         onClick={onTrigger}
         disabled={isLoading}
         className="btn btn-tonal state"

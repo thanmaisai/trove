@@ -1,6 +1,8 @@
-import { AITool } from '@/types';
+import { mcpServers } from '@/data/mcp-servers';
+import { skills } from '@/data/skills';
+import type { AITool } from '@/types';
 
-export const aiTools: AITool[] = [
+const apps: Omit<AITool, 'kind'>[] = [
   {
     id: '1',
     name: 'ChatGPT',
@@ -118,7 +120,11 @@ export const aiTools: AITool[] = [
     url: 'https://github.com/features/copilot',
     category: 'Development',
     tags: ['Coding', 'Productivity', 'Autocomplete'],
-    pricing: 'Paid',
+    pricing: 'Freemium',
+    price_note: 'Free plan. Paid plans start at $10 a month.',
+    student_offer: 'Free Student plan for verified students.',
+    source_url: 'https://github.com/features/copilot/plans',
+    checked_at: '2026-12-29',
     features: ['Code completion', 'Function generation', 'Comment-to-code']
   },
   {
@@ -301,4 +307,10 @@ export const aiTools: AITool[] = [
     pricing: 'Freemium',
     features: ['Text generation', 'Embeddings', 'Classification']
   }
+];
+
+export const aiTools: AITool[] = [
+  ...apps.map(app => ({ ...app, kind: 'app' as const })),
+  ...mcpServers,
+  ...skills,
 ];

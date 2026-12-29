@@ -1,8 +1,9 @@
 'use client';
 
-import { ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
+import { ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/icon';
+import { closeModal, Modal } from '@/components/modal';
 
 // Matches the .sheet-slot media query in globals.css
 const SIDE_SHEET_QUERY = '(min-width: 960px)';
@@ -28,7 +29,13 @@ export function Sheet({ title, onClose, children }: SheetProps) {
     <>
       <header className="-mr-3 mb-3 flex items-center justify-between">
         <h2 className="title-large">{title}</h2>
-        <button type="button" className="icon-btn state" onClick={onClose} aria-label="Close" autoFocus>
+        <button
+          type="button"
+          className="icon-btn state"
+          onClick={event => (isWide ? onClose() : closeModal(event.currentTarget))}
+          aria-label="Close"
+          autoFocus
+        >
           <Icon name="close" />
         </button>
       </header>
@@ -39,7 +46,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
   return isWide ? (
     <SideSheet title={title} onClose={onClose}>{content}</SideSheet>
   ) : (
-    <BottomSheet title={title} onClose={onClose}>{content}</BottomSheet>
+    <Modal className="sheet-bottom" aria-label={title} onClose={onClose} lightDismiss>{content}</Modal>
   );
 }
 
@@ -51,33 +58,5 @@ function SideSheet({ title, onClose, children }: SheetProps) {
       {children}
     </aside>,
     slot
-  );
-}
-
-function BottomSheet({ title, onClose, children }: SheetProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-
-  return (
-    <dialog
-      ref={ref}
-      className="sheet-bottom"
-      aria-label={title}
-      onCancel={event => {
-        event.preventDefault();
-        onClose();
-      }}
-      // The dialog itself is only the target when the tap lands on the backdrop or its padding
-      onClick={event => {
-        if (event.target !== ref.current) return;
-        if (event.clientY < ref.current.getBoundingClientRect().top) onClose();
-      }}
-    >
-      {children}
-    </dialog>
   );
 }

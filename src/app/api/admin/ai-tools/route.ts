@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { asAdmin, invalidTool, readTool } from './admin-tools';
+import { asAdmin, invalidTool, readTool, saveFailed } from './admin-tools';
 
 export async function GET() {
   return asAdmin(async db => {
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (!tool) return invalidTool();
 
     const { data, error } = await db.from('ai_tools').insert(tool).select().single();
-    if (error) throw error;
+    if (error) return saveFailed(error);
     return NextResponse.json({ success: true, data }, { status: 201 });
   });
 }

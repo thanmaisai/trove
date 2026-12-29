@@ -79,7 +79,7 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
       wasSignedOut.current = false;
       const welcome = firstName ? `Welcome, ${firstName}` : 'You’re signed in';
       showSnackbar(
-        moved ? `${welcome}. ${moved} saved ${moved === 1 ? 'tool is' : 'tools are'} now in your account.` : welcome
+        moved ? `${welcome}. ${moved} saved ${moved === 1 ? 'item is' : 'items are'} now in your account.` : welcome
       );
     };
 

@@ -1,13 +1,18 @@
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
-import { AITool } from '@/types';
+import type { AITool, Kind } from '@/types';
 import { aiTools as localAiTools } from '@/data/tools';
+import { type Facet, FILTERS, KIND_LIST, pricesWithLabel } from '@/lib/kinds';
 import { logger } from '@/lib/logger';
 
 export const PAGE_SIZE = 20;
 
 export interface ToolsQuery {
+  /** Leave out to look through everything. */
+  kind?: Kind;
   category?: string;
   search?: string;
+  /** Chosen values of the filters in lib/kinds.ts, by param. */
+  filters?: Record<string, string>;
 }
 
 export interface ToolsPage {
@@ -23,16 +28,59 @@ function sanitizeSearch(search: string): string {
   return search.replace(/[,()%*"\\{}]/g, ' ').trim();
 }
 
-function filterLocalTools({ category, search }: ToolsQuery): AITool[] {
-  const q = search?.trim().toLowerCase();
+/** Kinds that the search asks for by name. Not apps, because the word would match every one of them. */
+function kindsNamed(search: string): Kind[] {
+  const q = search.toLowerCase();
+  if (q.length < 3) return [];
+  return (['mcp', 'skill'] as const).filter(kind => `${kind === 'mcp' ? 'mcp server' : 'skill'}s`.startsWith(q));
+}
+
+function filterLocalTools({ kind, category, search, filters = {} }: ToolsQuery): AITool[] {
+  const q = search?.trim().toLowerCase() ?? '';
+  const kinds = kindsNamed(q);
   return localAiTools
-    .filter(tool => !category || category === 'All' || tool.category === category)
+    .filter(tool => !kind || tool.kind === kind)
+    .filter(tool => !category || tool.category === category)
+    .filter(tool =>
+      FILTERS[tool.kind].every(({ param, value, matches }) => filters[param] !== value || matches(tool))
+    )
     .filter(
       tool =>
         !q ||
-        [tool.name, tool.description, tool.category, ...tool.tags].some(text => text.toLowerCase().includes(q))
+        kinds.includes(tool.kind) ||
+        [tool.name, tool.description, tool.category, tool.author, tool.format, ...tool.tags].some(text =>
+          text?.toLowerCase().includes(q)
+        )
     )
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The conditions of a query, for a request to the database. */
+function selectTools(query: ToolsQuery, options: { count: 'exact'; head?: boolean }) {
+  let request = supabase.from('ai_tools').select('*', options);
+  if (query.kind) request = request.eq('kind', query.kind);
+  if (query.category) request = request.eq('category', query.category);
+
+  const { price, student, runs, account, format } = query.filters ?? {};
+  if (price) request = request.in('pricing', pricesWithLabel(price));
+  if (student) request = request.not('student_offer', 'is', null);
+  if (runs === 'online') request = request.not('address', 'is', null);
+  if (runs === 'local') request = request.is('address', null);
+  if (account) request = request.is('sign_in', null);
+  if (format === 'Prompt' || format === 'Skill') request = request.eq('format', format);
+
+  const search = sanitizeSearch(query.search ?? '');
+  if (search) {
+    const columns = ['name', 'description', 'category', 'author', 'format'];
+    request = request.or(
+      [
+        ...columns.map(column => `${column}.ilike.%${search}%`),
+        `tags.cs.{"${search}"}`,
+        ...kindsNamed(search).map(kind => `kind.eq.${kind}`),
+      ].join(',')
+    );
+  }
+  return request;
 }
 
 /**
@@ -51,25 +99,14 @@ export async function getToolsPage(page: number, query: ToolsQuery = {}, pageSiz
     };
   }
 
-  let request = supabase.from('ai_tools').select('*', { count: 'exact' });
-  if (query.category && query.category !== 'All') {
-    request = request.eq('category', query.category);
-  }
-  const search = sanitizeSearch(query.search ?? '');
-  if (search) {
-    request = request.or(
-      `name.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%,tags.cs.{"${search}"}`
-    );
-  }
-
-  const { data, count, error } = await request
+  const { data, count, error } = await selectTools(query, { count: 'exact' })
     .order('name')
     .order('id')
     .range(from, from + pageSize - 1);
 
   if (error) {
     // Later pages must not mix bundled tools into a list that came from the database
-    if (page > 0) throw new Error(error.message);
+    if (page > 0) throw new Error(error.message, { cause: error });
     logger.warn('Supabase error, using bundled tools:', error.message);
     const matches = filterLocalTools(query);
     return { tools: matches, total: matches.length, hasMore: false };
@@ -87,18 +124,35 @@ export async function getToolsByIds(ids: string[]): Promise<AITool[]> {
   if (!isSupabaseAvailable || databaseIds.length === 0) return localMatches;
 
   const { data, error } = await supabase.from('ai_tools').select('*').in('id', databaseIds).order('name');
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error });
   return [...data, ...localMatches];
 }
 
-export async function getAllCategories(): Promise<string[]> {
-  const localCategories = () => [...new Set(localAiTools.map(tool => tool.category))].sort();
-  if (!isSupabaseAvailable) return localCategories();
+/** How many entries of each kind match a search. */
+export async function getKindCounts(search = ''): Promise<Record<Kind, number>> {
+  const counts = await Promise.all(
+    KIND_LIST.map(async kind => {
+      const local = () => filterLocalTools({ kind, search }).length;
+      if (!isSupabaseAvailable) return local();
+      const { count, error } = await selectTools({ kind, search }, { count: 'exact', head: true });
+      return error ? local() : (count ?? 0);
+    })
+  );
+  return Object.fromEntries(KIND_LIST.map((kind, index) => [kind, counts[index]])) as Record<Kind, number>;
+}
 
-  const { data, error } = await supabase.from('ai_tools').select('category').order('category');
+/** The values to filter by for every entry of a kind, so the page only offers filters that match something. */
+export async function getFacets(kind: Kind): Promise<Facet[]> {
+  const local = () => localAiTools.filter(tool => tool.kind === kind);
+  if (!isSupabaseAvailable) return local();
+
+  const { data, error } = await supabase
+    .from('ai_tools')
+    .select('category, pricing, student_offer, address, sign_in, format')
+    .eq('kind', kind);
   if (error) {
-    logger.warn('Supabase error, using bundled categories:', error.message);
-    return localCategories();
+    logger.warn('Supabase error, using bundled filters:', error.message);
+    return local();
   }
-  return [...new Set(data.map(row => row.category))];
+  return data;
 }

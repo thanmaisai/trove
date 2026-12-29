@@ -5,17 +5,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { BrandMark } from '@/components/brand-mark';
 import { Icon } from '@/components/icon';
+import { closeModal, Modal } from '@/components/modal';
 import { useAuth } from '@/context/auth-context';
 import { useBookmarks } from '@/context/bookmarks-context';
 import { isGoogleConfigured, loadGoogle, renderGoogleButton, type GoogleCredential } from '@/lib/google-identity';
 import { safePath } from '@/lib/safe-path';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
-
-function subscribeToTheme(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ['class'] });
-  return () => observer.disconnect();
-}
+import { currentTheme, subscribeToTheme } from '@/lib/theme';
 
 function GoogleButton({ onSignIn }: { onSignIn: (credential: GoogleCredential) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,7 +19,7 @@ function GoogleButton({ onSignIn }: { onSignIn: (credential: GoogleCredential) =
   const [attempt, setAttempt] = useState(0);
   const isDark = useSyncExternalStore(
     subscribeToTheme,
-    () => document.documentElement.classList.contains('dark'),
+    () => currentTheme() === 'dark',
     () => false
   );
 
@@ -120,31 +116,19 @@ export function SignInDialog() {
 
 function OpenSignInDialog() {
   const { closeSignIn } = useAuth();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
 
   return (
-    <dialog
-      ref={ref}
+    <Modal
       className="dialog !p-0"
       aria-labelledby="sign-in-title"
-      onCancel={event => {
-        event.preventDefault();
-        closeSignIn();
-      }}
+      onClose={closeSignIn}
+      lightDismiss
       onClick={event => {
-        // The content fills the dialog, so a click on the dialog itself is on the backdrop
-        const isBackdrop = event.target === ref.current;
-        const isLink = (event.target as Element).closest('a');
-        if (isBackdrop || isLink) closeSignIn();
+        if ((event.target as Element).closest('a')) closeSignIn();
       }}
     >
       <div className="relative grid gap-6 p-6 text-center">
-        <button type="button" className="icon-btn state !absolute top-3 right-3" onClick={closeSignIn} aria-label="Close">
+        <button type="button" className="icon-btn state !absolute top-3 right-3" onClick={event => closeModal(event.currentTarget)} aria-label="Close">
           <Icon name="close" />
         </button>
         <div>
@@ -155,7 +139,7 @@ function OpenSignInDialog() {
         <SignInForm />
         <Terms />
       </div>
-    </dialog>
+    </Modal>
   );
 }
 

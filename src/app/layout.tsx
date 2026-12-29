@@ -8,6 +8,7 @@ import { BookmarksProvider } from "@/context/bookmarks-context";
 import { DetailsProvider } from "@/context/details-context";
 import { SnackbarProvider } from "@/context/snackbar-context";
 import { siteUrl } from "@/lib/env";
+import { THEME_KEY } from "@/lib/theme";
 import { QueryProvider } from "@/components/providers/query-provider";
 
 const googleSans = Google_Sans_Flex({
@@ -22,7 +23,8 @@ const googleSans = Google_Sans_Flex({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 5,
+  // Paints the page in the right theme before the styles arrive
+  colorScheme: 'light dark',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#ffffff' },
     { media: '(prefers-color-scheme: dark)', color: '#131314' },
@@ -35,8 +37,7 @@ export const metadata: Metadata = {
     template: '%s | Trove',
     default: 'Trove - A Curated Collection of AI Tools',
   },
-  description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories including chatbots, image generation, productivity, and more.",
-  keywords: ["AI tools", "artificial intelligence", "machine learning", "chatbots", "image generation", "productivity", "AI handbook", "AI directory"],
+  description: "A hand-picked list of AI apps, MCP servers, prompts and skills, with prices, setup steps and the day each one was checked.",
   authors: [{ name: "Trove Team" }],
   creator: "Trove",
   publisher: "Trove",
@@ -51,13 +52,13 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteUrl,
     title: "Trove - A Curated Collection of AI Tools",
-    description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories.",
+    description: "A hand-picked list of AI apps, MCP servers, prompts and skills.",
     siteName: "Trove",
   },
   twitter: {
     card: "summary",
     title: "Trove - A Curated Collection of AI Tools",
-    description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories.",
+    description: "A hand-picked list of AI apps, MCP servers, prompts and skills.",
   },
   robots: {
     index: true,
@@ -81,6 +82,12 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Add a script to prevent theme flashing */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{const t=localStorage.getItem('${THEME_KEY}');if(t)document.documentElement.dataset.theme=t}catch{}`,
+          }}
+        />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -90,29 +97,6 @@ export default function RootLayout({
         className={`${googleSans.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
-        {/* Add a script to prevent theme flashing */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                // Initial theme setup to prevent flash
-                document.documentElement.classList.add('dark');
-
-                // Check for stored theme preference
-                const storedTheme = localStorage.getItem('theme');
-                if (storedTheme) {
-                  document.documentElement.classList.remove('dark', 'light');
-                  document.documentElement.classList.add(storedTheme);
-                } else {
-                  // Check system preference
-                  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  document.documentElement.classList.remove('dark', 'light');
-                  document.documentElement.classList.add(prefersDark ? 'dark' : 'light');
-                }
-              })();
-            `,
-          }}
-        />
         <QueryProvider>
           <SnackbarProvider>
             <AuthProvider>

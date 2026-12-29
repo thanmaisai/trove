@@ -74,7 +74,7 @@ export function AccountButton() {
       <button type="button" className="icon-btn state" popoverTarget={MENU_ID} aria-label="Account">
         <Avatar user={user} />
       </button>
-      <div id={MENU_ID} popover="auto" className="account-menu">
+      <div id={MENU_ID} popover="auto" className="overlay account-menu">
         <div className="px-4 pt-4 pb-5 text-center">
           <p className="title-small truncate">{user.email}</p>
           <Avatar user={user} className="avatar-large mx-auto mt-4 mb-2" />

@@ -8,6 +8,12 @@ const ICONS: Record<string, IconName> = {
   Productivity: 'bolt',
   Development: 'code',
   Search: 'travel_explore',
+  Design: 'palette',
+  Data: 'database',
+  Browser: 'language',
+  Writing: 'edit_note',
+  Documents: 'description',
+  Learning: 'quick_reference_all',
 };
 
 export function categoryIcon(category: string): IconName {

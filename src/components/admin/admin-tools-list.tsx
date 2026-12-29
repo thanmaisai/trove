@@ -1,16 +1,18 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { MouseEvent, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/icon';
+import { closeModal, Modal } from '@/components/modal';
 import { ToolLogo } from '@/components/tool-logo';
 import { useSnackbar } from '@/context/snackbar-context';
 import { categoryLabel } from '@/lib/categories';
-import { AITool } from '@/types';
+import { kindName, priceLabel } from '@/lib/kinds';
+import type { AITool } from '@/types';
 
 async function fetchAdminTools(): Promise<AITool[]> {
   const response = await fetch('/api/admin/ai-tools');
-  if (!response.ok) throw new Error('Could not load the tools');
+  if (!response.ok) throw new Error('Could not load the entries');
   return (await response.json()).tools;
 }
 
@@ -18,36 +20,32 @@ async function deleteTool(id: string): Promise<void> {
   const response = await fetch(`/api/admin/ai-tools/${id}`, { method: 'DELETE' });
   if (response.ok) return;
   const info = await response.json().catch(() => ({}));
-  throw new Error(info.error || 'Could not delete the tool');
+  throw new Error(info.error || 'Could not delete the entry');
 }
 
 function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
   const showSnackbar = useSnackbar();
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => dialogRef.current?.showModal(), []);
-
-  const handleDelete = async () => {
+  const handleDelete = async ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     setIsDeleting(true);
     setError('');
     try {
       await deleteTool(tool.id);
-      onClose();
+      await closeModal(currentTarget);
       showSnackbar(`Deleted ${tool.name}`);
       // Refreshes this list and the public pages
       queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete the tool');
+      setError(err instanceof Error ? err.message : 'Could not delete the entry');
       setIsDeleting(false);
     }
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <Modal
       className="dialog"
       role="alertdialog"
       aria-labelledby="delete-title"
@@ -60,14 +58,14 @@ function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) 
       </p>
       {error && <p className="alert mt-4" role="alert">{error}</p>}
       <div className="flex justify-end gap-2 mt-6">
-        <button type="button" className="btn btn-text state" onClick={() => dialogRef.current?.close()}>
+        <button type="button" className="btn btn-text state" onClick={event => closeModal(event.currentTarget)}>
           Cancel
         </button>
         <button type="button" className="btn btn-text state" onClick={handleDelete} disabled={isDeleting}>
           {isDeleting ? 'Deleting…' : 'Delete'}
         </button>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 
@@ -80,9 +78,9 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
 
   if (isPending) {
     return (
-      <div className="grid gap-2" role="status" aria-label="Loading tools">
+      <div className="grid gap-2" role="status" aria-label="Loading entries">
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="skeleton !h-14" />
+          <div key={index} className="bone !h-14 !rounded-xl" />
         ))}
       </div>
     );
@@ -91,8 +89,8 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
   // Keeps showing the last list when only a refresh failed
   if (!tools) {
     return (
-      <div className="empty">
-        <h2 className="headline-small">Could not load the tools</h2>
+      <div className="empty" role="alert">
+        <h2 className="headline-small">Could not load the entries</h2>
         <p className="text-muted mt-2 mb-6">{error.message}</p>
         <button type="button" className="btn btn-tonal state" onClick={() => refetch()}>
           Try again
@@ -102,7 +100,7 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
   }
 
   if (tools.length === 0) {
-    return <p className="text-muted text-center py-14">No tools yet. Add the first one.</p>;
+    return <p className="text-muted text-center py-14">Nothing here yet. Add the first one.</p>;
   }
 
   return (
@@ -114,18 +112,21 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
             <div className="flex-1 min-w-0 ml-3">
               <p className="body-large truncate">{tool.name}</p>
               <p className="text-muted truncate">
-                {categoryLabel(tool.category)}, {tool.pricing.toLowerCase()}
+                {kindName(tool)}, {categoryLabel(tool.category).toLowerCase()}
+                {tool.pricing && `, ${priceLabel(tool.pricing).toLowerCase()}`}
               </p>
             </div>
-            <a
-              href={tool.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="icon-btn state"
-              aria-label={`Open the ${tool.name} website`}
-            >
-              <Icon name="open_in_new" />
-            </a>
+            {tool.url && (
+              <a
+                href={tool.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="icon-btn state"
+                aria-label={`Open the ${tool.name} website`}
+              >
+                <Icon name="open_in_new" />
+              </a>
+            )}
             <button type="button" className="icon-btn state" onClick={() => onEdit(tool)} aria-label={`Edit ${tool.name}`}>
               <Icon name="edit" />
             </button>

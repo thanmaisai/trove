@@ -1,0 +1,12 @@
+import type { Metadata } from 'next';
+import { KindPage } from '@/components/kind-page';
+
+export const metadata: Metadata = {
+  title: 'MCP servers',
+  description: 'MCP servers that connect your AI app to GitHub, Notion, Figma and more, with setup for Claude Code, Cursor and VS Code.',
+  alternates: { canonical: '/mcp' },
+};
+
+export default function McpPage() {
+  return <KindPage kind="mcp" />;
+}

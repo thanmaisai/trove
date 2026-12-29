@@ -1,15 +1,18 @@
 # Trove
 
-A curated collection of AI tools across various categories with a clean, minimal UI and excellent user experience.
+A curated collection of AI apps, MCP servers, prompts and skills with a clean, minimal UI and excellent user experience.
 
 ## Features
 
 - Fast application with minimal UI and excellent user experience
 - Material 3 design in Google blue, with matching light and dark themes
-- One search bar for names, descriptions, categories and tags, opened from anywhere with Cmd+K
-- Details panel with features, tags and price for every tool
+- Apps, MCP servers and skills on pages of their own, with filters such as price, student offer or no account needed
+- One search bar for all of them, opened from anywhere with Cmd+K
+- Setup to copy for each MCP server, for Claude Code, Cursor and VS Code
+- Prompts to copy, with the parts to fill in highlighted
+- The day each price and setup was compared with the official page, or a note that this has not happened yet
 - Automatic favicon retrieval from URLs
-- Bookmarking functionality for saving favorite tools
+- Bookmarking functionality for saving favorites
 - Responsive design for all device sizes
 - Side navigation on desktop and a bottom bar on phones
 

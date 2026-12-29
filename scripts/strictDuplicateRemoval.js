@@ -252,6 +252,8 @@ async function removeDuplicates() {
     const { data: tools, error } = await supabase
       .from('ai_tools')
       .select('*')
+      // MCP servers and skills can share a name or website with an app, and are not duplicates of it
+      .eq('kind', 'app')
       .order('created_at', { ascending: true }); // Oldest first, we'll keep these
 
     if (error) {

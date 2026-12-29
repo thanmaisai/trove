@@ -5,7 +5,7 @@ import { AdminDashboard } from '@/components/admin/admin-dashboard';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = { title: 'Manage tools' };
+export const metadata: Metadata = { title: 'Manage Trove' };
 
 export default async function AdminPage() {
   const access = await getAccess();
