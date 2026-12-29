@@ -4,6 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BrandMark } from '@/components/brand-mark';
 import { DirectoryStats } from '@/components/directory-stats';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { prefetchTools } from '@/services/prefetch';
 import { Icon, type IconName } from '@/components/icon';
 import { MotionStage } from '@/components/motion-stage';
 import { Shape, ShapeIcon, type ShapeName, type Tone } from '@/components/shape-icon';
@@ -93,7 +95,9 @@ export default async function AboutPage() {
 
         <section>
           <h2 className="headline-large reveal mb-6">In the directory today</h2>
-          <DirectoryStats />
+          <HydrationBoundary state={await prefetchTools({ counts: [{}] })}>
+            <DirectoryStats />
+          </HydrationBoundary>
         </section>
 
         <section>

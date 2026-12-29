@@ -1,4 +1,5 @@
 import React from "react";
+import { preconnect } from "react-dom";
 import type { Metadata, Viewport } from "next";
 import { Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
@@ -7,7 +8,7 @@ import { AuthProvider } from "@/context/auth-context";
 import { BookmarksProvider } from "@/context/bookmarks-context";
 import { DetailsProvider } from "@/context/details-context";
 import { SnackbarProvider } from "@/context/snackbar-context";
-import { siteUrl } from "@/lib/env";
+import { env, siteUrl } from "@/lib/env";
 import { THEME_KEY } from "@/lib/theme";
 import { QueryProvider } from "@/components/providers/query-provider";
 
@@ -79,13 +80,16 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Every search goes there, so the connection is ready before the first one
+  if (env.NEXT_PUBLIC_SUPABASE_URL) preconnect(env.NEXT_PUBLIC_SUPABASE_URL, { crossOrigin: 'anonymous' });
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Add a script to prevent theme flashing */}
+        {/* Add a script to prevent theme flashing. It also hides the unfiltered list on a page that opens with filters */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{const t=localStorage.getItem('${THEME_KEY}');if(t)document.documentElement.dataset.theme=t}catch{}`,
+            __html: `try{const t=localStorage.getItem('${THEME_KEY}');if(t)document.documentElement.dataset.theme=t}catch{}if(location.search)document.documentElement.dataset.filtered=''`,
           }}
         />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

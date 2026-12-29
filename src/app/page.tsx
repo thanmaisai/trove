@@ -1,15 +1,26 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { HomeBrowser } from '@/components/home-browser';
-import { SearchPlaceholder } from '@/components/search-placeholder';
+import { HydrationBoundary } from '@tanstack/react-query';
+import { HomeBrowser, HomeView } from '@/components/home-browser';
+import { KIND_LIST } from '@/lib/kinds';
+import { prefetchTools } from '@/services/prefetch';
 
-export default function Home() {
+export default async function Home() {
+  const home = await prefetchTools({ lists: [{ favorites: true }], newest: true, facets: KIND_LIST });
   return (
     <div className="page">
       <h1 className="display mb-6 text-center">Find the right AI tool</h1>
-      <Suspense fallback={<SearchPlaceholder />}>
-        <HomeBrowser />
-      </Suspense>
+      <HydrationBoundary state={home}>
+        <Suspense
+          fallback={
+            <div className="prerendered">
+              <HomeView />
+            </div>
+          }
+        >
+          <HomeBrowser />
+        </Suspense>
+      </HydrationBoundary>
       <footer className="page-footer">
         <Link href="/about" className="btn btn-text state">About</Link>
         <Link href="/privacy" className="btn btn-text state">Privacy</Link>

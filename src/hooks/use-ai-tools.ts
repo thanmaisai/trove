@@ -1,46 +1,72 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { getFacets, getFavoriteKinds, getKindCounts, getToolsByIds, getToolsPage, type ToolsQuery } from '@/services/aiToolsService';
+import { useCallback } from 'react';
+import { infiniteQueryOptions, keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ALL_KINDS } from '@/lib/kinds';
+import type { Cursor } from '@/lib/paging';
+import {
+  getFacets,
+  getKindCounts,
+  getNewTools,
+  getToolsByIds,
+  getToolsPage,
+  type KindCounts,
+  toolKeys,
+  type ToolsQuery,
+} from '@/services/aiToolsService';
 import type { Kind } from '@/types';
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
-/** Entries that match a query, loaded page by page. */
+const listOptions = (query: ToolsQuery) =>
+  infiniteQueryOptions({
+    queryKey: toolKeys.list(query),
+    queryFn: ({ pageParam, signal }) => getToolsPage(pageParam, query, undefined, signal),
+    initialPageParam: null as Cursor | null,
+    getNextPageParam: lastPage => lastPage.next,
+    staleTime: TEN_MINUTES,
+  });
+
+/** Entries that match a query, loaded page by page. The last list stays until the next one is there. */
 export function useInfiniteTools(query: ToolsQuery) {
-  return useInfiniteQuery({
-    queryKey: ['ai-tools', 'list', query],
-    queryFn: ({ pageParam }) => getToolsPage(pageParam, query),
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, _pages, lastPageParam) => (lastPage.hasMore ? lastPageParam + 1 : undefined),
+  return useInfiniteQuery({ ...listOptions(query), placeholderData: keepPreviousData });
+}
+
+/** Loads a list ahead, for example when the pointer reaches the filter that shows it. */
+export function usePrefetchTools() {
+  const queryClient = useQueryClient();
+  return useCallback((query: ToolsQuery) => void queryClient.prefetchInfiniteQuery(listOptions(query)), [queryClient]);
+}
+
+/** The newest entries of every kind, for the home page. */
+export function useNewTools() {
+  return useQuery({
+    queryKey: toolKeys.new,
+    queryFn: ({ signal }) => getNewTools(signal),
     staleTime: TEN_MINUTES,
   });
 }
 
-/** How many entries of each kind match a search. Undefined until loaded. */
-export function useKindCounts(search = ''): Record<Kind, number> | undefined {
+/** How many entries of each kind match a query. Undefined until loaded. */
+export function useKindCounts(query: ToolsQuery = {}): KindCounts | undefined {
   return useQuery({
-    queryKey: ['ai-tools', 'counts', search],
-    queryFn: () => getKindCounts(search),
+    queryKey: toolKeys.counts(query),
+    queryFn: () => getKindCounts(query),
     staleTime: TEN_MINUTES,
   }).data;
 }
 
-/** The values that entries of a kind can be filtered by. */
-export function useFacets(kind?: Kind) {
+/** What the entries of a kind can be filtered by. */
+export function useFacets(kind: Kind) {
   return useQuery({
-    queryKey: ['ai-tools', 'facets', kind],
-    queryFn: () => getFacets(kind!),
-    enabled: kind !== undefined,
+    queryKey: toolKeys.facets(kind),
+    queryFn: () => getFacets(kind),
     staleTime: TEN_MINUTES,
   });
 }
 
+/** The kinds that the developer's favorites include. */
 export function useFavoriteKinds(): Kind[] {
-  const { data = [] } = useQuery({
-    queryKey: ['ai-tools', 'favorite-kinds'],
-    queryFn: getFavoriteKinds,
-    staleTime: TEN_MINUTES,
-  });
-  return data;
+  const counts = useKindCounts({ favorites: true });
+  return counts ? ALL_KINDS.filter(kind => counts[kind] > 0) : [];
 }
 
 export function useToolsByIds(ids: string[]) {
@@ -58,7 +84,7 @@ export function useToolSearch(search: string, limit: number, kind?: Kind) {
   const query = search.trim();
   return useQuery({
     queryKey: ['ai-tools', 'search', query, limit, kind],
-    queryFn: () => getToolsPage(0, { kind, search: query }, limit),
+    queryFn: ({ signal }) => getToolsPage(null, { kind, search: query }, limit, signal),
     enabled: query.length > 0,
     placeholderData: keepPreviousData,
     staleTime: TEN_MINUTES,

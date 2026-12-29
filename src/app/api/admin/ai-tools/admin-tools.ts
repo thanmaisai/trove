@@ -1,8 +1,11 @@
+import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { createUserClient, getAccess } from '@/lib/supabase-server';
 import { hasSupabasePublic } from '@/lib/env';
-import type { AdminTool } from '@/types';
-import type { Database } from '@/types/supabase';
+import { type Cursor, TOOL_COLUMNS, toPage } from '@/lib/paging';
+import { TOOLS_TAG } from '@/services/prefetch';
+import type { AdminTool, AdminToolsPage, AdminView } from '@/types';
+import type { Database, ToolConditions } from '@/types/database';
 
 type ToolInsert = Database['public']['Tables']['ai_tools']['Insert'];
 type UserClient = Awaited<ReturnType<typeof createUserClient>>;
@@ -25,6 +28,13 @@ export async function asAdmin(handler: (db: UserClient) => Promise<NextResponse>
     console.error('Admin API error:', err);
     return fail('Internal server error', 500);
   }
+}
+
+/** Like asAdmin, for handlers that change entries. The next visitor gets pages with the change. */
+export async function asEditor(handler: (db: UserClient) => Promise<NextResponse>): Promise<NextResponse> {
+  const response = await asAdmin(handler);
+  if (response.ok) revalidateTag(TOOLS_TAG, { expire: 0 });
+  return response;
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
@@ -139,13 +149,49 @@ export async function setUpdate(db: UserClient, id: string, update: ToolRequest[
   if (error) throw error;
 }
 
-export async function listTools(db: UserClient): Promise<AdminTool[]> {
-  const { data, error } = await db
-    .from('ai_tools')
-    .select('*, update:ai_tool_updates(note, requested_at)')
-    .order('created_at', { ascending: false });
+const ADMIN_PAGE_SIZE = 50;
+
+/** What each view of the admin list holds. */
+const VIEWS: Record<AdminView, ToolConditions> = {
+  all: {},
+  update: { needs_update: true },
+  favorites: { favorites: true },
+};
+const VIEW_NAMES = Object.keys(VIEWS) as AdminView[];
+
+async function countView(db: UserClient, view: AdminView): Promise<number> {
+  const { data, error } = await db.rpc('count_tools', { query: { everything: true, ...VIEWS[view] } });
   if (error) throw error;
-  return data;
+  return data.reduce((sum, { total }) => sum + total, 0);
+}
+
+/** One page of entries, newest first. The first page also says how many entries each view holds. */
+export async function listTools(db: UserClient, params: URLSearchParams): Promise<AdminToolsPage> {
+  const view = VIEW_NAMES.find(name => name === params.get('view')) ?? 'all';
+  const search = params.get('q')?.trim();
+  const [value, id] = [params.get('after'), params.get('id')];
+  const after: Cursor | null = value && id ? { value, id } : null;
+
+  const [page, counts] = await Promise.all([
+    db
+      .rpc('search_tools', {
+        query: { everything: true, sort: 'newest', ...VIEWS[view], ...(search && { search }) },
+        page_size: ADMIN_PAGE_SIZE + 1,
+        ...(after && { after_value: after.value, after_id: after.id }),
+      })
+      .select(`${TOOL_COLUMNS}, update:ai_tool_updates(note, requested_at)`)
+      .overrideTypes<AdminTool[], { merge: false }>(),
+    after ? null : Promise.all(VIEW_NAMES.map(name => countView(db, name))),
+  ]);
+  if (page.error) throw page.error;
+
+  return {
+    // A search shows the best names first, and everything else goes by date
+    ...toPage(page.data, ADMIN_PAGE_SIZE, tool => (search ? tool.name : tool.created_at!)),
+    ...(counts && {
+      counts: Object.fromEntries(VIEW_NAMES.map((name, index) => [name, counts[index]])) as Record<AdminView, number>,
+    }),
+  };
 }
 
 const UNIQUE_VIOLATION = '23505';

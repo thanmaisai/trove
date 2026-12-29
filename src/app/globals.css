@@ -138,7 +138,28 @@
   .chip { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 32px; padding: 0 16px; border: 1px solid var(--outline-variant); border-radius: 8px; color: var(--on-surface-variant); font-weight: 500; letter-spacing: 0.1px; white-space: nowrap; }
   .chip:has(.icon) { padding-left: 8px; }
   .chip .icon { width: 18px; height: 18px; }
-  .chip[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+  .chip:is([aria-pressed="true"], [data-selected="true"]) { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+
+  .chip-menu { padding-right: 8px; }
+
+  /* The list of a chip. It opens below the chip, or above it where there is more room */
+  .menu { --from: 0 -8px; width: max-content; min-width: 220px; max-width: min(320px, calc(100vw - 32px)); max-height: min(440px, 60dvh); padding: 8px; border-radius: 16px; background: var(--surface-container); color: var(--on-surface); box-shadow: var(--shadow-3); overflow: auto; overscroll-behavior: contain; }
+  .menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px; text-align: left; font-weight: 500; }
+  .menu-item:focus-visible { outline-offset: -3px; }
+  .menu-item .icon { width: 20px; height: 20px; color: var(--on-surface-variant); }
+  .menu-item .menu-check { margin-left: auto; color: inherit; visibility: hidden; }
+  .menu-item[aria-pressed="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .menu-item[aria-pressed="true"] .icon { color: inherit; visibility: visible; }
+  .menu-search { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; height: 48px; margin-bottom: 8px; padding: 0 12px; border-radius: 24px; background: var(--surface-container-high); color: var(--on-surface-variant); }
+  .menu-search .icon { width: 20px; height: 20px; }
+  .menu-search input { flex: 1; min-width: 0; height: 100%; color: var(--on-surface); font-size: 1rem; outline: none; }
+  .menu-search input::placeholder { color: var(--on-surface-variant); opacity: 1; }
+  @media (min-width: 600px) {
+    /* Browsers without it show the list in the middle of the screen */
+    @supports (position-area: block-end) {
+      .menu { inset: auto; margin: 4px 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }
+    }
+  }
 
   /* Outlined text field: the label floats once the field has text */
   .field { position: relative; display: block; }
@@ -223,8 +244,17 @@
   .nav-item:focus-visible .nav-indicator { outline: 3px solid var(--secondary); outline-offset: 0; }
   .nav-item[aria-current] { color: var(--on-surface); }
   .nav-item[aria-current] .nav-indicator { background: var(--secondary-container); color: var(--on-secondary-container); }
-  .app-main { grid-area: main; min-width: 0; margin: 0 16px 16px 0; border-radius: 16px; background: var(--panel); overflow: auto; overscroll-behavior: contain; outline: none; }
-  .page { max-width: 1208px; margin: 0 auto; padding: 40px 24px 32px; }
+  .app-main { grid-area: main; min-width: 0; margin: 0 16px 16px 0; border-radius: 16px; background: var(--panel); overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+  /* Holds the page, which slides in along the navigation: up and down next to the rail, sideways above the bar on phones */
+  .route { --enter: 0 24px; display: flex; flex-direction: column; min-height: 100%; }
+  .route[data-enter="back"] { --enter: 0 -24px; }
+  .route[data-enter="fade"] { --enter: 0 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .route[data-enter] { animation: appear 0.2s linear backwards, enter 0.35s cubic-bezier(0.05, 0.7, 0.1, 1) backwards; }
+    /* Only shows when the next page takes a moment */
+    .route[data-leaving="true"] { opacity: 0.4; transition: opacity 0.2s linear 0.12s; }
+  }
+  .page { width: 100%; max-width: 1208px; margin: 0 auto; padding: 40px 24px 32px; }
 
   .account-menu { position: fixed; inset: 60px 16px auto auto; width: min(360px, calc(100vw - 32px)); padding: 8px; border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface); box-shadow: var(--shadow-3); }
   .account-menu-list { display: grid; gap: 2px; border-radius: 20px; overflow: hidden; }
@@ -263,8 +293,12 @@
   .page-intro { display: grid; gap: 4px; margin-bottom: 24px; text-align: center; }
   .page-footer { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
   .filters { justify-content: center; margin-bottom: 28px; }
-  .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 32px; margin-bottom: 12px; }
-  .list-head .chips { min-width: 0; }
+  /* Filters stay at the top while the list scrolls */
+  .toolbar { position: sticky; top: 0; z-index: 3; margin: 0 -8px 12px; padding: 12px 8px; background: var(--panel); }
+  .toolbar-end { margin-left: auto; }
+  .list-start { scroll-margin-top: 56px; }
+  /* This page was made without its address, so with filters in it another list follows */
+  :root[data-filtered] .prerendered { visibility: hidden; }
   .list-end { padding: 28px 0 8px; text-align: center; color: var(--on-surface-variant); }
 
   /* Sections of the home page. Their own width decides the columns, because the details panel can narrow them */
@@ -273,11 +307,16 @@
   .shelf-head > div { flex: 1; min-width: 0; }
   .shelf-head .btn { margin-right: -12px; }
   .shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .kind-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   @container (max-width: 800px) {
     .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kind-grid { grid-template-columns: minmax(0, 1fr); }
   }
+  .kind-card { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 20px; border-radius: 16px; background: var(--surface-container); }
+  .kind-card > .btn { margin-top: auto; }
 
   .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+  .tool-grid[aria-busy="true"] { opacity: 0.5; transition: opacity 0.15s linear 0.15s; }
   /* Cards after the first page start out of view, so the browser can skip drawing them until they come close */
   .tool-grid > :nth-child(n + 21) { content-visibility: auto; contain-intrinsic-size: auto none auto 160px; }
   .tool-card { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; border-radius: 12px; background: var(--surface-container); }
@@ -413,7 +452,7 @@
    * 404 page: the logos of the orbit on the About page, flung out of the gem and adrift.
    * --x and --y place them, --depth is how far they follow the pointer
    */
-  .lost { display: grid; place-items: center; min-height: 100%; padding: 32px 24px; text-align: center; overflow: clip; }
+  .lost { flex: 1 0 auto; display: grid; place-items: center; padding: 32px 24px; text-align: center; overflow: clip; }
   .lost-sky { position: absolute; inset: 0; container-type: size; }
   .lost-item { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 0; height: 0; display: grid; place-content: center; opacity: var(--fade); transform: translate(calc(var(--px, 0) * var(--depth) * 1px), calc(var(--py, 0) * var(--depth) * 1px)); transition: transform 0.6s ease-out; }
   .lost-item .tool-logo { width: var(--size); height: var(--size); border-radius: calc(var(--size) * 0.3); box-shadow: var(--shadow-3); rotate: var(--tilt); }
@@ -450,7 +489,7 @@
   .snackbar .btn { color: var(--inverse-primary); }
 
   /* Sign in */
-  .sign-in { display: grid; place-items: center; min-height: 100%; padding: 24px; background: var(--surface-container); }
+  .sign-in { flex: 1 0 auto; display: grid; place-items: center; padding: 24px; background: var(--surface-container); }
   .sign-in-card { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; width: min(840px, 100%); padding: 36px; border-radius: 28px; background: var(--panel); }
 
   /* Bottom sheet below this width, see SIDE_SHEET_QUERY in sheet.tsx */
@@ -463,7 +502,7 @@
     /* Keeps focused elements clear of the bar */
     html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     body { background: var(--panel); }
-    .app { display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .app { overflow-x: clip; display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
     .app-top { position: sticky; top: 0; z-index: 10; flex: none; height: 64px; padding: 0 8px 0 16px; background: var(--panel); }
     /* The page fades out behind the bar */
     .app::after { content: ""; position: fixed; inset: auto 0 0; z-index: 9; height: calc(108px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 75%); pointer-events: none; }
@@ -493,10 +532,18 @@
     /* A bar holds five items at most, so this one is in the account menu only */
     .nav-item[href="/admin"] { display: none; }
     .app-main { flex: 1; display: flex; flex-direction: column; margin: 0; border-radius: 0; overflow: visible; }
-    .page { width: 100%; padding: 16px 16px 24px; }
+    .route { --enter: 32px 0; flex: 1; min-height: 0; }
+    .route[data-enter="back"] { --enter: -32px 0; }
+    .page { padding: 16px 16px 24px; }
     .display { font-size: 2rem; line-height: 2.5rem; }
+    .toolbar { top: 64px; margin: 0 -16px 4px; padding: 8px 0; }
+    .toolbar .chips { flex-wrap: nowrap; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+    .list-start { scroll-margin-top: 116px; }
+    /* The list of a chip becomes a bottom sheet */
+    .menu { --from: 0 100%; inset: auto 0 0; width: 100%; max-width: none; max-height: 75dvh; margin: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; }
+    .menu::backdrop { background: #00000052; }
+    .menu-item { min-height: 52px; }
     .filters { flex-wrap: nowrap; justify-content: start; margin: 0 -16px 16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
-    .list-head .chips { flex-wrap: nowrap; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
     .tool-grid { gap: 8px; }
     .page-intro { margin-bottom: 16px; }
     .page-footer { margin-top: 28px; }
@@ -512,11 +559,10 @@
     .snackbar { bottom: calc(84px + env(safe-area-inset-bottom)); }
     .about { gap: 64px; }
     .bento-card { padding: 24px; }
-    .lost { flex: 1; }
     /* The text takes the full width, so only the logos above and below it stay */
     .lost-item .tool-logo { scale: 0.8; }
     .lost-item[data-side="true"] { display: none; }
-    .sign-in { flex: 1; place-items: start stretch; padding: 0; background: var(--panel); }
+    .sign-in { place-items: start stretch; padding: 0; background: var(--panel); }
     .sign-in-card { grid-template-columns: 1fr; padding: 24px; border-radius: 0; }
   }
 }
@@ -534,6 +580,9 @@
 }
 @keyframes appear {
   from { opacity: 0; }
+}
+@keyframes enter {
+  from { translate: var(--enter); }
 }
 @keyframes shimmer {
   from { background-position: 200vw 0; }

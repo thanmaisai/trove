@@ -1,23 +1,27 @@
 'use client';
 
 import { MouseEvent, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Icon } from '@/components/icon';
 import { Chip, ChipRow } from '@/components/chip';
+import { InfiniteScrollTrigger } from '@/components/infinite-scroll-trigger';
 import { closeModal, Modal } from '@/components/modal';
 import { ToolLogo } from '@/components/tool-logo';
 import { useSnackbar } from '@/context/snackbar-context';
 import { sendAdminRequest, useFavorite } from '@/hooks/use-admin-entry';
 import { useCopy } from '@/hooks/use-copy';
+import { useDebounced } from '@/hooks/use-debounced';
 import { aiRequest } from '@/lib/ai-request';
 import { categoryLabel } from '@/lib/categories';
 import { kindName, priceLabel } from '@/lib/kinds';
-import type { AdminTool } from '@/types';
+import type { Cursor } from '@/lib/paging';
+import type { AdminTool, AdminToolsPage, AdminView } from '@/types';
 
-async function fetchAdminTools(): Promise<AdminTool[]> {
-  const response = await fetch('/api/admin/ai-tools');
+async function fetchAdminTools(view: AdminView, search: string, after: Cursor | null): Promise<AdminToolsPage> {
+  const params = new URLSearchParams({ view, q: search, ...(after && { after: after.value, id: after.id }) });
+  const response = await fetch(`/api/admin/ai-tools?${params}`);
   if (!response.ok) throw new Error('Could not load the entries');
-  return (await response.json()).tools;
+  return response.json();
 }
 
 function DeleteDialog({ tool, onClose }: { tool: AdminTool; onClose: () => void }) {
@@ -131,31 +135,26 @@ function Row({ tool, onEdit, onDelete }: RowProps) {
 }
 
 const VIEWS = {
-  all: { label: 'All', icon: 'apps', shows: () => true, empty: 'Nothing here yet. Add the first one.' },
-  update: {
-    label: 'Needs an update',
-    icon: 'smart_toy',
-    shows: (tool: AdminTool) => !!tool.update,
-    empty: 'Nothing waits for an update.',
-  },
-  favorites: {
-    label: 'Favorites',
-    icon: 'star',
-    shows: (tool: AdminTool) => !!tool.is_favorite,
-    empty: 'No favorites yet. Tap the star on an entry.',
-  },
-} as const;
-type View = keyof typeof VIEWS;
+  all: { label: 'All', icon: 'apps', empty: 'Nothing here yet. Add the first one.' },
+  update: { label: 'Needs an update', icon: 'smart_toy', empty: 'Nothing waits for an update.' },
+  favorites: { label: 'Favorites', icon: 'star', empty: 'No favorites yet. Tap the star on an entry.' },
+} as const satisfies Record<AdminView, object>;
 
 export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }) {
-  const { data: tools, isPending, error, refetch } = useQuery({
-    queryKey: ['ai-tools', 'admin'],
-    queryFn: fetchAdminTools,
-  });
   const [deleting, setDeleting] = useState<AdminTool | null>(null);
-  const [view, setView] = useState<View>('all');
+  const [view, setView] = useState<AdminView>('all');
   const [search, setSearch] = useState('');
+  const words = useDebounced(search.trim());
   const { copied, copy } = useCopy();
+  const list = useInfiniteQuery({
+    queryKey: ['ai-tools', 'admin', view, words],
+    queryFn: ({ pageParam }) => fetchAdminTools(view, words, pageParam),
+    initialPageParam: null as Cursor | null,
+    getNextPageParam: lastPage => lastPage.next,
+    // The search field stays in place while another list loads
+    placeholderData: keepPreviousData,
+  });
+  const { data, isPending, isPlaceholderData, error, refetch } = list;
 
   if (isPending) {
     return (
@@ -168,11 +167,11 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }
   }
 
   // Keeps showing the last list when only a refresh failed
-  if (!tools) {
+  if (!data) {
     return (
       <div className="empty" role="alert">
         <h2 className="headline-small">Could not load the entries</h2>
-        <p className="text-muted mt-2 mb-6">{error.message}</p>
+        <p className="text-muted mt-2 mb-6">{error?.message}</p>
         <button type="button" className="btn btn-tonal state" onClick={() => refetch()}>
           Try again
         </button>
@@ -180,11 +179,8 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }
     );
   }
 
-  const waiting = tools.filter(VIEWS.update.shows);
-  const words = search.trim().toLowerCase();
-  const shown = tools
-    .filter(VIEWS[view].shows)
-    .filter(tool => !words || `${tool.name} ${tool.category} ${kindName(tool)}`.toLowerCase().includes(words));
+  const shown = data.pages.flatMap(page => page.tools);
+  const counts = data.pages[0].counts;
 
   return (
     <>
@@ -194,23 +190,24 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }
           <span>Find an entry</span>
         </label>
         <ChipRow label="Show">
-          {(Object.keys(VIEWS) as View[]).map(name => (
+          {(Object.keys(VIEWS) as AdminView[]).map(name => (
             <Chip key={name} selected={view === name} icon={VIEWS[name].icon} onClick={() => setView(name)}>
-              {VIEWS[name].label} {tools.filter(VIEWS[name].shows).length}
+              {VIEWS[name].label} {counts?.[name].toLocaleString('en')}
             </Chip>
           ))}
         </ChipRow>
       </search>
 
-      {view === 'update' && waiting.length > 0 && (
+      {view === 'update' && !isPlaceholderData && shown.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-container py-3 pr-3 pl-5">
           <p className="min-w-60 flex-1">
-            Give this request to an AI agent that can reach your database. It names every entry on this list.
+            Give this request to an AI agent that can reach your database. It names the{' '}
+            {shown.length === 1 ? 'entry' : `${shown.length} entries`} shown below.
           </p>
           <button
             type="button"
             className="btn btn-tonal state"
-            onClick={() => copy(aiRequest(waiting), 'Request')}
+            onClick={() => copy(aiRequest(shown), 'Request')}
           >
             <Icon name={copied ? 'check' : 'content_copy'} />
             Copy request
@@ -218,9 +215,9 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }
         </div>
       )}
 
-      <p className="sr-only" role="status">{shown.length} entries</p>
+      <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? 'entry' : 'entries'} shown</p>
       {shown.length > 0 ? (
-        <ul>
+        <ul aria-busy={isPlaceholderData}>
           {shown.map(tool => (
             <Row
               key={tool.id}
@@ -230,9 +227,15 @@ export function AdminToolsList({ onEdit }: { onEdit: (tool: AdminTool) => void }
             />
           ))}
         </ul>
-      ) : (
+      ) : isPlaceholderData ? null : (
         <p className="py-14 text-center text-muted">{words ? 'No entry matches.' : VIEWS[view].empty}</p>
       )}
+      <InfiniteScrollTrigger
+        onTrigger={list.fetchNextPage}
+        isLoading={list.isFetchingNextPage || isPlaceholderData}
+        hasMore={list.hasNextPage}
+        failed={list.isFetchNextPageError}
+      />
       {deleting && <DeleteDialog tool={deleting} onClose={() => setDeleting(null)} />}
     </>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import { FavoriteBadge } from '@/components/favorite-badge';
 import { Icon } from '@/components/icon';
 import { ToolLogo } from '@/components/tool-logo';
@@ -16,7 +17,8 @@ interface ToolCardProps {
   mixed?: boolean;
 }
 
-export function ToolCard({ tool, mixed = false }: ToolCardProps) {
+/** Remembers its result, so loading more does not draw a long list again. */
+export const ToolCard = memo(function ToolCard({ tool, mixed = false }: ToolCardProps) {
   const { tool: openTool, openDetails } = useDetails();
   const { saved, toggleSaved } = useSaveTool(tool);
 
@@ -55,7 +57,7 @@ export function ToolCard({ tool, mixed = false }: ToolCardProps) {
       </article>
     </li>
   );
-}
+});
 
 /** The one fact that helps most to compare entries of a kind. */
 function ToolMeta({ tool }: { tool: AITool }) {

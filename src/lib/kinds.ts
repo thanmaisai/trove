@@ -60,10 +60,6 @@ export const ALL_KINDS = Object.keys(KINDS) as Kind[];
 /** The kinds that make up the directory. Websites stay out of it. */
 export const KIND_LIST: Kind[] = ALL_KINDS.filter(kind => kind !== 'site');
 
-export function countLabel(kind: Kind, count: number): string {
-  return `${count} ${count === 1 ? KINDS[kind].one : KINDS[kind].many}`;
-}
-
 /** What an entry is, for lists that mix kinds. */
 export function kindName(tool: Pick<AITool, 'kind' | 'format'>): string {
   if (tool.kind === 'app') return 'App';
@@ -84,7 +80,7 @@ export function pricesWithLabel(label: string): string[] {
 }
 
 /** The fields that filters look at. */
-export type Facet = Pick<AITool, 'category' | 'pricing' | 'student_offer' | 'address' | 'command' | 'sign_in' | 'format'>;
+export type Facet = Pick<AITool, 'pricing' | 'student_offer' | 'address' | 'command' | 'sign_in' | 'format'>;
 
 export interface Filter {
   /** Name and value in the page address, so a filtered list can be shared. */
@@ -101,7 +97,7 @@ const price = (label: string): Filter => ({
   matches: tool => priceLabel(tool.pricing) === label,
 });
 
-/** Filters with the same param replace each other. aiToolsService.ts has the database side of each one. */
+/** Filters with the same param replace each other. private.tool_conditions in the database has the other side of each one. */
 export const FILTERS: Record<Kind, Filter[]> = {
   app: [
     price('Free'),

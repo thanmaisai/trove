@@ -1,3 +1,5 @@
+import type { Cursor } from '@/lib/paging';
+
 /** A "site" is any website. It shows among the developer's favorites only. */
 export type Kind = 'app' | 'mcp' | 'skill' | 'site';
 export type SkillFormat = 'Prompt' | 'Skill';
@@ -48,4 +50,15 @@ export interface AITool {
 /** An entry as the admin sees it. `update` is filled in while the entry still needs details. */
 export interface AdminTool extends AITool {
   update: { note: string | null; requested_at: string } | null;
+}
+
+/** The lists that the admin can choose from. */
+export type AdminView = 'all' | 'update' | 'favorites';
+
+export interface AdminToolsPage {
+  tools: AdminTool[];
+  /** Where the next page starts, or null after the last one. */
+  next: Cursor | null;
+  /** How many entries each view holds. Only on the first page. */
+  counts?: Record<AdminView, number>;
 }

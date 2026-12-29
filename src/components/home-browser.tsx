@@ -4,34 +4,41 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Chip, ChipRow } from '@/components/chip';
 import { EmptyState, LoadError } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
 import { SearchBox } from '@/components/search-box';
 import { ToolCard, ToolCardBones } from '@/components/tool-card';
-import { ResultCount, ToolResults } from '@/components/tool-results';
-import { useInfiniteTools, useKindCounts } from '@/hooks/use-ai-tools';
+import { ToolResults } from '@/components/tool-results';
+import { useFacets, useInfiniteTools, useNewTools, usePrefetchTools } from '@/hooks/use-ai-tools';
+import { categoryIcon, categoryLabel } from '@/lib/categories';
 import { KIND_LIST, KINDS } from '@/lib/kinds';
-import type { ToolsQuery } from '@/services/aiToolsService';
+import { showParams } from '@/lib/url';
+import { SHELF_SIZE } from '@/services/aiToolsService';
 import type { Kind } from '@/types';
 
-const SHELF_SIZE = 6;
+// The rest are in the filter of the page of the kind
+const CATEGORY_LIMIT = 6;
+// The prerendered page does not know its address yet
+const NO_PARAMS = new URLSearchParams();
 
-/** Search over everything. Without a search, a shelf for each kind. */
 export function HomeBrowser() {
+  return <HomeView params={useSearchParams()} />;
+}
+
+/** Search over everything. Without a search: favorites, new entries and the categories. */
+export function HomeView({ params = NO_PARAMS }: { params?: URLSearchParams }) {
   const router = useRouter();
-  const params = useSearchParams();
+  const prefetch = usePrefetchTools();
   const search = params.get('q') ?? '';
   const type = KIND_LIST.find(kind => kind === params.get('type'));
-
-  const show = (q: string, kind?: Kind) => {
-    const next = new URLSearchParams({ ...(q && { q }), ...(kind && { type: kind }) });
-    router.push(next.size ? `/?${next}` : '/', { scroll: false });
-  };
+  const show = (q: string, kind?: Kind) =>
+    showParams('/', new URLSearchParams({ ...(q && { q }), ...(kind && { type: kind }) }));
 
   return (
     <>
       <search>
         <SearchBox
           search={search}
-          onSearch={value => show(value)}
+          onSearch={value => show(value, value ? type : undefined)}
           suggestions={KIND_LIST.map(kind => ({
             key: kind,
             icon: KINDS[kind].icon,
@@ -40,102 +47,157 @@ export function HomeBrowser() {
             select: () => router.push(KINDS[kind].path),
           }))}
         />
-        {search && <TypeFilter search={search} type={type} onSelect={kind => show(search, kind)} />}
+        {search && (
+          <ChipRow className="filters" label="Type">
+            <Chip selected={!type} onClick={() => show(search)} onIntent={() => prefetch({ search })}>
+              All
+            </Chip>
+            {KIND_LIST.map(kind => (
+              <Chip
+                key={kind}
+                selected={kind === type}
+                icon={KINDS[kind].icon}
+                onClick={() => show(search, kind)}
+                onIntent={() => prefetch({ search, kind })}
+              >
+                {KINDS[kind].title}
+              </Chip>
+            ))}
+          </ChipRow>
+        )}
       </search>
 
       {search ? (
-        <SearchResults query={{ kind: type, search }} onClear={() => show('')} />
+        <>
+          <h2 className="title-medium mb-3">Results for “{search}”</h2>
+          <ToolResults
+            query={{ kind: type, search }}
+            what="results"
+            mixed
+            empty={
+              <EmptyState title="Nothing matches" text="Try a different word.">
+                <button type="button" className="btn btn-tonal state" onClick={() => show('')}>
+                  Clear search
+                </button>
+              </EmptyState>
+            }
+          />
+        </>
       ) : (
         <div className="shelves">
-          {KIND_LIST.map(kind => (
-            <Shelf key={kind} kind={kind} />
-          ))}
+          <Favorites />
+          <NewTools />
+          <Categories />
         </div>
       )}
     </>
   );
 }
 
-interface TypeFilterProps {
-  search: string;
-  type?: Kind;
-  onSelect: (kind?: Kind) => void;
-}
-
-function TypeFilter({ search, type, onSelect }: TypeFilterProps) {
-  const counts = useKindCounts(search);
-  const total = counts && KIND_LIST.reduce((sum, kind) => sum + counts[kind], 0);
-  // Keeps its height while the counts load, so the results below do not jump
-  if (!counts) return <div className="mb-7 h-8" />;
-  if (total === 0) return null;
-
-  return (
-    <ChipRow className="filters" label="Type">
-      <Chip selected={!type} onClick={() => onSelect()}>
-        All {total}
-      </Chip>
-      {KIND_LIST.filter(kind => counts[kind] > 0 || kind === type).map(kind => (
-        <Chip key={kind} selected={kind === type} icon={KINDS[kind].icon} onClick={() => onSelect(kind)}>
-          {KINDS[kind].title} {counts[kind]}
-        </Chip>
-      ))}
-    </ChipRow>
-  );
-}
-
-function SearchResults({ query, onClear }: { query: ToolsQuery; onClear: () => void }) {
-  return (
-    <>
-      <div className="list-head">
-        <ResultCount query={query} loading="Searching…">
-          {total => `${total} ${total === 1 ? 'result' : 'results'} for “${query.search}”`}
-        </ResultCount>
-      </div>
-      <ToolResults
-        query={query}
-        what="results"
-        mixed
-        empty={
-          <EmptyState title="Nothing matches" text="Try a different word.">
-            <button type="button" className="btn btn-tonal state" onClick={onClear}>
-              Clear search
-            </button>
-          </EmptyState>
-        }
-      />
-    </>
-  );
-}
-
-/** The first entries of a kind, with a link to the rest. */
-function Shelf({ kind }: { kind: Kind }) {
-  const { path, title, intro, many } = KINDS[kind];
-  const { data, isPending, refetch } = useInfiniteTools({ kind, category: '', search: '', filters: {} });
-  const total = data?.pages[0].total;
+/** What the developer likes most. The page starts with the new entries while there are none. */
+function Favorites() {
+  const { data } = useInfiniteTools({ favorites: true });
+  const tools = data?.pages[0].tools ?? [];
+  if (tools.length === 0) return null;
 
   return (
     <section>
       <div className="shelf-head">
         <div>
-          <h2 className="title-large">{title}</h2>
-          <p className="text-muted">{intro}</p>
+          <h2 className="title-large">Developer favorites</h2>
+          <p className="text-muted">Picked by the developer of Trove.</p>
         </div>
-        <Link href={path} className="btn btn-text state">
-          See all {total}
-          <span className="sr-only"> {many}</span>
+        <Link href="/favorites" className="btn btn-text state">
+          See all<span className="sr-only"> favorites</span>
         </Link>
       </div>
+      <ul className="shelf-grid">
+        {tools.slice(0, SHELF_SIZE).map(tool => (
+          <ToolCard key={tool.id} tool={tool} mixed />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NewTools() {
+  const { data, isPending, refetch } = useNewTools();
+  if (data?.tools.length === 0) return null;
+
+  return (
+    <section>
+      <div className="shelf-head">
+        <div>
+          <h2 className="title-large">{data && !data.isThisWeek ? 'Recently added' : 'New this week'}</h2>
+          <p className="text-muted">The latest apps, MCP servers and skills.</p>
+        </div>
+      </div>
       {!isPending && !data ? (
-        <LoadError what={many} onRetry={refetch} />
+        <LoadError what="new entries" onRetry={refetch} />
       ) : (
         <ul className="shelf-grid" aria-busy={isPending}>
-          {data ? (
-            data.pages[0].tools.slice(0, SHELF_SIZE).map(tool => <ToolCard key={tool.id} tool={tool} />)
-          ) : (
-            <ToolCardBones count={SHELF_SIZE} />
-          )}
+          {data ? data.tools.map(tool => <ToolCard key={tool.id} tool={tool} mixed />) : <ToolCardBones count={SHELF_SIZE} />}
         </ul>
       )}
     </section>
+  );
+}
+
+function Categories() {
+  return (
+    <section>
+      <div className="shelf-head">
+        <h2 className="title-large">Browse by category</h2>
+      </div>
+      <ul className="kind-grid">
+        {KIND_LIST.map(kind => (
+          <KindCard key={kind} kind={kind} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What a kind is, with links to its largest categories and to all of it. */
+function KindCard({ kind }: { kind: Kind }) {
+  const { path, title, intro, many, icon } = KINDS[kind];
+  const { data: facets } = useFacets(kind);
+  const prefetch = usePrefetchTools();
+  const router = useRouter();
+
+  return (
+    <li className="kind-card">
+      <Icon name={icon} className="text-primary" />
+      <div>
+        <h3 className="title-medium">{title}</h3>
+        <p className="text-muted">{intro}</p>
+      </div>
+      <div className="chips" role="group" aria-label={`Categories of ${many}`}>
+        {facets?.categories.slice(0, CATEGORY_LIMIT).map(category => {
+          const href = `${path}?${new URLSearchParams({ category })}`;
+          const loadAhead = () => {
+            router.prefetch(href);
+            prefetch({ kind, category });
+          };
+          return (
+            <Link
+              key={category}
+              href={href}
+              // All of them at once would be a lot to load ahead, so each one waits for the pointer or the focus
+              prefetch={false}
+              className="chip state"
+              onPointerEnter={loadAhead}
+              onFocus={loadAhead}
+            >
+              <Icon name={categoryIcon(category)} />
+              {categoryLabel(category)}
+            </Link>
+          );
+        })}
+      </div>
+      <Link href={path} className="btn btn-tonal state">
+        See all {many}
+      </Link>
+    </li>
   );
 }

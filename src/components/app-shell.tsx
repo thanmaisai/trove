@@ -70,7 +70,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The bar reacts to a tap at once, while the page itself is still loading
   const [tapped, setTapped] = useState<string | null>(null);
   const [lastPathname, setLastPathname] = useState(pathname);
+  const [previous, setPrevious] = useState<string | null>(null);
   if (lastPathname !== pathname) {
+    setPrevious(lastPathname);
     setLastPathname(pathname);
     setTapped(null);
   }
@@ -117,9 +119,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   // The favorites are a tab of the Saved page
-  const activeIndex = destinations.findIndex(({ href }) => href === current || (href === '/bookmarks' && current === '/favorites'));
+  const indexOf = (path: string) =>
+    destinations.findIndex(({ href }) => href === path || (href === '/bookmarks' && path === '/favorites'));
+  const activeIndex = indexOf(current);
   // Phones have no item for the admin page
   const isOnBar = activeIndex !== -1 && destinations[activeIndex].href !== '/admin';
+
+  // A new page comes in from the side that its item is on. The first page of a visit just shows
+  const [from, to] = [previous === null ? -1 : indexOf(previous), indexOf(pathname)];
+  const enter = previous === null ? undefined : from === -1 || to === -1 || from === to ? 'fade' : to > from ? 'next' : 'back';
 
   return (
     <div className="app">
@@ -160,7 +168,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <main id="main" ref={mainRef} className="app-main" tabIndex={-1}>
-        {children}
+        <div key={pathname} className="route" data-enter={enter} data-leaving={tapped !== null && tapped !== pathname}>
+          {children}
+        </div>
       </main>
 
       <div id="sheet-slot" className="sheet-slot" />

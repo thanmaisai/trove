@@ -8,24 +8,7 @@ import { useInfiniteTools } from '@/hooks/use-ai-tools';
 import { PAGE_SIZE, type ToolsQuery } from '@/services/aiToolsService';
 
 // A whole page of placeholders would push the button far down
-const MAX_PLACEHOLDERS = 8;
-
-interface ResultCountProps {
-  query: ToolsQuery;
-  loading: string;
-  children: (total: number) => string;
-}
-
-/** Heading of a list. It stays on the page while the list changes, so screen readers read out the new count. */
-export function ResultCount({ query, loading, children }: ResultCountProps) {
-  const { data, isPending } = useInfiniteTools(query);
-  return (
-    <h2 className="title-medium">
-      {isPending && loading}
-      <span role="status">{data && children(data.pages[0].total)}</span>
-    </h2>
-  );
-}
+const PLACEHOLDERS = 8;
 
 interface ToolResultsProps {
   query: ToolsQuery;
@@ -38,34 +21,38 @@ interface ToolResultsProps {
 
 /** The entries that match a query. More of them load while scrolling. */
 export function ToolResults({ query, what, mixed, empty }: ToolResultsProps) {
-  const { data, isPending, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } =
-    useInfiniteTools(query);
-
-  if (isPending) return <ToolGridSkeleton />;
-  if (!data) return <LoadError what={what} onRetry={refetch} />;
-
-  const tools = data.pages.flatMap(page => page.tools);
-  const total = data.pages[data.pages.length - 1].total;
-  if (tools.length === 0) return empty;
+  const list = useInfiniteTools(query);
+  const { data, isPending, isPlaceholderData, hasNextPage, isFetchingNextPage } = list;
+  const tools = data?.pages.flatMap(page => page.tools) ?? [];
 
   return (
     <>
-      <ul className="tool-grid">
-        {tools.map(tool => (
-          <ToolCard key={tool.id} tool={tool} mixed={mixed} />
-        ))}
-        {isFetchingNextPage && <ToolCardBones count={Math.min(total - tools.length, MAX_PLACEHOLDERS)} />}
-      </ul>
-      <InfiniteScrollTrigger
-        onTrigger={fetchNextPage}
-        isLoading={isFetchingNextPage}
-        hasMore={hasNextPage}
-        failed={isFetchNextPageError}
-      />
-      {!hasNextPage && total > PAGE_SIZE && (
-        <p className="list-end">
-          That’s all {total} {what}
-        </p>
+      {/* Stays on the page while the list changes, so screen readers hear about it */}
+      <p className="sr-only" role="status">
+        {isPending || isPlaceholderData ? `Loading ${what}` : tools.length > 0 && `Showing ${what}`}
+      </p>
+      {isPending ? (
+        <ToolGridSkeleton />
+      ) : !data ? (
+        <LoadError what={what} onRetry={list.refetch} />
+      ) : tools.length === 0 ? (
+        !isPlaceholderData && empty
+      ) : (
+        <>
+          <ul className="tool-grid" aria-busy={isPlaceholderData}>
+            {tools.map(tool => (
+              <ToolCard key={tool.id} tool={tool} mixed={mixed} />
+            ))}
+            {isFetchingNextPage && <ToolCardBones count={PLACEHOLDERS} />}
+          </ul>
+          <InfiniteScrollTrigger
+            onTrigger={list.fetchNextPage}
+            isLoading={isFetchingNextPage || isPlaceholderData}
+            hasMore={hasNextPage}
+            failed={list.isFetchNextPageError}
+          />
+          {!hasNextPage && tools.length > PAGE_SIZE && <p className="list-end">You’ve seen all of these {what}</p>}
+        </>
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import type { User } from '@supabase/supabase-js';
-import type { Database } from '@/types/supabase';
+import type { Database } from '@/types/database';
 import { env, hasSupabasePublic } from '@/lib/env';
 
 /** Client that acts as the signed-in user, for route handlers and server components. */

@@ -4,13 +4,13 @@ import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icon';
 import { ToolLogo } from '@/components/tool-logo';
 import { useDetails } from '@/context/details-context';
-import { useKindCounts, useToolSearch } from '@/hooks/use-ai-tools';
+import { useToolSearch } from '@/hooks/use-ai-tools';
+import { useDebounced } from '@/hooks/use-debounced';
 import { categoryLabel } from '@/lib/categories';
-import { countLabel, kindName, KINDS } from '@/lib/kinds';
+import { kindName, KINDS } from '@/lib/kinds';
 import type { Kind } from '@/types';
 
 const RESULT_LIMIT = 8;
-const DEBOUNCE_MS = 150;
 
 let shouldFocusOnArrival = false;
 
@@ -53,13 +53,8 @@ export function SearchBox({ kind, search, onSearch, suggestions }: SearchBoxProp
   }
 
   const query = value.trim();
-  const [debouncedQuery, setDebouncedQuery] = useState(query);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query), DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query]);
+  const debouncedQuery = useDebounced(query);
 
-  const counts = useKindCounts();
   const { data: results, isError } = useToolSearch(isOpen ? debouncedQuery : '', RESULT_LIMIT, kind);
   const { openDetails } = useDetails();
   const tools = query ? (results?.tools ?? []) : [];
@@ -107,9 +102,7 @@ export function SearchBox({ kind, search, onSearch, suggestions }: SearchBoxProp
         detail,
       }));
 
-  const placeholder = !kind
-    ? 'Search apps, MCP servers and skills'
-    : `Search ${counts ? countLabel(kind, counts[kind]) : KINDS[kind].many}`;
+  const placeholder = `Search ${kind ? KINDS[kind].many : 'apps, MCP servers and skills'}`;
 
   const choose = (index: number) => {
     // Closing first keeps focus from returning to the search box when the details close

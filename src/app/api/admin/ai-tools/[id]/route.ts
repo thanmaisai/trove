@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { asAdmin, invalidTool, notFound, readTool, saveFailed, setUpdate } from '../admin-tools';
+import { asEditor, invalidTool, notFound, readTool, saveFailed, setUpdate } from '../admin-tools';
 
 type Context = { params: Promise<{ id: string }> };
 
 export async function PUT(request: Request, { params }: Context) {
-  return asAdmin(async db => {
+  return asEditor(async db => {
     const { id } = await params;
     const entry = await readTool(request);
     if (!entry) return invalidTool();
 
-    const { data, error } = await db.from('ai_tools').update(entry.tool).eq('id', id).select().maybeSingle();
+    const { data, error } = await db.from('ai_tools').update(entry.tool).eq('id', id).select('id').maybeSingle();
     if (error) return saveFailed(error);
     if (!data) return notFound();
     await setUpdate(db, id, entry.update);
@@ -19,7 +19,7 @@ export async function PUT(request: Request, { params }: Context) {
 
 /** Switches one mark on or off: `is_favorite`, or `needs_update`. */
 export async function PATCH(request: Request, { params }: Context) {
-  return asAdmin(async db => {
+  return asEditor(async db => {
     const { id } = await params;
     const { is_favorite, needs_update } = (await request.json().catch(() => null)) ?? {};
 
@@ -43,7 +43,7 @@ export async function PATCH(request: Request, { params }: Context) {
 }
 
 export async function DELETE(_request: Request, { params }: Context) {
-  return asAdmin(async db => {
+  return asEditor(async db => {
     const { id } = await params;
     const { data, error } = await db.from('ai_tools').delete().eq('id', id).select('id').maybeSingle();
     if (error) throw error;

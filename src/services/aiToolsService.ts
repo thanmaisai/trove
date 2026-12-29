@@ -1,10 +1,15 @@
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import type { AITool, Kind } from '@/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database, ToolConditions } from '@/types/database';
 import { aiTools as localAiTools } from '@/data/tools';
-import { ALL_KINDS, type Facet, FILTERS, KIND_LIST, pricesWithLabel } from '@/lib/kinds';
+import { type Facet, FILTERS, KIND_LIST, pricesWithLabel } from '@/lib/kinds';
 import { logger } from '@/lib/logger';
+import { type Cursor, TOOL_COLUMNS, toPage } from '@/lib/paging';
 
 export const PAGE_SIZE = 20;
+/** How many entries a section of the home page shows. */
+export const SHELF_SIZE = 6;
 
 export interface ToolsQuery {
   /** Leave out to look through everything. */
@@ -15,20 +20,17 @@ export interface ToolsQuery {
   favorites?: boolean;
   /** Chosen values of the filters in lib/kinds.ts, by param. */
   filters?: Record<string, string>;
+  /** Newest first unless set. A search always shows the best names first. */
+  sort?: 'name';
 }
 
 export interface ToolsPage {
   tools: AITool[];
-  total: number;
-  hasMore: boolean;
+  /** Where the next page starts, or null after the last one. */
+  next: Cursor | null;
 }
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// Commas, brackets, quotes and wildcards have a meaning in PostgREST filters
-function sanitizeSearch(search: string): string {
-  return search.replace(/[,()%*"\\{}]/g, ' ').trim();
-}
 
 /** Kinds that the search asks for by name. Not apps, because the word would match every one of them. */
 function kindsNamed(search: string): Kind[] {
@@ -58,69 +60,114 @@ function filterLocalTools({ kind, category, search, favorites, filters = {} }: T
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The conditions of a query, for a request to the database. */
-function selectTools(query: ToolsQuery, options: { count: 'exact'; head?: boolean }) {
-  let request = supabase.from('ai_tools').select('*', options);
-  if (query.kind) request = request.eq('kind', query.kind);
-  // Websites are no part of the directory, only of the favorites
-  else if (!query.favorites) request = request.in('kind', KIND_LIST);
-  if (query.favorites) request = request.eq('is_favorite', true);
-  if (query.category) request = request.eq('category', query.category);
+/** A query as the database reads it. Leaves out what is empty, so equal queries share one cached answer. */
+export function toConditions({ kind, category, search, favorites, filters = {}, sort }: ToolsQuery): ToolConditions {
+  const { price, student, runs, account, format } = filters;
+  const words = search?.trim();
+  return {
+    ...(kind && { kind }),
+    ...(category && { category }),
+    ...(words && { search: words }),
+    ...(!words && !sort && { sort: 'newest' }),
+    ...(favorites && { favorites }),
+    ...(price && { prices: pricesWithLabel(price) }),
+    ...(student && { student: true }),
+    ...(runs && { runs }),
+    ...(account && { account: true }),
+    ...(format && { format }),
+  };
+}
 
-  const { price, student, runs, account, format } = query.filters ?? {};
-  if (price) request = request.in('pricing', pricesWithLabel(price));
-  if (student) request = request.not('student_offer', 'is', null);
-  if (runs === 'online') request = request.not('address', 'is', null);
-  if (runs === 'local') request = request.not('command', 'is', null);
-  // An entry without a setup says nothing about accounts either
-  if (account) request = request.is('sign_in', null).or('address.not.is.null,command.not.is.null');
-  if (format === 'Prompt' || format === 'Skill') request = request.eq('format', format);
+type Client = SupabaseClient<Database>;
 
-  const search = sanitizeSearch(query.search ?? '');
-  if (search) {
-    const columns = ['name', 'description', 'category', 'author', 'format'];
-    request = request.or(
-      [
-        ...columns.map(column => `${column}.ilike.%${search}%`),
-        `tags.cs.{"${search}"}`,
-        ...kindsNamed(search).map(kind => `kind.eq.${kind}`),
-      ].join(',')
-    );
-  }
-  return request;
+/** One page of tools from the database. */
+export async function loadToolsPage(
+  db: Client,
+  after: Cursor | null,
+  query: ToolsQuery,
+  pageSize = PAGE_SIZE,
+  signal = new AbortController().signal
+): Promise<ToolsPage> {
+  const conditions = toConditions(query);
+  const { data, error } = await db
+    .rpc('search_tools', {
+      query: conditions,
+      page_size: pageSize + 1,
+      ...(after && { after_value: after.value, after_id: after.id }),
+    })
+    .select(TOOL_COLUMNS)
+    .abortSignal(signal)
+    .overrideTypes<AITool[], { merge: false }>();
+  if (error) throw new Error(error.message, { cause: error });
+  return toPage(data, pageSize, tool => (conditions.sort === 'newest' ? tool.created_at! : tool.name));
 }
 
 /**
  * Fetches one page of tools. Uses the bundled list when Supabase is not
  * configured, and returns that whole list when the first page cannot be loaded.
  */
-export async function getToolsPage(page: number, query: ToolsQuery = {}, pageSize = PAGE_SIZE): Promise<ToolsPage> {
-  const from = page * pageSize;
-
+export async function getToolsPage(
+  after: Cursor | null,
+  query: ToolsQuery = {},
+  pageSize = PAGE_SIZE,
+  signal?: AbortSignal
+): Promise<ToolsPage> {
   if (!isSupabaseAvailable) {
     const matches = filterLocalTools(query);
-    return {
-      tools: matches.slice(from, from + pageSize),
-      total: matches.length,
-      hasMore: from + pageSize < matches.length,
-    };
+    const start = after ? matches.findIndex(tool => tool.id === after.id) + 1 : 0;
+    return toPage(matches.slice(start, start + pageSize + 1), pageSize, tool => tool.name);
   }
 
-  const { data, count, error } = await selectTools(query, { count: 'exact' })
-    .order('name')
-    .order('id')
-    .range(from, from + pageSize - 1);
-
-  if (error) {
+  try {
+    return await loadToolsPage(supabase, after, query, pageSize, signal);
+  } catch (error) {
     // Later pages must not mix bundled tools into a list that came from the database
-    if (page > 0) throw new Error(error.message, { cause: error });
-    logger.warn('Supabase error, using bundled tools:', error.message);
-    const matches = filterLocalTools(query);
-    return { tools: matches, total: matches.length, hasMore: false };
+    if (after || signal?.aborted) throw error;
+    logger.warn('Supabase error, using bundled tools:', error);
+    return { tools: filterLocalTools(query), next: null };
   }
+}
 
-  const total = count ?? data.length;
-  return { tools: data, total, hasMore: from + data.length < total };
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+// Fewer than this would leave the section of the home page almost empty
+const ENOUGH_FOR_A_WEEK = 3;
+
+export interface NewTools {
+  tools: AITool[];
+  /** False in a quiet week, when the entries can be older. */
+  isThisWeek: boolean;
+}
+
+/** Takes turns between the kinds, so adding many of one kind does not hide the others. */
+function mixNew(newestByKind: AITool[][]): NewTools {
+  const mixed = Array.from({ length: SHELF_SIZE }, (_, place) => newestByKind.flatMap(tools => tools[place] ?? []))
+    .flat()
+    // The bundled entries have no date, so nobody can say that they are new
+    .filter(tool => tool.created_at);
+  const thisWeek = mixed.filter(tool => Date.now() - Date.parse(tool.created_at!) < WEEK);
+  const isThisWeek = thisWeek.length >= ENOUGH_FOR_A_WEEK;
+  return { tools: (isThisWeek ? thisWeek : mixed).slice(0, SHELF_SIZE), isThisWeek };
+}
+
+export async function loadNewTools(db: Client): Promise<NewTools> {
+  const pages = await Promise.all(KIND_LIST.map(kind => loadToolsPage(db, null, { kind }, SHELF_SIZE)));
+  return mixNew(pages.map(page => page.tools));
+}
+
+/** The newest entries of the directory, of every kind. */
+export async function getNewTools(signal?: AbortSignal): Promise<NewTools> {
+  const pages = await Promise.all(KIND_LIST.map(kind => getToolsPage(null, { kind }, SHELF_SIZE, signal)));
+  return mixNew(pages.map(page => page.tools));
+}
+
+// Ids travel in the address of a request, and an address can only be so long
+const IDS_PER_REQUEST = 100;
+
+export function inChunks<T>(ids: string[], load: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
+  const chunks = Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, index) =>
+    ids.slice(index * IDS_PER_REQUEST, (index + 1) * IDS_PER_REQUEST)
+  );
+  return Promise.all(chunks.map(load)).then(results => results.flat());
 }
 
 /** Fetches specific tools, for example a user's bookmarks. */
@@ -130,44 +177,78 @@ export async function getToolsByIds(ids: string[]): Promise<AITool[]> {
   const databaseIds = ids.filter(id => UUID.test(id));
   if (!isSupabaseAvailable || databaseIds.length === 0) return localMatches;
 
-  const { data, error } = await supabase.from('ai_tools').select('*').in('id', databaseIds).order('name');
+  const tools = await inChunks(databaseIds, async chunk => {
+    const { data, error } = await supabase
+      .from('ai_tools')
+      .select(TOOL_COLUMNS)
+      .in('id', chunk)
+      .overrideTypes<AITool[], { merge: false }>();
+    if (error) throw new Error(error.message, { cause: error });
+    return data;
+  });
+  return [...tools.sort((a, b) => a.name.localeCompare(b.name)), ...localMatches];
+}
+
+export type KindCounts = Record<Kind, number>;
+
+const NO_COUNTS: KindCounts = { app: 0, mcp: 0, skill: 0, site: 0 };
+
+export async function loadKindCounts(db: Client, query: ToolsQuery): Promise<KindCounts> {
+  const { data, error } = await db.rpc('count_tools', { query: toConditions(query) });
   if (error) throw new Error(error.message, { cause: error });
-  return [...data, ...localMatches];
+  return { ...NO_COUNTS, ...Object.fromEntries(data.map(({ kind, total }) => [kind, total])) };
 }
 
-/** How many entries of each kind match a search. */
-export async function getKindCounts(search = ''): Promise<Record<Kind, number>> {
-  const counts = await Promise.all(
-    KIND_LIST.map(async kind => {
-      const local = () => filterLocalTools({ kind, search }).length;
-      if (!isSupabaseAvailable) return local();
-      const { count, error } = await selectTools({ kind, search }, { count: 'exact', head: true });
-      return error ? local() : (count ?? 0);
-    })
-  );
-  return Object.fromEntries(KIND_LIST.map((kind, index) => [kind, counts[index]])) as Record<Kind, number>;
-}
-
-/** The kinds that the developer's favorites include. */
-export async function getFavoriteKinds(): Promise<Kind[]> {
-  if (!isSupabaseAvailable) return [];
-  const { data, error } = await supabase.from('ai_tools').select('kind').eq('is_favorite', true);
-  if (error) throw new Error(error.message, { cause: error });
-  return ALL_KINDS.filter(kind => data.some(tool => tool.kind === kind));
-}
-
-/** The values to filter by for every entry of a kind, so the page only offers filters that match something. */
-export async function getFacets(kind: Kind): Promise<Facet[]> {
-  const local = () => localAiTools.filter(tool => tool.kind === kind);
-  if (!isSupabaseAvailable) return local();
-
-  const { data, error } = await supabase
-    .from('ai_tools')
-    .select('category, pricing, student_offer, address, command, sign_in, format')
-    .eq('kind', kind);
-  if (error) {
-    logger.warn('Supabase error, using bundled filters:', error.message);
-    return local();
+/** How many entries of each kind match a query. */
+export async function getKindCounts(query: ToolsQuery = {}): Promise<KindCounts> {
+  if (isSupabaseAvailable) {
+    try {
+      return await loadKindCounts(supabase, query);
+    } catch (error) {
+      logger.warn('Supabase error, counting bundled tools:', error);
+    }
   }
-  return data;
+  const counts = { ...NO_COUNTS };
+  for (const { kind } of filterLocalTools(query)) counts[kind] += 1;
+  return counts;
 }
+
+export interface Facets {
+  /** The most used ones first. */
+  categories: string[];
+  /** One example of every mix of values, so the page only offers filters that match something. */
+  examples: Facet[];
+}
+
+export async function loadFacets(db: Client, kind: Kind): Promise<Facets> {
+  const { data, error } = await db.rpc('tool_facets', { for_kind: kind });
+  if (error) throw new Error(error.message, { cause: error });
+  return {
+    categories: data
+      .filter(row => row.category !== null)
+      .sort((a, b) => b.total - a.total || a.category!.localeCompare(b.category!))
+      .map(row => row.category!),
+    examples: data.filter(row => row.category === null),
+  };
+}
+
+/** What the entries of a kind can be filtered by. */
+export async function getFacets(kind: Kind): Promise<Facets> {
+  if (isSupabaseAvailable) {
+    try {
+      return await loadFacets(supabase, kind);
+    } catch (error) {
+      logger.warn('Supabase error, using bundled filters:', error);
+    }
+  }
+  const examples = localAiTools.filter(tool => tool.kind === kind);
+  return { categories: [...new Set(examples.map(tool => tool.category))].sort(), examples };
+}
+
+/** Names of the cached answers. The server fills the same ones, see services/prefetch.ts. */
+export const toolKeys = {
+  list: (query: ToolsQuery) => ['ai-tools', 'list', toConditions(query)],
+  new: ['ai-tools', 'new'],
+  counts: (query: ToolsQuery) => ['ai-tools', 'counts', toConditions(query)],
+  facets: (kind: Kind) => ['ai-tools', 'facets', kind],
+};

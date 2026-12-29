@@ -7,14 +7,16 @@ interface ChipProps {
   selected: boolean;
   icon?: IconName;
   onClick: () => void;
+  /** The pointer or the focus is on the chip, so a click may follow. */
+  onIntent?: () => void;
   children: ReactNode;
 }
 
 /** Filter chip. The selected one also shows a check mark, so it does not depend on color. */
-export function Chip({ selected, icon, onClick, children }: ChipProps) {
+export function Chip({ selected, icon, onClick, onIntent, children }: ChipProps) {
   const name = selected ? 'check' : icon;
   return (
-    <button type="button" className="chip state" aria-pressed={selected} onClick={onClick}>
+    <button type="button" className="chip state" aria-pressed={selected} onClick={onClick} onPointerEnter={onIntent} onFocus={onIntent}>
       {name && <Icon name={name} />}
       {children}
     </button>
@@ -35,7 +37,7 @@ export function ChipRow({ label, className = '', children }: ChipRowProps) {
   // Brings a chip that was selected from somewhere else into view, without moving the page
   useEffect(() => {
     const row = ref.current;
-    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? null;
+    const chip = row?.querySelector<HTMLElement>('.chip[aria-pressed="true"]') ?? null;
     if (!row || !chip || chip === selected.current) return;
     selected.current = chip;
     row.scrollLeft = chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
