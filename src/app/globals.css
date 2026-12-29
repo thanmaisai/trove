@@ -370,8 +370,6 @@
   .shape[data-tone="soft"] > svg:first-child { fill: var(--primary-container); }
   .shape[data-tone="sky"] { color: var(--on-secondary-container); }
   .shape[data-tone="sky"] > svg:first-child { fill: var(--secondary-container); }
-  .shape[data-tone="grey"] { color: var(--on-surface-variant); }
-  .shape[data-tone="grey"] > svg:first-child { fill: var(--surface-container-high); }
 
   .developer { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: center; gap: 48px; padding: 48px; border-radius: 40px; background: var(--surface-container); }
   .portrait { position: relative; aspect-ratio: 1; }
@@ -402,15 +400,31 @@
     .social { grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
   }
 
-  /* 404 page: icons drift around the text. --x and --y place them, --depth is how far they follow the pointer */
+  /*
+   * 404 page: the logos of the orbit on the About page, flung out of the gem and adrift.
+   * --x and --y place them, --depth is how far they follow the pointer
+   */
   .lost { display: grid; place-items: center; min-height: 100%; padding: 32px 24px; text-align: center; overflow: clip; }
+  .lost-sky { position: absolute; inset: 0; container-type: size; }
+  .lost-item { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 0; height: 0; display: grid; place-content: center; opacity: var(--fade); transform: translate(calc(var(--px, 0) * var(--depth) * 1px), calc(var(--py, 0) * var(--depth) * 1px)); transition: transform 0.6s ease-out; }
+  .lost-item .tool-logo { width: var(--size); height: var(--size); border-radius: calc(var(--size) * 0.3); box-shadow: var(--shadow-3); rotate: var(--tilt); }
   .lost-text { position: relative; z-index: 1; max-width: 640px; }
-  .lost-title { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.1; letter-spacing: -0.02em; font-variation-settings: "ROND" 100; }
-  .lost-item { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; display: grid; place-content: center; transform: translate(calc(var(--px, 0) * var(--depth) * 1px), calc(var(--py, 0) * var(--depth) * 1px)); transition: transform 0.5s ease-out; }
-  .lost-item .shape { width: var(--size); height: var(--size); }
+  .lost-code { display: flex; align-items: center; justify-content: center; gap: 0.06em; margin-bottom: 20px; font-size: clamp(8rem, 19vw, 13rem); line-height: 1; letter-spacing: -0.02em; font-weight: 500; font-variation-settings: "ROND" 100; }
+  .lost-gem { position: relative; width: 0.86em; height: 0.86em; }
+  .lost-gem .brand-mark { position: relative; width: 100%; height: 100%; }
+  /* Behind the numbers, and faded out before the text */
+  .lost-rings { position: absolute; z-index: -1; inset: -72%; mask-image: linear-gradient(#000 50%, transparent 72%); }
+  /* The gem looks towards the pointer */
+  .lost-gem .brand-mark-gem { translate: calc(var(--px, 0) * 7px) calc(var(--py, 0) * 7px); transition: translate 0.4s ease-out; }
+  .lost-title { font-size: clamp(1.75rem, 3.4vw, 2.5rem); line-height: 1.2; font-variation-settings: "ROND" 100; }
   @media (prefers-reduced-motion: no-preference) {
-    .drift { animation: drift var(--time) ease-in-out var(--wait) infinite alternate; }
-    .lost-pop { animation: pop 0.9s var(--spring) both; animation-delay: calc(var(--i) * 45ms); }
+    .lost-gem .brand-mark { animation: pop 0.9s var(--spring) backwards; }
+    .lost-gem .brand-mark-shape { transform-box: view-box; transform-origin: center; animation: spin 40s linear infinite; }
+    .motion-stage[data-paused="true"] .brand-mark-shape { animation-play-state: paused; }
+    .lost-fling { animation: fling 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards, pop 1.1s var(--spring) backwards; animation-delay: calc(0.35s + var(--i) * 40ms); }
+    /* Two rhythms that never line up, so every logo wanders on its own path */
+    .float-x { animation: float-x calc(var(--time) * 1.3) ease-in-out var(--wait) infinite alternate; }
+    .float-y { animation: float-y var(--time) ease-in-out var(--wait) infinite alternate; }
   }
 
   /* Side sheet on wide screens */
@@ -464,7 +478,8 @@
     .about { gap: 64px; }
     .bento-card { padding: 24px; }
     .lost { flex: 1; }
-    /* The text takes the full width, so only the icons above and below it stay */
+    /* The text takes the full width, so only the logos above and below it stay */
+    .lost-item .tool-logo { scale: 0.8; }
     .lost-item[data-side="true"] { display: none; }
     .sign-in { flex: 1; place-items: start stretch; padding: 0; background: var(--panel); }
     .sign-in-card { grid-template-columns: 1fr; padding: 24px; border-radius: 0; }
@@ -501,7 +516,15 @@
 @keyframes pop {
   from { scale: 0; }
 }
-@keyframes drift {
-  from { translate: -8px 14px; rotate: -14deg; }
-  to { translate: 10px -16px; rotate: 16deg; }
+@keyframes fling {
+  /* From the gem, which sits a little above the middle */
+  from { translate: calc((50 - var(--x)) * 1cqw) calc((34 - var(--y)) * 1cqh); rotate: -200deg; }
+}
+@keyframes float-x {
+  from { translate: -16px 0; }
+  to { translate: 16px 0; }
+}
+@keyframes float-y {
+  from { translate: 0 14px; rotate: -7deg; }
+  to { translate: 0 -14px; rotate: 7deg; }
 }

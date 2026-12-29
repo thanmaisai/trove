@@ -188,7 +188,7 @@ function Orbit() {
                   >
                     {/* Turns the other way, so the logos stay upright */}
                     <div className={`spin loop ${ring ? '' : 'reverse'}`}>
-                      <ToolLogo tool={tool} />
+                      <ToolLogo tool={tool} eager />
                     </div>
                   </div>
                 )

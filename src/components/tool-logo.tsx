@@ -10,6 +10,8 @@ import type { AITool } from '@/types';
 interface ToolLogoProps {
   tool: Pick<AITool, 'kind' | 'name' | 'url' | 'favicon' | 'category'>;
   size?: 'small' | 'medium' | 'large';
+  /** Loads the logo right away, for animations that show it from the start. */
+  eager?: boolean;
 }
 
 /** Address of the logo. A favicon that is a website instead of an image stands for the icon of that site. */
@@ -23,7 +25,7 @@ function logoSource({ url, favicon }: ToolLogoProps['tool']): string {
  * Logo on a white tile, or the first letter of the name when no logo loads.
  * Skills have no logo of their own, so they show the icon of their category.
  */
-export function ToolLogo({ tool, size = 'medium' }: ToolLogoProps) {
+export function ToolLogo({ tool, size = 'medium', eager = false }: ToolLogoProps) {
   const src = logoSource(tool);
   // Stored per address so a reused component starts over for a new tool
   const [failedSrc, setFailedSrc] = useState('');
@@ -39,7 +41,7 @@ export function ToolLogo({ tool, size = 'medium' }: ToolLogoProps) {
   return (
     <span className="tool-logo" data-size={size} aria-hidden="true">
       {src && failedSrc !== src ? (
-        <Image src={src} alt="" width={64} height={64} onError={() => setFailedSrc(src)} unoptimized />
+        <Image src={src} alt="" width={64} height={64} loading={eager ? 'eager' : 'lazy'} onError={() => setFailedSrc(src)} unoptimized />
       ) : (
         tool.name.charAt(0).toUpperCase()
       )}

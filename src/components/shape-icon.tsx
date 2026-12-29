@@ -4,12 +4,11 @@ import { softShape } from '@/lib/shapes';
 const SHAPES = {
   cookie: softShape(8, 4),
   clover: softShape(4, 9),
-  flower: softShape(6, 6),
   sun: softShape(12, 3),
 };
 
 export type ShapeName = keyof typeof SHAPES;
-export type Tone = 'strong' | 'soft' | 'sky' | 'grey';
+export type Tone = 'strong' | 'soft' | 'sky';
 
 export function Shape({ name, className }: { name: ShapeName; className?: string }) {
   return (
