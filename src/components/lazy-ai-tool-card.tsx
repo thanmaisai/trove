@@ -13,7 +13,7 @@ interface LazyAIToolCardProps {
 // Placeholder component for when the card is loading
 function CardPlaceholder() {
   return (
-    <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative">
+    <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative shimmer-card">
       <div className="h-0.5 w-full bg-gradient-primary"></div>
       <div className="p-3.5">
         <div>
@@ -41,31 +41,23 @@ function CardPlaceholder() {
 }
 
 // Cache to store loaded cards
-const loadedCards = new Map();
+const loadedCards = new Set<string>();
 
 export function LazyAIToolCard({ tool }: LazyAIToolCardProps) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // A card that was shown before appears at once
+  const [isVisible, setIsVisible] = useState(() => loadedCards.has(tool.id));
   const cardRef = useRef<HTMLDivElement>(null);
-
-  // Check if this card has been loaded before
-  useEffect(() => {
-    if (loadedCards.has(tool.id)) {
-      setIsLoaded(true);
-      setIsVisible(true);
-    }
-  }, [tool.id]);
 
   // Set up intersection observer to detect when card is in viewport
   useEffect(() => {
-    if (!cardRef.current || isLoaded) return;
+    if (!cardRef.current || isVisible) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
           setIsVisible(true);
           // Mark this card as loaded in our cache
-          loadedCards.set(tool.id, true);
+          loadedCards.add(tool.id);
           // Disconnect after becoming visible
           observer.disconnect();
         }
@@ -81,11 +73,11 @@ export function LazyAIToolCard({ tool }: LazyAIToolCardProps) {
     return () => {
       observer.disconnect();
     };
-  }, [tool.id, isLoaded]);
+  }, [tool.id, isVisible]);
 
   return (
     <div ref={cardRef} className="h-full">
-      {(isVisible || isLoaded) ? (
+      {isVisible ? (
         <Suspense fallback={<CardPlaceholder />}>
           <AIToolCard tool={tool} />
         </Suspense>

@@ -2,8 +2,6 @@
 
 import { ReactNode, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { persister } from '@/lib/query-client';
 
 interface QueryProviderProps {
   children: ReactNode;
@@ -20,20 +18,12 @@ export function QueryProvider({ children }: QueryProviderProps) {
           staleTime: 5 * 60 * 1000, // 5 minutes
           // Keep data in cache for 30 minutes after last use
           gcTime: 30 * 60 * 1000, // 30 minutes
-          // Retry failed requests 3 times
-          retry: 3,
-          // Don't refetch on window focus by default
           refetchOnWindowFocus: false,
-          // Don't refetch on reconnect by default
-          refetchOnReconnect: false,
-          // Don't refetch on mount if data is fresh
-          refetchOnMount: false,
         },
       },
     })
   );
 
-  // Always use regular QueryClientProvider to avoid hydration issues
   return (
     <QueryClientProvider client={queryClient}>
       {children}

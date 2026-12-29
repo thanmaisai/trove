@@ -45,38 +45,32 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
 
   // Load bookmarks from Supabase if user is authenticated, otherwise from localStorage
   useEffect(() => {
-    const loadBookmarks = async () => {
-      setIsLoading(true);
+    let active = true;
 
+    const readLocalBookmarks = (): string[] => {
       try {
-        if (userId) {
-          // User is authenticated, load from Supabase
-          const bookmarks = await getUserBookmarks(userId);
-          setBookmarkedTools(bookmarks);
-        } else {
-          // User is not authenticated, load from localStorage
-          const savedBookmarks = localStorage.getItem('aitools-bookmarks');
-          if (savedBookmarks) {
-            try {
-              const parsedBookmarks = JSON.parse(savedBookmarks);
-              if (Array.isArray(parsedBookmarks)) {
-                setBookmarkedTools(parsedBookmarks);
-              }
-            } catch {
-              // If localStorage parsing fails, use empty array
-              setBookmarkedTools([]);
-            }
-          }
-        }
+        const parsed = JSON.parse(localStorage.getItem('aitools-bookmarks') || '[]');
+        return Array.isArray(parsed) ? parsed : [];
       } catch {
-        // If loading bookmarks fails, use empty array
-        setBookmarkedTools([]);
-      } finally {
-        setIsLoading(false);
+        return [];
       }
     };
 
+    const loadBookmarks = async () => {
+      setIsLoading(true);
+      let bookmarks: string[] = [];
+      try {
+        bookmarks = userId ? await getUserBookmarks(userId) : readLocalBookmarks();
+      } catch (err) {
+        console.error('Could not load bookmarks:', err);
+      }
+      if (!active) return;
+      setBookmarkedTools(bookmarks);
+      setIsLoading(false);
+    };
+
     loadBookmarks();
+    return () => { active = false; };
   }, [userId]);
 
   // Save bookmarks to localStorage if user is not authenticated

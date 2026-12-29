@@ -1,49 +1,27 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2, Edit, ExternalLink, Loader2 } from 'lucide-react';
-
-interface AITool {
-  id: string;
-  name: string;
-  description: string;
-  url: string;
-  category: string;
-  tags: string[];
-  pricing: string;
-  image?: string;
-  features?: string[];
-  favicon?: string;
-  created_at: string;
-}
+import { AITool } from '@/types';
 
 interface AdminToolsListProps {
   onEdit: (tool: AITool) => void;
-  refreshTrigger: number;
 }
 
-export function AdminToolsList({ onEdit, refreshTrigger }: AdminToolsListProps) {
-  const [tools, setTools] = useState<AITool[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+async function fetchAdminTools(): Promise<AITool[]> {
+  const response = await fetch('/api/admin/ai-tools');
+  if (!response.ok) throw new Error('Failed to fetch tools');
+  return (await response.json()).tools;
+}
 
-  const fetchTools = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetch('/api/admin/ai-tools');
-      if (!response.ok) {
-        throw new Error('Failed to fetch tools');
-      }
-      const data = await response.json();
-      setTools(data.tools || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load tools');
-    } finally {
-      setLoading(false);
-    }
-  };
+export function AdminToolsList({ onEdit }: AdminToolsListProps) {
+  const queryClient = useQueryClient();
+  const { data: tools = [], isPending: loading, error, refetch: fetchTools } = useQuery({
+    queryKey: ['ai-tools', 'admin'],
+    queryFn: fetchAdminTools,
+  });
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
@@ -61,18 +39,14 @@ export function AdminToolsList({ onEdit, refreshTrigger }: AdminToolsListProps) 
         throw new Error(info.error || 'Failed to delete tool');
       }
 
-      // Remove from local state
-      setTools(tools.filter(tool => tool.id !== id));
+      // Refreshes this list and the public pages
+      await queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete tool');
     } finally {
       setDeletingId(null);
     }
   };
-
-  useEffect(() => {
-    fetchTools();
-  }, [refreshTrigger]);
 
   if (loading) {
     return (
@@ -89,9 +63,9 @@ export function AdminToolsList({ onEdit, refreshTrigger }: AdminToolsListProps) 
     return (
       <div className="glass-card p-6 rounded-xl">
         <div className="text-center py-8">
-          <p className="text-red-400 mb-4">{error}</p>
+          <p className="text-red-400 mb-4">{error.message}</p>
           <button
-            onClick={fetchTools}
+            onClick={() => fetchTools()}
             className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             Retry
@@ -106,7 +80,7 @@ export function AdminToolsList({ onEdit, refreshTrigger }: AdminToolsListProps) 
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-semibold">Existing AI Tools ({tools.length})</h2>
         <button
-          onClick={fetchTools}
+          onClick={() => fetchTools()}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           Refresh
@@ -128,6 +102,7 @@ export function AdminToolsList({ onEdit, refreshTrigger }: AdminToolsListProps) 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
                     {tool.favicon && (
+                      // eslint-disable-next-line @next/next/no-img-element -- icons come from any domain
                       <img
                         src={tool.favicon}
                         alt=""

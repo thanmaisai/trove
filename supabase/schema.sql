@@ -45,33 +45,8 @@ CREATE POLICY "Anyone can read ai_tools"
   FOR SELECT
   USING (true);
 
--- Only authenticated users with proper permissions can insert/update/delete
-CREATE POLICY "Authenticated users with permissions can insert ai_tools"
-  ON public.ai_tools
-  FOR INSERT
-  TO authenticated
-  WITH CHECK (auth.uid() IN (
-    SELECT auth.uid() FROM auth.users
-    WHERE (auth.jwt()->'app_metadata'->>'role')::text = 'admin'
-  ));
-
-CREATE POLICY "Authenticated users with permissions can update ai_tools"
-  ON public.ai_tools
-  FOR UPDATE
-  TO authenticated
-  USING (auth.uid() IN (
-    SELECT auth.uid() FROM auth.users
-    WHERE (auth.jwt()->'app_metadata'->>'role')::text = 'admin'
-  ));
-
-CREATE POLICY "Authenticated users with permissions can delete ai_tools"
-  ON public.ai_tools
-  FOR DELETE
-  TO authenticated
-  USING (auth.uid() IN (
-    SELECT auth.uid() FROM auth.users
-    WHERE (auth.jwt()->'app_metadata'->>'role')::text = 'admin'
-  ));
+-- No insert/update/delete policies: only the server, using the service role key,
+-- can change ai_tools. The admin API checks profiles.role before it does so.
 
 -- Create policies for bookmarks
 -- Users can read their own bookmarks
@@ -99,7 +74,7 @@ CREATE POLICY "Users can delete their own bookmarks"
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT UNIQUE NOT NULL,
-  role TEXT NOT NULL DEFAULT 'user',
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -112,17 +87,8 @@ CREATE POLICY "Users can read own profile"
   TO authenticated
   USING (auth.uid() = id);
 
-CREATE POLICY "Users can upsert own profile"
-  ON public.profiles
-  FOR INSERT
-  TO authenticated
-  WITH CHECK (auth.uid() = id);
-
-CREATE POLICY "Users can update own profile"
-  ON public.profiles
-  FOR UPDATE
-  TO authenticated
-  USING (auth.uid() = id);
+-- No insert/update policies on purpose: with one, any user could set their own
+-- role to 'admin'. The trigger below creates profiles; roles are set in SQL.
 
 -- Create function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -148,13 +114,8 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  -- Insert profile for the new user; set admin role for specific email
-  INSERT INTO public.profiles (id, email, role)
-  VALUES (
-    NEW.id,
-    NEW.email,
-    CASE WHEN lower(coalesce(NEW.email, '')) = 'dev.thanmaisai@gmail.com' THEN 'admin' ELSE 'user' END
-  )
+  INSERT INTO public.profiles (id, email)
+  VALUES (NEW.id, NEW.email)
   ON CONFLICT (id) DO UPDATE
     SET email = EXCLUDED.email; -- Keep existing role if present
 
@@ -170,10 +131,11 @@ FOR EACH ROW
 EXECUTE FUNCTION public.handle_new_user();
 
 -- One-time backfill for existing users missing a profile
-INSERT INTO public.profiles (id, email, role)
-SELECT u.id,
-       u.email,
-       CASE WHEN lower(coalesce(u.email, '')) = 'dev.thanmaisai@gmail.com' THEN 'admin' ELSE 'user' END
+INSERT INTO public.profiles (id, email)
+SELECT u.id, u.email
 FROM auth.users u
 LEFT JOIN public.profiles p ON p.id = u.id
 WHERE p.id IS NULL;
+
+-- To make someone an admin, run this once after they have signed in:
+--   UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';

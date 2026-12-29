@@ -1,18 +1,15 @@
-import { createClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { Database } from '@/types/supabase';
 import { env, hasSupabasePublic } from '@/lib/env';
 
-// Create a single supabase client for interacting with your database
+/**
+ * Browser client. It keeps the session in cookies, which is what lets the
+ * middleware, the admin page and the API routes see who is signed in.
+ * Check isSupabaseAvailable before using it.
+ */
 export const supabase = hasSupabasePublic
-  ? createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : // If no credentials, create a dummy client that will error on use; callers should gate on isSupabaseAvailable
-    ({} as unknown as ReturnType<typeof createClient<Database>>);
+  ? createBrowserClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  : ({} as unknown as SupabaseClient<Database>);
 
-// Flag to indicate if Supabase is available
 export const isSupabaseAvailable = hasSupabasePublic;

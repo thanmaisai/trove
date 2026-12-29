@@ -1,51 +1,34 @@
 'use client';
 
-import { AnimatedContainer } from '@/components/animated-container';
-import { FilterBar, getUniqueCategories } from '@/components/filter-bar';
+import { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FilterBar } from '@/components/filter-bar';
+import { LazyLoadingGrid } from '@/components/lazy-loading-grid';
 import { Navbar } from '@/components/navbar';
-import { useState, useMemo, useEffect, Suspense } from 'react';
-import { motion } from 'framer-motion';
-import { SearchParamsProvider, useSearchParamsContext } from '@/components/search-params-provider';
-import { useAITools } from '@/hooks/use-ai-tools';
-import { AITool } from '@/types';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
-import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
+import { useCategories } from '@/hooks/use-ai-tools';
 
-// Component that uses search params
-function HomeContent() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
-  const searchParams = useSearchParamsContext();
-  // Use React Query for cached data fetching
-  const { data: tools = [], isLoading, error } = useAITools();
+function ToolBrowser() {
+  const router = useRouter();
+  const { data: categories = [] } = useCategories();
+  // The URL holds the filter, so links, search and the back button all agree
+  const activeCategory = useSearchParams().get('category') || 'All';
 
-  // Get categories from tools
-  const categories = useMemo(() => getUniqueCategories(tools), [tools]);
+  const selectCategory = (category: string) => {
+    router.push(category === 'All' ? '/' : `/?category=${encodeURIComponent(category)}`, { scroll: false });
+  };
 
-  // Check URL parameters for category filter
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    if (categoryParam) {
-      const decodedCategory = decodeURIComponent(categoryParam);
-      if (categories.includes(decodedCategory)) {
-        setActiveCategory(decodedCategory);
-      }
-    }
-  }, [searchParams, categories]);
+  return (
+    <>
+      <FilterBar categories={categories} activeCategory={activeCategory} onFilterChange={selectCategory} />
+      <div className="mt-8">
+        <LazyLoadingGrid key={activeCategory} category={activeCategory} />
+      </div>
+    </>
+  );
+}
 
-  const filteredTools = useMemo(() => {
-    return tools.filter((tool: AITool) => {
-      const matchesSearch =
-        tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tool.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        tool.tags.some((tag: string) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-
-      const matchesCategory = activeCategory === 'All' || tool.category === activeCategory;
-
-      return matchesSearch && matchesCategory;
-    });
-  }, [tools, searchQuery, activeCategory]);
-
+export default function Home() {
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
       {/* Background Elements */}
@@ -54,115 +37,17 @@ function HomeContent() {
       <div className="bg-blur-circle bg-blur-circle-3"></div>
       <div className="noise-overlay"></div>
 
-      {/* Navbar */}
       <Navbar />
 
-      {/* Main Content */}
       <main>
-        {/* Categories Section */}
         <section id="categories" className="py-12">
           <div className="container mx-auto px-4">
-            <FilterBar
-              categories={categories}
-              activeCategory={activeCategory}
-              onFilterChange={setActiveCategory}
-            />
-
-            {/* Loading State with Shimmer UI */}
-            {isLoading ? (
-              <div className="mt-8">
-                <div className="mb-6">
-                  <div className="h-8 w-48 bg-foreground/10 rounded shimmer mb-2"></div>
-                  <div className="h-4 w-32 bg-foreground/10 rounded shimmer"></div>
-                </div>
-                <ShimmerCardGrid count={15} />
-              </div>
-            ) : error ? (
-              /* Error State */
-              <AnimatedContainer className="text-center py-16">
-                <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
-                  <div className="text-5xl mb-4 animate-float">⚠️</div>
-                  <h3 className="text-xl font-bold mb-2 gradient-text">Error Loading Tools</h3>
-                  <p className="text-muted-foreground">
-                    {error instanceof Error ? error.message : 'Failed to load AI tools. Please try again later.'}
-                  </p>
-                  <motion.button
-                    onClick={() => window.location.reload()}
-                    className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    Try Again
-                  </motion.button>
-                </div>
-              </AnimatedContainer>
-            ) : filteredTools.length === 0 ? (
-              /* No Results State */
-              <AnimatedContainer className="text-center py-16">
-                <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
-                  <div className="text-5xl mb-4 animate-float">🔍</div>
-                  <h3 className="text-xl font-bold mb-2 gradient-text">No results found</h3>
-                  <p className="text-muted-foreground">
-                    No AI tools found matching your criteria. Try adjusting your search or filters.
-                  </p>
-                  <motion.button
-                    onClick={() => {
-                      setSearchQuery('');
-                      setActiveCategory('All');
-                    }}
-                    className="mt-4 px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    Reset Filters
-                  </motion.button>
-                </div>
-              </AnimatedContainer>
-            ) : (
-              /* Results State */
-              <div className="mt-8">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="mb-6"
-                >
-                  <h2 className="text-2xl font-bold mb-2">
-                    {activeCategory === 'All'
-                      ? 'All AI Tools'
-                      : `${activeCategory} Tools`}
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">
-                      ({filteredTools.length} tools)
-                    </span>
-                  </h2>
-                  {searchQuery && (
-                    <p className="text-muted-foreground">
-                      Search results for: <span className="text-primary font-medium">&quot;{searchQuery}&quot;</span>
-                    </p>
-                  )}
-                </motion.div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {filteredTools.map((tool: AITool) => (
-                    <LazyAIToolCard key={tool.id} tool={tool} />
-                  ))}
-                </div>
-              </div>
-            )}
+            <Suspense fallback={<ShimmerCardGrid count={15} />}>
+              <ToolBrowser />
+            </Suspense>
           </div>
         </section>
       </main>
     </div>
-  );
-}
-
-// Main Home component with Suspense boundary
-export default function Home() {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <SearchParamsProvider>
-        <HomeContent />
-      </SearchParamsProvider>
-    </Suspense>
   );
 }

@@ -6,19 +6,16 @@ import { useBookmarks } from '@/context/bookmarks-context';
 import { motion } from 'framer-motion';
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
-import { useAITools } from '@/hooks/use-ai-tools';
-import { AITool } from '@/types';
+import { useToolsByIds } from '@/hooks/use-ai-tools';
 import { ShimmerCardGrid } from '@/components/shimmer-card-grid';
 import { LazyAIToolCard } from '@/components/lazy-ai-tool-card';
 
 export default function BookmarksPage() {
-  // Get bookmarked tools
-  const { bookmarkedTools } = useBookmarks();
-  // Use React Query for cached data fetching
-  const { data: tools = [], isLoading, error } = useAITools();
-
-  // Filter tools to only show bookmarked ones
-  const bookmarkedAITools = tools.filter((tool: AITool) => bookmarkedTools.includes(tool.id));
+  const { bookmarkedTools, isLoading: isLoadingBookmarks } = useBookmarks();
+  const { data = [], isLoading: isLoadingTools, error } = useToolsByIds(bookmarkedTools);
+  const isLoading = isLoadingBookmarks || isLoadingTools;
+  // The query keeps its last answer while it refetches, so hide what was just removed
+  const tools = data.filter(tool => bookmarkedTools.includes(tool.id));
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
@@ -33,7 +30,7 @@ export default function BookmarksPage() {
 
       {/* Main Content */}
       <main>
-        <section className="py-12">
+        <section className="pt-28 pb-12">
           <div className="container mx-auto px-4">
             <AnimatedContainer>
               <div className="mb-8">
@@ -42,7 +39,7 @@ export default function BookmarksPage() {
                   <h1 className="text-3xl font-bold">Your Bookmarks</h1>
                 </div>
                 <p className="text-muted-foreground">
-                  Tools you&apos;ve saved for quick access. Click the star icon to add or remove bookmarks.
+                  Tools you&apos;ve saved for quick access. Click the bookmark icon to add or remove bookmarks.
                 </p>
               </div>
 
@@ -74,14 +71,14 @@ export default function BookmarksPage() {
                     </motion.button>
                   </div>
                 </AnimatedContainer>
-              ) : bookmarkedAITools.length === 0 ? (
+              ) : tools.length === 0 ? (
                 /* No Bookmarks State */
                 <AnimatedContainer className="text-center py-16">
                   <div className="max-w-md mx-auto glass-card border border-border/20 rounded-xl p-8 shadow-md backdrop-blur-xl">
                     <div className="text-5xl mb-4 animate-float">🔖</div>
                     <h3 className="text-xl font-bold mb-2 gradient-text">No bookmarks yet</h3>
                     <p className="text-muted-foreground mb-6">
-                      You haven&apos;t bookmarked any AI tools yet. Click the star icon on any tool card to add it to your bookmarks.
+                      You haven&apos;t bookmarked any AI tools yet. Click the bookmark icon on any tool card to add it to your bookmarks.
                     </p>
                     <Link href="/">
                       <motion.button
@@ -97,7 +94,7 @@ export default function BookmarksPage() {
               ) : (
                 /* Results State */
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {bookmarkedAITools.map((tool: AITool) => (
+                  {tools.map(tool => (
                     <LazyAIToolCard key={tool.id} tool={tool} />
                   ))}
                 </div>

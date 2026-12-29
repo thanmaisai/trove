@@ -1,6 +1,5 @@
 import dotenv from 'dotenv';
 import path from 'path';
-import { discoverAndAddAgenticTools } from '../src/services/toolDiscoveryService';
 import fs from 'fs';
 
 // Load environment variables from .env.local
@@ -67,6 +66,8 @@ async function main() {
 
     console.log('All required environment variables are set, proceeding with discovery...');
 
+    // Imported here because the service reads the environment when it loads
+    const { discoverAndAddAgenticTools } = await import('../src/services/toolDiscoveryService');
     const result = await discoverAndAddAgenticTools();
 
     console.log('\n=== Tool Discovery Summary ===');
@@ -81,6 +82,10 @@ async function main() {
       result.errors.forEach((error, index) => {
         console.log(`${index + 1}. ${error}`);
       });
+    }
+
+    if (result.errors.some(error => error.startsWith('Critical error'))) {
+      throw new Error('A critical error stopped the run, see above');
     }
 
     console.log('\nDiscovery process completed successfully!');

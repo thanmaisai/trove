@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 // Initialize the Gemini API client
 const apiKey = process.env.GEMINI_API_KEY || '';
 const genAI = new GoogleGenerativeAI(apiKey);
+const modelName = process.env.GEMINI_MODEL || 'gemini-flash-latest';
 
 // Function to check if Gemini API is configured
 export const isGeminiAvailable = !!apiKey;
@@ -10,7 +11,7 @@ export const isGeminiAvailable = !!apiKey;
 // Function to search for agentic tools on a specific website
 export async function searchForAgenticTools(sourceUrl: string): Promise<{ name: string; url: string }[]> {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+    const model = genAI.getGenerativeModel({ model: modelName });
 
     const prompt = `Search ${sourceUrl} for new AI tools launched in the past 7-10 days that are described as 'agentic', 'autonomous agents', or involve 'task automation'. List their names and direct URLs in JSON format like this: [{"name": "Tool Name", "url": "https://tool-url.com"}]`;
 
@@ -48,7 +49,7 @@ export interface AIToolData {
 
 export async function verifyAndExtractToolData(url: string): Promise<AIToolData | null> {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+    const model = genAI.getGenerativeModel({ model: modelName });
 
     const prompt = `Analyze the content at the URL: ${url}.
     1. Confirm if this tool primarily functions as an 'agentic' AI (can it understand goals, plan steps, execute tasks autonomously across multiple interactions or applications?). Answer Yes/No.

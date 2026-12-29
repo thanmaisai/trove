@@ -33,7 +33,7 @@ function extractDomain(url: string): string {
 // Function to get favicon URL
 function getFaviconUrl(domain: string): string {
   if (!domain) return '';
-  return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
 }
 
 // Initialize the Gemini API client
@@ -45,7 +45,7 @@ function initGemini(apiKey: string) {
 // Function to search for agentic tools on a specific website
 async function searchForAgenticTools(genAI: any, sourceUrl: string): Promise<{ name: string; url: string }[]> {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+    const model = genAI.getGenerativeModel({ model: Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest' });
 
     const prompt = `Search ${sourceUrl} for new AI tools launched in the past 7-10 days that are described as 'agentic', 'autonomous agents', or involve 'task automation'. List their names and direct URLs in JSON format like this: [{"name": "Tool Name", "url": "https://tool-url.com"}]`;
 
@@ -73,7 +73,7 @@ async function searchForAgenticTools(genAI: any, sourceUrl: string): Promise<{ n
 // Function to verify if a tool is agentic and extract its data
 async function verifyAndExtractToolData(genAI: any, url: string): Promise<any | null> {
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+    const model = genAI.getGenerativeModel({ model: Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest' });
 
     const prompt = `Analyze the content at the URL: ${url}.
     1. Confirm if this tool primarily functions as an 'agentic' AI (can it understand goals, plan steps, execute tasks autonomously across multiple interactions or applications?). Answer Yes/No.

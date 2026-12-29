@@ -1,26 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { AITool } from '@/types';
 import { AdminToolForm } from './admin-tool-form';
 import { AdminToolsList } from './admin-tools-list';
 
-interface AITool {
-  id: string;
-  name: string;
-  description: string;
-  url: string;
-  category: string;
-  tags: string[];
-  pricing: string;
-  image?: string;
-  features?: string[];
-  favicon?: string;
-  created_at: string;
-}
-
 export function AdminDashboard() {
   const [editingTool, setEditingTool] = useState<AITool | null>(null);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const queryClient = useQueryClient();
+
+  // Refreshes the admin list and the public pages
+  const refreshTools = () => queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
 
   const handleEdit = (tool: AITool) => {
     setEditingTool(tool);
@@ -30,13 +21,7 @@ export function AdminDashboard() {
 
   const handleEditComplete = () => {
     setEditingTool(null);
-    // Trigger refresh of the tools list
-    setRefreshTrigger(prev => prev + 1);
-  };
-
-  const handleToolAdded = () => {
-    // Trigger refresh of the tools list when a new tool is added
-    setRefreshTrigger(prev => prev + 1);
+    refreshTools();
   };
 
   return (
@@ -45,14 +30,11 @@ export function AdminDashboard() {
       <AdminToolForm
         editingTool={editingTool}
         onEditComplete={handleEditComplete}
-        onToolAdded={handleToolAdded}
+        onToolAdded={refreshTools}
       />
       
       {/* Tools List Section */}
-      <AdminToolsList 
-        onEdit={handleEdit}
-        refreshTrigger={refreshTrigger}
-      />
+      <AdminToolsList onEdit={handleEdit} />
     </div>
   );
 }

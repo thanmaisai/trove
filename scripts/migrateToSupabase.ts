@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { aiTools } from '@/data/tools';
-import { extractDomain, fetchDirectFavicon, getFaviconUrl } from '@/lib/favicon';
+import { extractDomain, getFaviconUrl } from '@/lib/favicon';
 import dotenv from 'dotenv';
 import path from 'path';
 
@@ -45,38 +45,19 @@ async function migrateData() {
     for (const tool of aiTools) {
       console.log(`Processing ${tool.name}...`);
 
-      // Try to fetch favicon if not already present
-      let favicon = tool.favicon;
-      if (!favicon && tool.url) {
-        try {
-          const domain = extractDomain(tool.url);
-          // First try direct favicon fetch
-          const directFavicon = await fetchDirectFavicon(domain);
-          if (directFavicon) {
-            favicon = directFavicon;
-            console.log(`Fetched direct favicon for ${tool.name}: ${favicon}`);
-          } else {
-            // Fallback to Google's favicon service
-            favicon = getFaviconUrl(domain);
-            console.log(`Using Google favicon for ${tool.name}: ${favicon}`);
-          }
-        } catch (error) {
-          console.error(`Error fetching favicon for ${tool.name}:`, error);
-          // Use Google's favicon service as a fallback
-          if (tool.url) {
-            favicon = getFaviconUrl(extractDomain(tool.url));
-          }
-        }
-      }
+      const favicon = tool.favicon || getFaviconUrl(extractDomain(tool.url));
 
       // Add timestamps
       const now = new Date().toISOString();
+
+      // Bundled ids are not UUIDs, so let the database create one
+      const { id: _bundledId, ...fields } = tool;
 
       // Insert the tool into Supabase
       const { error } = await supabase
         .from('ai_tools')
         .insert([{
-          ...tool,
+          ...fields,
           favicon,
           created_at: now,
           updated_at: now

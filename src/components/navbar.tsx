@@ -8,81 +8,32 @@ import { Menu, Moon, Sun, X, Sparkles, Bookmark } from 'lucide-react';
 import { AuthButton } from './auth/auth-button';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 
+function applyTheme(isDark: boolean) {
+  document.documentElement.classList.toggle('dark', isDark);
+  document.documentElement.classList.toggle('light', !isDark);
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+}
+
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // Instant theme toggle with no transitions - memoized with useCallback
-  const toggleTheme = useCallback(() => {
-    const newTheme = !isDarkMode;
-
-    // Apply theme to document first (before state update)
-    if (newTheme) {
-      // Force immediate repaint
-      document.documentElement.classList.add('dark');
-      document.documentElement.classList.remove('light');
-      // Trigger reflow
-      void document.documentElement.offsetHeight;
-    } else {
-      // Force immediate repaint
-      document.documentElement.classList.add('light');
-      document.documentElement.classList.remove('dark');
-      // Trigger reflow
-      void document.documentElement.offsetHeight;
-    }
-
-    // Update the state after DOM changes
-    setIsDarkMode(newTheme);
-
-    // Save to localStorage
-    localStorage.setItem('theme', newTheme ? 'dark' : 'light');
-  }, [isDarkMode]);
+  const toggleTheme = () => {
+    applyTheme(!isDarkMode);
+    setIsDarkMode(!isDarkMode);
+  };
 
   // Initialize theme based on localStorage or system preference
   useEffect(() => {
-    // Check localStorage first
     const savedTheme = localStorage.getItem('theme');
-
-    if (savedTheme) {
-      // Use saved preference
-      const isDark = savedTheme === 'dark';
-      setIsDarkMode(isDark);
-
-      // Apply theme immediately with no transition
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-        // Trigger reflow
-        void document.documentElement.offsetHeight;
-      } else {
-        document.documentElement.classList.add('light');
-        document.documentElement.classList.remove('dark');
-        // Trigger reflow
-        void document.documentElement.offsetHeight;
-      }
-    } else {
-      // Use system preference
-      const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setIsDarkMode(isDark);
-
-      // Apply theme immediately with no transition
-      if (isDark) {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-        // Trigger reflow
-        void document.documentElement.offsetHeight;
-      } else {
-        document.documentElement.classList.add('light');
-        document.documentElement.classList.remove('dark');
-        // Trigger reflow
-        void document.documentElement.offsetHeight;
-      }
-
-      // Save to localStorage
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    }
+    const isDark = savedTheme
+      ? savedTheme === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(isDark);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the server cannot know the saved theme
+    setIsDarkMode(isDark);
   }, []);
 
   // Handle scroll event to change navbar appearance - memoized with useCallback
@@ -107,7 +58,7 @@ export function Navbar() {
   useEffect(() => {
     if (!isSupabaseAvailable) return;
 
-    const checkAdminStatus = async (user: any) => {
+    const checkAdminStatus = async (user: { id: string } | null | undefined) => {
       if (!user) {
         setIsAdmin(false);
         return;
@@ -134,8 +85,9 @@ export function Navbar() {
 
     init();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      await checkAdminStatus(session?.user);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Supabase holds a lock during this callback, so queries must start after it returns
+      setTimeout(() => checkAdminStatus(session?.user), 0);
     });
 
     return () => subscription.unsubscribe();
@@ -174,42 +126,18 @@ export function Navbar() {
                 <span>Bookmarks</span>
               </Link>
               <a
-                href="https://github.com"
+                href="https://github.com/thanmaisai/aura"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-primary transition-colors"
               >
                 <span className="font-medium">GitHub</span>
               </a>
-              {/* Debug: Always show admin button for testing */}
-              <button
-                onClick={async () => {
-                  console.log('Admin button clicked, navigating to /admin');
-                  console.log('Current isAdmin state:', isAdmin);
-
-                  // Double-check admin status
-                  try {
-                    const { data: { user } } = await supabase.auth.getUser();
-                    console.log('Current user:', user?.email);
-
-                    if (user) {
-                      const { data: profile } = await supabase
-                        .from('profiles')
-                        .select('role')
-                        .eq('id', user.id)
-                        .single();
-                      console.log('Current profile role:', profile?.role);
-                    }
-                  } catch (error) {
-                    console.error('Error checking admin status:', error);
-                  }
-
-                  window.location.href = '/admin';
-                }}
-                className="text-foreground hover:text-primary transition-colors cursor-pointer"
-              >
-                Update Tools (Debug)
-              </button>
+              {isAdmin && (
+                <Link href="/admin" className="text-foreground hover:text-primary transition-colors">
+                  Update Tools
+                </Link>
+              )}
               <button
                 onClick={toggleTheme}
                 className="p-2 rounded-full glass-button hover:shadow-glow transition-colors"
@@ -282,7 +210,7 @@ export function Navbar() {
                 Bookmarks
               </Link>
               <a
-                href="https://github.com"
+                href="https://github.com/thanmaisai/aura"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-foreground hover:text-primary transition-colors text-lg"
@@ -290,16 +218,13 @@ export function Navbar() {
                 GitHub
               </a>
               {isAdmin && (
-                <button
-                  onClick={() => {
-                    console.log('Mobile admin button clicked, navigating to /admin');
-                    setIsMobileMenuOpen(false);
-                    window.location.href = '/admin';
-                  }}
-                  className="text-foreground hover:text-primary transition-colors text-lg cursor-pointer"
+                <Link
+                  href="/admin"
+                  className="text-foreground hover:text-primary transition-colors text-lg"
+                  onClick={() => setIsMobileMenuOpen(false)}
                 >
                   Update Tools
-                </button>
+                </Link>
               )}
               <div className="mt-2">
                 <AuthButton />

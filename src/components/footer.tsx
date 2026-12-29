@@ -45,7 +45,7 @@ export function Footer() {
                   <Twitter size={18} />
                 </a>
                 <a
-                  href="https://github.com"
+                  href="https://github.com/thanmaisai/aura"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2 rounded-full glass-button hover:shadow-glow transition-all"
@@ -70,12 +70,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="#categories" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link href="/#categories" className="text-muted-foreground hover:text-foreground transition-colors">
                   Categories
                 </Link>
               </li>
               <li>
-                <Link href="#about" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link href="/about" className="text-muted-foreground hover:text-foreground transition-colors">
                   About Us
                 </Link>
               </li>

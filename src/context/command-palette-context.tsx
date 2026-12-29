@@ -1,34 +1,25 @@
 'use client';
 
-import { AITool } from '@/types';
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
-import { aiTools } from '@/data/tools';
-import { getUniqueCategories } from '@/components/filter-bar';
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 
 interface CommandPaletteContextType {
   isOpen: boolean;
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
-  tools: AITool[];
-  categories: string[];
 }
 
 const CommandPaletteContext = createContext<CommandPaletteContextType | undefined>(undefined);
 
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const pathname = usePathname();
+  const openCommandPalette = useCallback(() => setIsOpen(true), []);
+  const closeCommandPalette = useCallback(() => setIsOpen(false), []);
 
-  // Get categories once
-  const categories = getUniqueCategories(aiTools);
-
-  // Handle keyboard shortcut
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsOpen(true);
+        setIsOpen(open => !open);
       }
     };
 
@@ -36,24 +27,8 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Close command palette when route changes
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
-
-  const openCommandPalette = () => setIsOpen(true);
-  const closeCommandPalette = () => setIsOpen(false);
-
   return (
-    <CommandPaletteContext.Provider
-      value={{
-        isOpen,
-        openCommandPalette,
-        closeCommandPalette,
-        tools: aiTools,
-        categories
-      }}
-    >
+    <CommandPaletteContext.Provider value={{ isOpen, openCommandPalette, closeCommandPalette }}>
       {children}
     </CommandPaletteContext.Provider>
   );

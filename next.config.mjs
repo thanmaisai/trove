@@ -1,63 +1,38 @@
+const isDev = process.env.NODE_ENV === 'development';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : '';
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // React needs eval in development only
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Admins can set a tool's image and icon to any https address
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace(/^http/, 'ws')}`.trim(),
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    remotePatterns: [
-      { protocol: 'https', hostname: 'logo.clearbit.com' },
-      { protocol: 'https', hostname: 'www.google.com' },
-      { protocol: 'https', hostname: 'external-content.duckduckgo.com' },
-    ],
-  },
+  reactStrictMode: true,
+  poweredByHeader: false,
+  output: 'standalone',
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [
-          // Basic security headers
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-XSS-Protection', value: '0' },
-          // Minimal CSP suitable for this app; adjust if you add external scripts
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://logo.clearbit.com https://www.google.com https://external-content.duckduckgo.com",
-              "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://*.supabase.in",
-              "frame-ancestors 'none'",
-            ].join('; '),
-          },
-          // Restrictive permissions policy
-          {
-            key: 'Permissions-Policy',
-            value: [
-              'accelerometer=()',
-              'ambient-light-sensor=()',
-              'autoplay=()',
-              'battery=()',
-              'camera=()',
-              'display-capture=()',
-              'document-domain=()',
-              'encrypted-media=()',
-              'fullscreen=(self)',
-              'geolocation=()',
-              'gyroscope=()',
-              'magnetometer=()',
-              'microphone=()',
-              'midi=()',
-              'payment=()',
-              'picture-in-picture=(self)',
-              'publickey-credentials-get=()',
-              'sync-xhr=()',
-              'usb=()',
-              'vr=()',
-              'screen-wake-lock=()',
-              'web-share=()',
-            ].join(', '),
-          },
+          { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=(), payment=(), usb=()' },
         ],
       },
     ];
@@ -65,4 +40,3 @@ const nextConfig = {
 };
 
 export default nextConfig;
-

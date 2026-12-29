@@ -28,6 +28,8 @@ console.log(`NEXT_PUBLIC_SUPABASE_ANON_KEY: ${process.env.NEXT_PUBLIC_SUPABASE_A
 console.log(`SUPABASE_SERVICE_ROLE_KEY: ${process.env.SUPABASE_SERVICE_ROLE_KEY ? '✓ Set' : '✗ Not set'}`);
 console.log(`GEMINI_API_KEY: ${process.env.GEMINI_API_KEY ? '✓ Set' : '✗ Not set'}`);
 
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+
 // Define tool discovery sources - prioritized by reliability
 const toolDiscoverySources = [
   // Most reliable sources first
@@ -60,10 +62,211 @@ function extractDomain(url) {
   }
 }
 
+// Function to normalize URL for comparison
+function normalizeUrl(url) {
+  if (!url) return '';
+
+  try {
+    // Ensure URL has protocol
+    let normalizedUrl = url.trim().toLowerCase();
+    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+      normalizedUrl = 'https://' + normalizedUrl;
+    }
+
+    // Create URL object to standardize format
+    const urlObj = new URL(normalizedUrl);
+
+    // Remove trailing slashes and common parameters
+    let path = urlObj.pathname;
+    if (path.endsWith('/')) {
+      path = path.slice(0, -1);
+    }
+
+    // Reconstruct URL without query parameters and fragments
+    return `${urlObj.protocol}//${urlObj.hostname}${path}`;
+  } catch {
+    // If URL parsing fails, return the original URL
+    return url.trim().toLowerCase();
+  }
+}
+
+// Function to check if a tool is a duplicate
+function isDuplicate(tool, existingTools) {
+  if (!tool || !tool.url) return true;
+
+  const normalizedUrl = normalizeUrl(tool.url);
+
+  // Check for exact URL match after normalization
+  const exactUrlMatch = existingTools.some(existingTool =>
+    normalizeUrl(existingTool.url) === normalizedUrl
+  );
+
+  if (exactUrlMatch) {
+    console.log(`Found exact URL match for ${tool.url}`);
+    return true;
+  }
+
+  // Check for domain match with similar name
+  if (tool.name) {
+    const toolDomain = extractDomain(tool.url);
+    const similarNameAndDomain = existingTools.some(existingTool => {
+      // If domain matches and name is similar
+      const existingDomain = extractDomain(existingTool.url);
+      if (toolDomain === existingDomain && existingTool.name) {
+        // Check for name similarity (case insensitive)
+        const toolName = tool.name.toLowerCase().trim();
+        const existingName = existingTool.name.toLowerCase().trim();
+
+        // Check if one name contains the other
+        return toolName.includes(existingName) || existingName.includes(toolName);
+      }
+      return false;
+    });
+
+    if (similarNameAndDomain) {
+      console.log(`Found similar name and domain match for ${tool.name} (${tool.url})`);
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Function to get favicon URL
 function getFaviconUrl(domain) {
   if (!domain) return '';
-  return `https://logo.clearbit.com/${encodeURIComponent(domain)}`;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+}
+
+// Function to check if a URL is accessible and follow redirects
+async function isUrlAccessible(url) {
+  try {
+    // Normalize the URL
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://' + url;
+    }
+
+    // Handle directory site URLs - they often point to listing pages rather than actual tool URLs
+
+    // Special case for directory sites - they often have URLs that point to listing pages
+    if (url.includes('futurepedia.io/') ||
+        url.includes('toolify.ai/') ||
+        url.includes('theresanaiforthat.com/') ||
+        url.includes('aiagentlist.com/') ||
+        url.includes('producthunt.com/') ||
+        url.includes('supertools.therundown.ai/')) {
+
+      // Extract the tool name from the URL
+      let toolName = '';
+
+      // Different extraction patterns for different sites
+      if (url.includes('futurepedia.io/')) {
+        toolName = url.split('/').pop();
+      } else if (url.includes('producthunt.com/posts/')) {
+        toolName = url.split('/posts/').pop();
+      } else if (url.includes('toolify.ai/tools/')) {
+        toolName = url.split('/tools/').pop();
+      } else if (url.includes('theresanaiforthat.com/ai/')) {
+        toolName = url.split('/ai/').pop();
+      } else {
+        // Generic extraction for other sites
+        const pathParts = new URL(url).pathname.split('/').filter(Boolean);
+        toolName = pathParts[pathParts.length - 1];
+      }
+
+      // Clean up the tool name
+      toolName = toolName.replace(/-/g, '').toLowerCase();
+
+      // For directory URLs, we'll try to construct the actual tool URL
+      // This is a heuristic based on common patterns
+      if (toolName) {
+        // Try some common domains for popular tools
+        const possibleUrls = [
+          `https://${toolName}.ai`,
+          `https://${toolName}.com`,
+          `https://${toolName}.io`,
+          `https://www.${toolName}.ai`,
+          `https://www.${toolName}.com`,
+          `https://www.${toolName}.io`,
+          `https://github.com/significant-gravitas/${toolName}`,
+          `https://${toolName}.dev`,
+          `https://app.${toolName}.ai`
+        ];
+
+        console.log(`Directory site URL detected. Trying to find actual URL for ${toolName}...`);
+
+        // Try each possible URL
+        for (const possibleUrl of possibleUrls) {
+          const isAccessible = await checkUrlAccessibility(possibleUrl);
+          if (isAccessible) {
+            console.log(`Found accessible URL for ${toolName}: ${possibleUrl}`);
+            return true;
+          }
+        }
+      }
+    }
+
+    // For regular URLs, just check accessibility
+    return await checkUrlAccessibility(url);
+  } catch (error) {
+    console.error(`Error checking URL accessibility for ${url}:`, error);
+    return false;
+  }
+}
+
+// Helper function to check if a URL is accessible
+async function checkUrlAccessibility(url) {
+  // Use node-fetch to check if the URL is accessible
+  const https = require('https');
+  const http = require('http');
+
+  // Create a promise that resolves with the status code
+  return new Promise((resolve) => {
+    const client = url.startsWith('https://') ? https : http;
+    const req = client.get(url, {
+      timeout: 10000,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+      }
+    }, (res) => {
+      // Check if the status code indicates success or a redirect
+      const statusCode = res.statusCode;
+      console.log(`URL ${url} returned status code: ${statusCode}`);
+
+      // If it's a redirect, follow it
+      if (statusCode >= 300 && statusCode < 400 && res.headers.location) {
+        console.log(`Following redirect to: ${res.headers.location}`);
+
+        // Resolve the redirect URL (it might be relative)
+        let redirectUrl = res.headers.location;
+        if (!redirectUrl.startsWith('http')) {
+          const urlObj = new URL(url);
+          redirectUrl = `${urlObj.protocol}//${urlObj.host}${redirectUrl}`;
+        }
+
+        // Check the redirect URL
+        checkUrlAccessibility(redirectUrl).then(resolve);
+      } else {
+        // Consider 2xx status codes as accessible
+        const isAccessible = statusCode >= 200 && statusCode < 300;
+        resolve(isAccessible);
+      }
+
+      // Consume response data to free up memory
+      res.resume();
+    });
+
+    req.on('error', (err) => {
+      console.log(`Error checking URL ${url}: ${err.message}`);
+      resolve(false);
+    });
+
+    req.on('timeout', () => {
+      console.log(`Timeout checking URL ${url}`);
+      req.destroy();
+      resolve(false);
+    });
+  });
 }
 
 // Initialize the Gemini API client
@@ -128,9 +331,14 @@ async function retryWithBackoff(operation, maxRetries = 5, initialDelay = 1000) 
 async function searchForAgenticTools(genAI, sourceUrl) {
   return retryWithBackoff(async () => {
     try {
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+      const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
 
-      const prompt = `Visit the website ${sourceUrl} and find AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
+      // Customize the prompt based on the source
+      let prompt = '';
+
+      if (sourceUrl.includes('futurepedia.io')) {
+        prompt = `Visit the website ${sourceUrl} and find AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
+Focus on the "AI Agents" category if available.
 
 Look for tools that can:
 - Perform tasks autonomously
@@ -138,13 +346,65 @@ Look for tools that can:
 - Act on behalf of users
 - Understand and complete goals with minimal human intervention
 
-Return a list of at least 5 tools you find on this website in JSON format like this:
+Return a list of at least 10 tools you find on this website in JSON format like this:
 [
   {"name": "Tool Name 1", "url": "https://tool-url1.com"},
   {"name": "Tool Name 2", "url": "https://tool-url2.com"}
 ]
 
-If you can't find exactly 5 tools, return as many as you can find. Don't make up tools that don't exist on the website.`;
+Make sure to include the direct URL to each tool, not just the listing page. Don't make up tools that don't exist on the website.`;
+      } else if (sourceUrl.includes('producthunt.com')) {
+        prompt = `Visit the website ${sourceUrl} and search for AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
+Look in the "AI" or "Artificial Intelligence" categories.
+
+Look for tools that can:
+- Perform tasks autonomously
+- Execute multi-step workflows
+- Act on behalf of users
+- Understand and complete goals with minimal human intervention
+
+Return a list of at least 10 tools you find on this website in JSON format like this:
+[
+  {"name": "Tool Name 1", "url": "https://tool-url1.com"},
+  {"name": "Tool Name 2", "url": "https://tool-url2.com"}
+]
+
+Make sure to include the direct URL to each tool, not just the Product Hunt listing page. Don't make up tools that don't exist on the website.`;
+      } else if (sourceUrl.includes('toolify.ai')) {
+        prompt = `Visit the website ${sourceUrl} and find AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
+Look in the "AI Agents" or "Automation" categories if available.
+
+Look for tools that can:
+- Perform tasks autonomously
+- Execute multi-step workflows
+- Act on behalf of users
+- Understand and complete goals with minimal human intervention
+
+Return a list of at least 10 tools you find on this website in JSON format like this:
+[
+  {"name": "Tool Name 1", "url": "https://tool-url1.com"},
+  {"name": "Tool Name 2", "url": "https://tool-url2.com"}
+]
+
+Make sure to include the direct URL to each tool, not just the listing page. Don't make up tools that don't exist on the website.`;
+      } else {
+        // Generic prompt for other sources
+        prompt = `Visit the website ${sourceUrl} and find AI tools that are described as 'agentic', 'autonomous agents', 'AI agents', or involve 'task automation'.
+
+Look for tools that can:
+- Perform tasks autonomously
+- Execute multi-step workflows
+- Act on behalf of users
+- Understand and complete goals with minimal human intervention
+
+Return a list of at least 10 tools you find on this website in JSON format like this:
+[
+  {"name": "Tool Name 1", "url": "https://tool-url1.com"},
+  {"name": "Tool Name 2", "url": "https://tool-url2.com"}
+]
+
+Make sure to include the direct URL to each tool, not just the listing page. Don't make up tools that don't exist on the website.`;
+      }
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
@@ -300,9 +560,18 @@ If you can't find exactly 5 tools, return as many as you can find. Don't make up
 
 // Function to verify if a tool is agentic and extract its data
 async function verifyAndExtractToolData(genAI, url) {
+  // First, check if the URL is accessible
+  console.log(`Checking if URL is accessible: ${url}`);
+  const isAccessible = await isUrlAccessible(url);
+  if (!isAccessible) {
+    console.log(`URL is not accessible: ${url}`);
+    return null;
+  }
+  console.log(`URL is accessible: ${url}`);
+
   return retryWithBackoff(async () => {
     try {
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-pro' });
+      const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
 
       const prompt = `Visit and analyze the website at URL: ${url}.
 
@@ -315,6 +584,12 @@ An agentic AI tool must have MOST of these characteristics:
 - Can make decisions based on context and adapt to new information
 - Can interact with other systems or applications to complete tasks
 - Acts as an autonomous assistant that performs actions on behalf of users
+
+STRICT REQUIREMENTS:
+1. The tool MUST be AI-powered, not just a regular software tool
+2. The tool MUST be agentic (autonomous) as defined above
+3. The tool MUST be currently available (not just a concept or coming soon)
+4. The tool MUST have a clear purpose and functionality
 
 INSTRUCTIONS:
 1. First, carefully examine the website to determine if this is an agentic AI tool.
@@ -329,10 +604,13 @@ JSON FORMAT (if agentic):
   "category": "Choose ONE from: Automation, Productivity, Development, Marketing, Writing, Research, Image Generation, Video Generation, Audio Generation, Chatbot, Customer Support, Data Analysis, Other",
   "tags": ["tag1", "tag2", "tag3"],
   "pricing": "Free, Freemium, Subscription, One-time purchase, Contact Sales, or Unknown",
-  "features": ["feature1", "feature2", "feature3"]
+  "features": ["feature1", "feature2", "feature3"],
+  "is_ai_powered": true,
+  "is_agentic": true
 }
 
-IMPORTANT: Base your analysis ONLY on the actual website content. Do not make assumptions or add information not present on the site.`;
+IMPORTANT: Base your analysis ONLY on the actual website content. Do not make assumptions or add information not present on the site.
+If you're unsure if it's an agentic AI tool, respond with "NO".`;
 
       const result = await model.generateContent(prompt);
       const response = await result.response;
@@ -369,7 +647,9 @@ IMPORTANT: Base your analysis ONLY on the actual website content. Do not make as
             category: categoryMatch[1].trim(),
             tags: [],
             pricing: 'Unknown',
-            features: []
+            features: [],
+            is_ai_powered: true,
+            is_agentic: true
           };
 
           // Try to extract tags
@@ -396,6 +676,12 @@ IMPORTANT: Base your analysis ONLY on the actual website content. Do not make as
               .filter(feature => feature);
           }
 
+          // Validate the extracted data
+          if (!validateToolData(toolData)) {
+            console.log('Tool data validation failed');
+            return null;
+          }
+
           return toolData;
         }
 
@@ -405,8 +691,9 @@ IMPORTANT: Base your analysis ONLY on the actual website content. Do not make as
       try {
         const toolData = JSON.parse(jsonMatch[0]);
 
-        // Validate required fields
-        if (!toolData.name || !toolData.description || !toolData.url || !toolData.category) {
+        // Validate the tool data
+        if (!validateToolData(toolData)) {
+          console.log('Tool data validation failed');
           return null;
         }
 
@@ -424,8 +711,9 @@ IMPORTANT: Base your analysis ONLY on the actual website content. Do not make as
           console.log('Attempting to parse cleaned JSON...');
           const toolData = JSON.parse(cleanedJson);
 
-          // Validate required fields
-          if (!toolData.name || !toolData.description || !toolData.url || !toolData.category) {
+          // Validate the tool data
+          if (!validateToolData(toolData)) {
+            console.log('Tool data validation failed');
             return null;
           }
 
@@ -442,13 +730,79 @@ IMPORTANT: Base your analysis ONLY on the actual website content. Do not make as
   });
 }
 
+// Function to validate tool data
+function validateToolData(toolData) {
+  // Check required fields
+  if (!toolData.name || !toolData.description || !toolData.url || !toolData.category) {
+    console.log('Missing required fields in tool data');
+    return false;
+  }
+
+  // Validate name (not too short, not generic)
+  if (toolData.name.length < 2 || /^(tool|ai|agent|assistant|bot)$/i.test(toolData.name.trim())) {
+    console.log(`Invalid tool name: ${toolData.name}`);
+    return false;
+  }
+
+  // Validate description (not too short, contains meaningful content)
+  if (toolData.description.length < 10 || toolData.description.length > 500) {
+    console.log(`Invalid description length: ${toolData.description.length} chars`);
+    return false;
+  }
+
+  // Validate URL format
+  try {
+    new URL(toolData.url);
+  } catch (e) {
+    console.log(`Invalid URL format: ${toolData.url}`);
+    return false;
+  }
+
+  // Validate category
+  const validCategories = [
+    'Automation', 'Productivity', 'Development', 'Marketing',
+    'Writing', 'Research', 'Image Generation', 'Video Generation',
+    'Audio Generation', 'Chatbot', 'Customer Support', 'Data Analysis', 'Other'
+  ];
+  if (!validCategories.includes(toolData.category)) {
+    console.log(`Invalid category: ${toolData.category}`);
+    return false;
+  }
+
+  // Ensure AI-powered and agentic flags are set
+  if (toolData.is_ai_powered !== true || toolData.is_agentic !== true) {
+    console.log('Tool is not marked as AI-powered or agentic');
+    return false;
+  }
+
+  // Check for inappropriate content in any text field
+  const allText = [
+    toolData.name,
+    toolData.description,
+    ...(toolData.tags || []),
+    ...(toolData.features || [])
+  ].join(' ').toLowerCase();
+
+  const inappropriateTerms = [
+    'porn', 'xxx', 'sex', 'adult', 'gambling', 'casino', 'bet',
+    'drug', 'illegal', 'hack', 'crack', 'pirate', 'torrent'
+  ];
+
+  if (inappropriateTerms.some(term => allText.includes(term))) {
+    console.log('Tool contains inappropriate content');
+    return false;
+  }
+
+  return true;
+}
+
 // Main function to discover and add new agentic tools
 async function discoverAndAddAgenticTools(options = {}) {
   // Default options
   const config = {
     maxSourcesToProcess: process.env.MAX_SOURCES || 3, // Process only the first 3 sources by default
-    delayBetweenSources: 10000, // 10 seconds
-    delayBetweenVerifications: 15000, // 15 seconds
+    delayBetweenSources: 30000, // 30 seconds
+    delayBetweenVerifications: 45000, // 45 seconds
     ...options
   };
 
@@ -466,20 +820,11 @@ async function discoverAndAddAgenticTools(options = {}) {
   };
 
   try {
-    // Initialize Supabase client - use hardcoded values if environment variables fail
-    let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    let supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    // Fallback to hardcoded values if environment variables are not set
-    if (!supabaseUrl) {
-      console.warn('NEXT_PUBLIC_SUPABASE_URL not found in environment variables, using hardcoded value');
-      supabaseUrl = 'https://lhldtbywlnzxksfxnjeu.supabase.co';
-    }
-
-    if (!supabaseKey) {
-      console.warn('Supabase key not found in environment variables, using hardcoded value');
-      // Try service role key first, then anon key
-      supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxobGR0Ynl3bG56eGtzZnhuamV1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0NTc2ODM0MCwiZXhwIjoyMDYxMzQ0MzQwfQ.7g4omddDRGDrwLV4uZ6zNLaGbrU7VPePgX_0aNOhtSM';
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error('Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local');
     }
 
     console.log(`Initializing Supabase client with URL: ${supabaseUrl}`);
@@ -494,20 +839,18 @@ async function discoverAndAddAgenticTools(options = {}) {
     console.log('Initializing Gemini client');
     const genAI = initGemini();
 
-    // Step 1: Fetch existing tool URLs from Supabase
-    console.log('Fetching existing tools from Supabase...');
+    // Step 1: Fetch only necessary fields from existing tools for duplicate detection
+    // This is more efficient than fetching all fields
+    console.log('Fetching existing tools from Supabase (optimized query)...');
     const { data: existingTools, error: fetchError } = await supabase
       .from('ai_tools')
-      .select('url');
+      .select('id, name, url');
 
     if (fetchError) {
       throw new Error(`Failed to fetch existing tools: ${fetchError.message}`);
     }
 
     console.log(`Found ${existingTools.length} existing tools in the database`);
-
-    // Create a Set of existing URLs for efficient lookup
-    const existingUrls = new Set(existingTools.map(tool => tool.url.toLowerCase()));
 
     // Step 2: Iterate through each source and find candidate tools
     let candidateTools = [];
@@ -516,7 +859,10 @@ async function discoverAndAddAgenticTools(options = {}) {
     const sourcesToProcess = toolDiscoverySources.slice(0, config.maxSourcesToProcess);
     console.log(`Processing ${sourcesToProcess.length} out of ${toolDiscoverySources.length} sources`);
 
-    for (const source of sourcesToProcess) {
+    // Shuffle the sources to get more variety
+    const shuffledSources = [...sourcesToProcess].sort(() => Math.random() - 0.5);
+
+    for (const source of shuffledSources) {
       result.sourcesChecked.push(source);
       try {
         console.log(`Searching source: ${source}`);
@@ -540,10 +886,9 @@ async function discoverAndAddAgenticTools(options = {}) {
     result.candidatesFound = candidateTools.length;
     console.log(`Total candidate tools found: ${result.candidatesFound}`);
 
-    // Step 3: Filter out duplicates
+    // Step 3: Filter out duplicates using enhanced duplicate detection
     const uniqueCandidates = candidateTools.filter(tool => {
-      const normalizedUrl = tool.url.toLowerCase();
-      return !existingUrls.has(normalizedUrl);
+      return !isDuplicate(tool, existingTools);
     });
 
     result.duplicatesFiltered = candidateTools.length - uniqueCandidates.length;
@@ -702,6 +1047,10 @@ async function main() {
       result.errors.forEach((error, index) => {
         console.log(`${index + 1}. ${error}`);
       });
+    }
+
+    if (result.errors.some(error => error.startsWith('Critical error'))) {
+      throw new Error('A critical error stopped the run, see above');
     }
 
     console.log('\nDiscovery process completed successfully!');

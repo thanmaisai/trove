@@ -3,7 +3,7 @@
 export function ShimmerCard() {
   return (
     <div className="h-full">
-      <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative">
+      <div className="h-full glass-card border border-border/20 rounded-xl overflow-hidden shadow-sm transition-all duration-300 relative shimmer-card">
         {/* Top gradient bar */}
         <div className="h-0.5 w-full bg-gradient-primary"></div>
 

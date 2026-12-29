@@ -4,13 +4,14 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase, isSupabaseAvailable } from '@/lib/supabase';
 import { LogIn, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { safePath } from '@/lib/safe-path';
 import { motion } from 'framer-motion';
-
-export const dynamic = 'force-dynamic';
 
 function LoginContent() {
   const params = useSearchParams();
-  const next = params.get('next') || '/';
+  const next = safePath(params.get('next'));
+  const signInFailed = params.has('error');
 
   // Check if already logged in and redirect
   useEffect(() => {
@@ -20,11 +21,11 @@ function LoginContent() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!active) return;
       if (session?.user) {
-        window.location.replace('/');
+        window.location.replace(next);
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [next]);
 
   const [loading, setLoading] = useState(false);
 
@@ -33,9 +34,7 @@ function LoginContent() {
     setLoading(true);
     try {
       const callback = new URL('/auth/callback', window.location.origin);
-      if (next?.startsWith('/')) {
-        callback.searchParams.set('next', next);
-      }
+      callback.searchParams.set('next', next);
       await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -92,6 +91,12 @@ function LoginContent() {
               </div>
             )}
 
+            {signInFailed && (
+              <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400">
+                <p className="text-sm">Sign-in did not finish. Please try again.</p>
+              </div>
+            )}
+
             {/* Google Sign In Button */}
             <motion.button
               onClick={handleGoogleSignIn}
@@ -143,9 +148,9 @@ function LoginContent() {
           >
             <p className="text-sm text-muted-foreground">
               By signing in, you agree to our{' '}
-              <span className="text-primary hover:text-primary-hover cursor-pointer">Terms</span>
+              <Link href="/terms" className="text-primary hover:text-primary-hover">Terms</Link>
               {' '}and{' '}
-              <span className="text-primary hover:text-primary-hover cursor-pointer">Privacy Policy</span>
+              <Link href="/privacy" className="text-primary hover:text-primary-hover">Privacy Policy</Link>
             </p>
           </motion.div>
         </div>

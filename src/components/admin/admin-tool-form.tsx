@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Loader2, Plus, RotateCcw, Save, X } from 'lucide-react';
+import { AITool } from '@/types';
 
 interface AdminToolPayload {
   name: string;
@@ -13,11 +14,6 @@ interface AdminToolPayload {
   image: string | null;
   features: string[] | null;
   favicon: string | null;
-}
-
-interface AITool extends AdminToolPayload {
-  id: string;
-  created_at: string;
 }
 
 interface AdminToolFormProps {
@@ -39,8 +35,10 @@ export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: Admi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Populate form when editing
-  useEffect(() => {
+  // Fill the form when another tool is picked for editing
+  const [loadedTool, setLoadedTool] = useState<AITool | null>(null);
+  if (editingTool !== undefined && editingTool !== loadedTool) {
+    setLoadedTool(editingTool);
     if (editingTool) {
       setName(editingTool.name);
       setDescription(editingTool.description);
@@ -53,7 +51,7 @@ export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: Admi
       setFavicon(editingTool.favicon || '');
       setSubmitMessage(null);
     }
-  }, [editingTool]);
+  }
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,17 +97,14 @@ export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: Admi
         throw new Error(info.error || `Request failed (${res.status})`);
       }
 
-      const result = await res.json();
       const action = isEditing ? 'updated' : 'added';
+      onReset();
       setSubmitMessage({ type: 'success', text: `Tool "${name}" has been successfully ${action}!` });
 
-      if (isEditing && onEditComplete) {
-        onEditComplete();
+      if (isEditing) {
+        onEditComplete?.();
       } else {
-        onReset();
-        if (onToolAdded) {
-          onToolAdded();
-        }
+        onToolAdded?.();
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to save tool';
@@ -143,7 +138,10 @@ export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: Admi
         </h2>
         {isEditing && onEditComplete && (
           <button
-            onClick={onEditComplete}
+            onClick={() => {
+              onReset();
+              onEditComplete();
+            }}
             className="p-2 rounded-md hover:bg-muted"
             title="Cancel editing"
           >
@@ -255,7 +253,7 @@ export function AdminToolForm({ editingTool, onEditComplete, onToolAdded }: Admi
               value={favicon}
               onChange={(e) => setFavicon(e.target.value)}
               className="w-full rounded-md border border-border bg-background px-3 py-2"
-              placeholder="https://logo.clearbit.com/domain.com"
+              placeholder="https://example.com/icon.png"
             />
           </div>
         </div>

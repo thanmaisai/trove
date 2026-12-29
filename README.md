@@ -40,56 +40,16 @@ npm run build
 npm run start
 ```
 
-## Docker Deployment
-
-This project includes Docker configuration for easy deployment.
-
-### Prerequisites
-
-- Docker and Docker Compose installed on your server
-
-### Deployment Steps
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/aitools-handbook.git
-   cd aitools-handbook
-   ```
-
-2. Create a `.env` file based on the example:
-   ```bash
-   cp .env.example .env
-   ```
-
-3. Run the deployment script:
-   ```bash
-   ./deploy.sh
-   ```
-
-4. Access your application at `http://your-server-ip:3000`
-
-### Manual Docker Deployment
-
-Alternatively, you can manually build and run the Docker container:
-
-```bash
-# Build the Docker image
-docker build -t aitools-handbook .
-
-# Run the container
-docker run -p 3000:3000 -d aitools-handbook
-```
-
 ## Environment Variables
 
-Create a `.env` file in the root directory with the following variables:
+Copy `.env.example` to `.env.local` and fill in the values:
 
+```bash
+cp .env.example .env.local
 ```
-# Application
-NEXT_PUBLIC_APP_URL=http://localhost:3000
 
-# Add any other environment variables your application needs
-```
+The site runs without any values: it shows the bundled tools, and login and the admin page are off. See
+[DEPLOYMENT.md](DEPLOYMENT.md) for the Supabase setup.
 
 ## License
 

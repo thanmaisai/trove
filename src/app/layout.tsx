@@ -5,6 +5,7 @@ import "./globals.css";
 import { CommandPaletteProvider } from "@/context/command-palette-context";
 import { CommandPaletteWrapper } from "@/components/command-palette-wrapper";
 import { BookmarksProvider } from "@/context/bookmarks-context";
+import { siteUrl } from "@/lib/env";
 import { QueryProvider } from "@/components/providers/query-provider";
 
 const geistSans = Geist({
@@ -28,7 +29,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://aitools-handbook.com'),
+  metadataBase: new URL(siteUrl),
   title: {
     template: '%s | AI Tools Handbook',
     default: 'AI Tools Handbook - A Curated Collection of AI Tools',
@@ -47,25 +48,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://aitools-handbook.com",
+    url: siteUrl,
     title: "AI Tools Handbook - A Curated Collection of AI Tools",
     description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
     siteName: "AI Tools Handbook",
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'AI Tools Handbook',
-      }
-    ],
   },
   twitter: {
-    card: "summary_large_image",
+    card: "summary",
     title: "AI Tools Handbook - A Curated Collection of AI Tools",
     description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
-    creator: "@aitoolshandbook",
-    images: ['/twitter-image.png'],
   },
   robots: {
     index: true,
@@ -79,12 +70,6 @@ export const metadata: Metadata = {
     },
   },
   manifest: '/manifest.json',
-  alternates: {
-    canonical: '/',
-    languages: {
-      'en-US': '/en-US',
-    },
-  },
 };
 
 export default function RootLayout({

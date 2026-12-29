@@ -15,19 +15,27 @@ This directory contains the necessary files to set up the Supabase backend for t
 2. Copy the contents of `schema.sql` from this directory
 3. Paste it into the SQL Editor and run the queries to set up the database schema
 
+If your database came from an older `schema.sql`, run the files in `migrations/` instead. They remove a policy that let
+any signed-in user make themselves an admin.
+
 ### 2. Authentication Setup
 
 1. In your Supabase dashboard, go to Authentication > Settings
-2. Enable Email/Password sign-in
-3. Set up OAuth providers (recommended: Google, GitHub)
-   - For Google:
-     - Create a project in the [Google Cloud Console](https://console.cloud.google.com/)
-     - Set up OAuth credentials with the redirect URI: `https://[YOUR_PROJECT_REF].supabase.co/auth/v1/callback`
-     - Add the Client ID and Client Secret to Supabase
+2. Set up the Google OAuth provider, which is the only sign-in the app offers:
+   - Create a project in the [Google Cloud Console](https://console.cloud.google.com/)
+   - Set up OAuth credentials with the redirect URI: `https://[YOUR_PROJECT_REF].supabase.co/auth/v1/callback`
+   - Add the Client ID and Client Secret to Supabase
+
+3. In Authentication > URL Configuration, add `http://localhost:3000/auth/callback` and your live address
+4. To make yourself an admin, sign in once, then run:
+
+```sql
+UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
+```
 
 ### 3. Environment Variables
 
-1. Copy the `.env.local.example` file to `.env.local` in the root of your project
+1. Copy the `.env.example` file to `.env.local` in the root of your project
 2. Fill in the Supabase URL and anon key from your Supabase project settings
 3. For the migration script, also add the service role key (keep this secure and never expose it in client-side code)
 

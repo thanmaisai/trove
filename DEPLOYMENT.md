@@ -1,7 +1,7 @@
 Deployment Guide
 
 Overview
-This app is a Next.js 15 (React 19) application backed by Supabase. It supports anonymous read access with fallbacks to local data and optional OAuth authentication for bookmarks. It also includes a separate tool discovery workflow powered by Gemini (scripts/ or Supabase Edge function).
+This app is a Next.js 16 (React 19) application backed by Supabase. It supports anonymous read access with fallbacks to local data and optional OAuth authentication for bookmarks. It also includes a separate tool discovery workflow powered by Gemini (scripts/ or Supabase Edge function).
 
 Prerequisites
 - Node.js 20+
@@ -12,11 +12,14 @@ Environment Variables
 Copy .env.example to .env.local and fill in values:
 - NEXT_PUBLIC_SUPABASE_URL
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
-- NEXT_PUBLIC_APP_URL (optional; used for auth redirect fallback)
-- SUPABASE_SERVICE_ROLE_KEY (server-side scripts only; never expose to client)
+- NEXT_PUBLIC_APP_URL (public address of the site; used for metadata, sitemap.xml, robots.txt and auth redirects)
+- SUPABASE_SERVICE_ROLE_KEY (admin API and scripts only; never expose to client)
 - GEMINI_API_KEY (for discovery scripts/edge functions)
+- GEMINI_MODEL (optional; defaults to gemini-flash-latest)
 
 Supabase Setup
+Run supabase/schema.sql on a new project. On a database made from an older schema.sql, run the files in supabase/migrations instead.
+
 1) Tables
 - ai_tools: id (uuid, pk), name, description, url, category, tags (text[]), pricing, image (text, nullable), features (text[], nullable), favicon (text, nullable), created_at, updated_at
 - bookmarks: id (uuid, pk), user_id (uuid), tool_id (uuid), created_at
@@ -25,7 +28,12 @@ Supabase Setup
 - ai_tools: Enable RLS. Allow read for anon (if desired) and authenticated. Inserts/updates only via server role (scripts/edge) or admin.
 - bookmarks: Enable RLS. Allow authenticated users to select/insert/delete their own rows (user_id = auth.uid()).
 
-3) Auth
+- profiles: Users can read their own row. No client can write to it, because role decides who is an admin.
+
+3) Admins
+- Sign in once, then run in the SQL editor: UPDATE public.profiles SET role = 'admin' WHERE email = 'you@example.com';
+
+4) Auth
 - Configure Google provider. Set redirect URL to: https://YOURDOMAIN.com/auth/callback
 - Add http://localhost:3000/auth/callback for local dev.
 
@@ -36,14 +44,10 @@ Local Development
 
 Production Build
 - npm run build
-- npm start (defaults to port 3003 per package.json)
+- npm start (port 3000)
 
 Image Domains
-This app loads favicons from:
-- https://logo.clearbit.com
-- https://www.google.com
-- https://external-content.duckduckgo.com
-Configured in next.config.mjs images.remotePatterns.
+Tool logos load from www.google.com, then external-content.duckduckgo.com. The browser loads them directly.
 
 Security Headers
 next.config.mjs sets CSP, Referrer-Policy, X-Frame-Options, and Permissions-Policy. Adjust if you add external resources.

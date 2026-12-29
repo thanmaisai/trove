@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { AITool } from '@/types';
 import { motion } from 'framer-motion';
 import {
   CheckCircle, Tag, DollarSign, Gem, Zap, Gift,
   Globe, MessageSquare, Image as ImageIcon, Video, FileText, Code, Search as SearchIcon
 } from 'lucide-react';
-import { extractDomain, getFaviconUrl, getGoogleFaviconUrl, getDuckDuckGoFaviconUrl } from '@/lib/favicon';
-import Image from 'next/image';
 import { useBookmarks } from '@/context/bookmarks-context';
+import { Favicon } from '@/components/favicon';
 
 interface AIToolCardProps {
   tool: AITool;
@@ -59,35 +58,67 @@ const getCategoryColor = (category: string) => {
   }
 };
 
-// Helper function to show the first letter when all favicon services fail
-function showLetterFallback(imgElement: HTMLImageElement | null, name: string = 'A') {
-  try {
-    if (!imgElement || !imgElement.parentElement) return;
 
-    // Hide the image
-    imgElement.style.display = 'none';
+// Get pricing badge details (icon, color, label)
+const getPricingBadge = (label: string) => {
+  const pricing = label.toLowerCase();
 
-    // Remove any existing letter span (to avoid duplicates)
-    const existingSpan = imgElement.parentElement.querySelector('.tool-letter');
-    if (existingSpan) return;
-
-    // Create and add the letter span
-    const letterSpan = document.createElement('span');
-
-    // Safely get the first letter
-    let firstLetter = 'A';
-    if (typeof name === 'string' && name.length > 0) {
-      firstLetter = name.charAt(0).toUpperCase();
-    }
-
-    letterSpan.textContent = firstLetter;
-    letterSpan.className = 'text-sm font-bold gradient-text tool-letter';
-    imgElement.parentElement.appendChild(letterSpan);
-  } catch {
-    // Silent fail - worst case the image will just be broken
-    // but the app won't crash
+  if (pricing.includes('free') && pricing.includes('self-hosted')) {
+    return {
+      icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-green-500 text-white',
+      label: 'Free/Self-hosted'
+    };
+  } else if (pricing === 'free') {
+    return {
+      icon: <Gift className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-green-500 text-white',
+      label: 'Free'
+    };
+  } else if (pricing === 'freemium') {
+    return {
+      icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-blue-500 text-white',
+      label: 'Freemium'
+    };
+  } else if (pricing === 'paid') {
+    return {
+      icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-purple-500 text-white',
+      label: 'Paid'
+    };
+  } else if (pricing.includes('subscription')) {
+    return {
+      icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-orange-500 text-white',
+      label: 'Subscription'
+    };
+  } else if (pricing.includes('trial')) {
+    return {
+      icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-cyan-500 text-white',
+      label: 'Free Trial'
+    };
+  } else if (pricing.includes('open') && pricing.includes('source')) {
+    return {
+      icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-teal-500 text-white',
+      label: 'Open Source'
+    };
+  } else if (pricing.includes('enterprise')) {
+    return {
+      icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-slate-600 text-white',
+      label: 'Enterprise'
+    };
+  } else {
+    return {
+      icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
+      classes: 'bg-gray-500 text-white',
+      label
+    };
   }
-}
+};
 
 // Default export for lazy loading compatibility
 function AIToolCard({ tool }: AIToolCardProps) {
@@ -97,37 +128,7 @@ function AIToolCard({ tool }: AIToolCardProps) {
   // Check if this tool is bookmarked
   const bookmarked = isBookmarked(tool.id);
 
-  // Get the favicon URL with fallback - memoized for performance
-  const faviconUrl = useMemo(() => {
-    // For server-side rendering, use a consistent approach to avoid hydration mismatch
-    try {
-      if (tool && tool.url) {
-        const domain = extractDomain(String(tool.url));
-        return domain ? getFaviconUrl(domain) : '/placeholder-icon.svg';
-      }
-    } catch {
-      // Silent fail
-    }
-    return '/placeholder-icon.svg';
-  }, [tool]);
-
-  // State to track if we're using a direct favicon
-  const [directFaviconUrl, setDirectFaviconUrl] = React.useState<string | null>(null);
-
-  // Set favicon URL when component mounts
-  useEffect(() => {
-    // Only run in browser environment
-    if (typeof window === 'undefined') return;
-
-    try {
-      // Use the tool's favicon if available
-      if (tool && tool.favicon) {
-        setDirectFaviconUrl(String(tool.favicon));
-      }
-    } catch {
-      // Silent fail
-    }
-  }, [tool]);
+  // No need for favicon URL calculation or state - handled by Favicon component
 
   // Animation variants - memoized to prevent unnecessary re-renders
   const cardVariants = useMemo(() => ({
@@ -136,66 +137,7 @@ function AIToolCard({ tool }: AIToolCardProps) {
     hover: { y: -5, transition: { duration: 0.2 } }
   }), []);
 
-  // Get pricing badge details (icon, color, label) - memoized for performance
-  const pricingBadgeDetails = useMemo(() => {
-    const pricing = tool.pricing.toLowerCase();
-
-    if (pricing.includes('free') && pricing.includes('self-hosted')) {
-      return {
-        icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-green-500 text-white',
-        label: 'Free/Self-hosted'
-      };
-    } else if (pricing === 'free') {
-      return {
-        icon: <Gift className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-green-500 text-white',
-        label: 'Free'
-      };
-    } else if (pricing === 'freemium') {
-      return {
-        icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-blue-500 text-white',
-        label: 'Freemium'
-      };
-    } else if (pricing === 'paid') {
-      return {
-        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-purple-500 text-white',
-        label: 'Paid'
-      };
-    } else if (pricing.includes('subscription')) {
-      return {
-        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-orange-500 text-white',
-        label: 'Subscription'
-      };
-    } else if (pricing.includes('trial')) {
-      return {
-        icon: <Gem className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-cyan-500 text-white',
-        label: 'Free Trial'
-      };
-    } else if (pricing.includes('open') && pricing.includes('source')) {
-      return {
-        icon: <Zap className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-teal-500 text-white',
-        label: 'Open Source'
-      };
-    } else if (pricing.includes('enterprise')) {
-      return {
-        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-slate-600 text-white',
-        label: 'Enterprise'
-      };
-    } else {
-      return {
-        icon: <DollarSign className="mr-0.5 h-2.5 w-2.5" />,
-        classes: 'bg-gray-500 text-white',
-        label: tool.pricing
-      };
-    }
-  }, [tool.pricing]);
+  const pricingBadgeDetails = getPricingBadge(tool.pricing);
 
   return (
     <motion.div
@@ -214,56 +156,12 @@ function AIToolCard({ tool }: AIToolCardProps) {
           {/* Header with logo and pricing */}
           <div className="flex items-center gap-2.5 mb-2">
             {/* Logo/Favicon */}
-            <div className="relative w-8 h-8 rounded-md overflow-hidden bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center shadow-sm flex-shrink-0">
-              <Image
-                src={directFaviconUrl || faviconUrl || '/placeholder-icon.svg'}
-                alt={`${tool.name} logo`}
-                width={32}
-                height={32}
-                className="object-contain"
-                suppressHydrationWarning
-                unoptimized={true} // Skip Next.js image optimization for external images
-                onError={(e) => {
-                  try {
-                    const target = e.target as HTMLImageElement;
-                    if (!target) return;
-
-                    // Safely get the domain
-                    let domain = '';
-                    if (tool && typeof tool.url === 'string') {
-                      domain = extractDomain(tool.url);
-                    }
-
-                    if (!domain) {
-                      // If no domain, show the first letter
-                      showLetterFallback(target, tool?.name || 'A');
-                      return;
-                    }
-
-                    // Simple fallback chain:
-                    // 1. If Clearbit fails, try Google favicon service
-                    if (target.src.includes('clearbit.com')) {
-                      target.src = getGoogleFaviconUrl(domain);
-                      return;
-                    }
-
-                    // 2. If Google fails, try DuckDuckGo
-                    if (target.src.includes('google.com')) {
-                      target.src = getDuckDuckGoFaviconUrl(domain);
-                      return;
-                    }
-
-                    // 3. If all services fail, show the first letter
-                    showLetterFallback(target, tool?.name || 'A');
-                  } catch {
-                    // If any error occurs, try to show the first letter
-                    try {
-                      showLetterFallback(e.target as HTMLImageElement, tool?.name || 'A');
-                    } catch {
-                      // Ultimate fallback - do nothing
-                    }
-                  }
-                }}
+            <div className="flex-shrink-0">
+              <Favicon
+                url={tool.url}
+                name={tool.name}
+                size={32}
+                className="shadow-sm"
               />
             </div>
 
@@ -319,7 +217,7 @@ function AIToolCard({ tool }: AIToolCardProps) {
             {/* Visit Website Button - Glassmorphic Design */}
             <button
               className="visit-website-btn flex-1"
-              onClick={() => window.open(tool.url, '_blank')}
+              onClick={() => window.open(tool.url, '_blank', 'noopener,noreferrer')}
               aria-label="Visit Website"
             >
               <div className="btn-content">
