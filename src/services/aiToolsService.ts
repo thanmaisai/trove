@@ -57,7 +57,9 @@ export async function getToolsPage(page: number, query: ToolsQuery = {}, pageSiz
   }
   const search = sanitizeSearch(query.search ?? '');
   if (search) {
-    request = request.or(`name.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%`);
+    request = request.or(
+      `name.ilike.%${search}%,description.ilike.%${search}%,category.ilike.%${search}%,tags.cs.{"${search}"}`
+    );
   }
 
   const { data, count, error } = await request

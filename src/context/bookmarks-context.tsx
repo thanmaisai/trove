@@ -6,10 +6,8 @@ import { addBookmark as addBookmarkToSupabase, removeBookmark as removeBookmarkF
 
 interface BookmarksContextType {
   bookmarkedTools: string[]; // Array of tool IDs
-  addBookmark: (toolId: string) => void;
-  removeBookmark: (toolId: string) => void;
+  setBookmarked: (toolId: string, saved: boolean) => Promise<boolean>;
   isBookmarked: (toolId: string) => boolean;
-  toggleBookmark: (toolId: string) => void;
   isLoading: boolean;
 }
 
@@ -79,58 +77,30 @@ export function BookmarksProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('aitools-bookmarks', JSON.stringify(bookmarkedTools));
   }, [bookmarkedTools, isLoading, userId]);
 
-  // Add a tool to bookmarks
-  const addBookmark = async (toolId: string) => {
-    if (bookmarkedTools.includes(toolId)) return;
-
+  /** Saves or removes a tool. Returns false when the change could not be stored. */
+  const setBookmarked = async (toolId: string, saved: boolean): Promise<boolean> => {
     try {
       if (userId) {
-        // User is authenticated, save to Supabase
-        await addBookmarkToSupabase(userId, toolId);
+        await (saved ? addBookmarkToSupabase : removeBookmarkFromSupabase)(userId, toolId);
       }
-      // Update local state regardless
-      setBookmarkedTools(prev => [...prev, toolId]);
+      setBookmarkedTools(prev => {
+        const others = prev.filter(id => id !== toolId);
+        return saved ? [...others, toolId] : others;
+      });
+      return true;
     } catch {
-      // Silent fail for bookmark operations - UI will remain consistent
+      return false;
     }
   };
 
-  // Remove a tool from bookmarks
-  const removeBookmark = async (toolId: string) => {
-    try {
-      if (userId) {
-        // User is authenticated, remove from Supabase
-        await removeBookmarkFromSupabase(userId, toolId);
-      }
-      // Update local state regardless
-      setBookmarkedTools(prev => prev.filter(id => id !== toolId));
-    } catch {
-      // Silent fail for bookmark operations - UI will remain consistent
-    }
-  };
-
-  // Check if a tool is bookmarked
-  const isBookmarked = (toolId: string) => {
-    return bookmarkedTools.includes(toolId);
-  };
-
-  // Toggle bookmark status
-  const toggleBookmark = (toolId: string) => {
-    if (isBookmarked(toolId)) {
-      removeBookmark(toolId);
-    } else {
-      addBookmark(toolId);
-    }
-  };
+  const isBookmarked = (toolId: string) => bookmarkedTools.includes(toolId);
 
   return (
     <BookmarksContext.Provider
       value={{
         bookmarkedTools,
-        addBookmark,
-        removeBookmark,
+        setBookmarked,
         isBookmarked,
-        toggleBookmark,
         isLoading
       }}
     >

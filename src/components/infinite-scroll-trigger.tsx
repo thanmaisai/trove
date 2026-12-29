@@ -22,7 +22,8 @@ export function InfiniteScrollTrigger({ onTrigger, isLoading, hasMore, failed = 
       ([entry]) => {
         if (entry.isIntersecting) onTrigger();
       },
-      { rootMargin: '600px' }
+      // scrollMargin does the same as rootMargin for the main panel, which scrolls on wide screens
+      { rootMargin: '600px', scrollMargin: '600px' } as IntersectionObserverInit
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -35,7 +36,7 @@ export function InfiniteScrollTrigger({ onTrigger, isLoading, hasMore, failed = 
       <button
         onClick={onTrigger}
         disabled={isLoading}
-        className="px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium disabled:opacity-60"
+        className="btn btn-tonal state"
       >
         {isLoading ? 'Loading…' : failed ? 'Could not load more. Try again' : 'Load more'}
       </button>

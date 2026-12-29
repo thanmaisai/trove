@@ -5,12 +5,13 @@ A curated collection of AI tools across various categories with a clean, minimal
 ## Features
 
 - Fast application with minimal UI and excellent user experience
-- Glassmorphic UI design for better visual appeal
-- Cmd+K search feature for searching through cards by categories and software names
+- Material 3 design in Google blue, with matching light and dark themes
+- One search bar for names, descriptions, categories and tags, opened from anywhere with Cmd+K
+- Details panel with features, tags and price for every tool
 - Automatic favicon retrieval from URLs
 - Bookmarking functionality for saving favorite tools
 - Responsive design for all device sizes
-- Dark/light theme support
+- Side navigation on desktop and a bottom bar on phones
 
 ## Getting Started
 

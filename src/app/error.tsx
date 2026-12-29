@@ -1,26 +1,23 @@
 'use client';
 
-import React from 'react';
+import { useEffect } from 'react';
+import { BrandMark } from '@/components/brand-mark';
 
-export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void; }) {
-  React.useEffect(() => {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
     console.error('Page error:', error);
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-background text-foreground">
-      <div className="max-w-md w-full glass-card border border-border/20 rounded-xl p-8 text-center">
-        <div className="text-5xl mb-4">⚠️</div>
-        <h2 className="text-2xl font-bold mb-2">Something went wrong</h2>
-        <p className="text-muted-foreground mb-4">An unexpected error occurred. Please try again.</p>
-        <button
-          onClick={() => reset()}
-          className="px-4 py-2 rounded-lg bg-gradient-primary text-white font-medium shadow-sm hover:shadow-glow transition-all"
-        >
+    <div className="page">
+      <div className="empty">
+        <BrandMark />
+        <h1 className="headline-small">Something went wrong</h1>
+        <p className="text-muted mt-2 mb-6">This page could not be shown. Please try again.</p>
+        <button type="button" className="btn btn-filled state" onClick={() => reset()}>
           Try again
         </button>
       </div>
     </div>
   );
 }
-

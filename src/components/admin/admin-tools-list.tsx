@@ -1,165 +1,146 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2, Edit, ExternalLink, Loader2 } from 'lucide-react';
+import { Icon } from '@/components/icon';
+import { ToolLogo } from '@/components/tool-logo';
+import { useSnackbar } from '@/context/snackbar-context';
+import { categoryLabel } from '@/lib/categories';
 import { AITool } from '@/types';
-
-interface AdminToolsListProps {
-  onEdit: (tool: AITool) => void;
-}
 
 async function fetchAdminTools(): Promise<AITool[]> {
   const response = await fetch('/api/admin/ai-tools');
-  if (!response.ok) throw new Error('Failed to fetch tools');
+  if (!response.ok) throw new Error('Could not load the tools');
   return (await response.json()).tools;
 }
 
-export function AdminToolsList({ onEdit }: AdminToolsListProps) {
+async function deleteTool(id: string): Promise<void> {
+  const response = await fetch(`/api/admin/ai-tools/${id}`, { method: 'DELETE' });
+  if (response.ok) return;
+  const info = await response.json().catch(() => ({}));
+  throw new Error(info.error || 'Could not delete the tool');
+}
+
+function DeleteDialog({ tool, onClose }: { tool: AITool; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
-  const { data: tools = [], isPending: loading, error, refetch: fetchTools } = useQuery({
-    queryKey: ['ai-tools', 'admin'],
-    queryFn: fetchAdminTools,
-  });
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const showSnackbar = useSnackbar();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}"? This action cannot be undone.`)) {
-      return;
-    }
+  useEffect(() => dialogRef.current?.showModal(), []);
 
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    setError('');
     try {
-      setDeletingId(id);
-      const response = await fetch(`/api/admin/ai-tools/${id}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        const info = await response.json().catch(() => ({}));
-        throw new Error(info.error || 'Failed to delete tool');
-      }
-
+      await deleteTool(tool.id);
+      onClose();
+      showSnackbar(`Deleted ${tool.name}`);
       // Refreshes this list and the public pages
-      await queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete tool');
-    } finally {
-      setDeletingId(null);
+      setError(err instanceof Error ? err.message : 'Could not delete the tool');
+      setIsDeleting(false);
     }
   };
 
-  if (loading) {
+  return (
+    <dialog
+      ref={dialogRef}
+      className="dialog"
+      role="alertdialog"
+      aria-labelledby="delete-title"
+      aria-describedby="delete-text"
+      onClose={onClose}
+    >
+      <h2 id="delete-title" className="headline-small">Delete {tool.name}?</h2>
+      <p id="delete-text" className="text-muted mt-4">
+        It disappears from Trove for everyone, including people who saved it. You can&apos;t undo this.
+      </p>
+      {error && <p className="alert mt-4" role="alert">{error}</p>}
+      <div className="flex justify-end gap-2 mt-6">
+        <button type="button" className="btn btn-text state" onClick={() => dialogRef.current?.close()}>
+          Cancel
+        </button>
+        <button type="button" className="btn btn-text state" onClick={handleDelete} disabled={isDeleting}>
+          {isDeleting ? 'Deleting…' : 'Delete'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export function AdminToolsList({ onEdit }: { onEdit: (tool: AITool) => void }) {
+  const { data: tools, isPending, error, refetch } = useQuery({
+    queryKey: ['ai-tools', 'admin'],
+    queryFn: fetchAdminTools,
+  });
+  const [deleting, setDeleting] = useState<AITool | null>(null);
+
+  if (isPending) {
     return (
-      <div className="glass-card p-6 rounded-xl">
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span>Loading tools...</span>
-        </div>
+      <div className="grid gap-2" role="status" aria-label="Loading tools">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index} className="skeleton !h-14" />
+        ))}
       </div>
     );
   }
 
-  if (error) {
+  // Keeps showing the last list when only a refresh failed
+  if (!tools) {
     return (
-      <div className="glass-card p-6 rounded-xl">
-        <div className="text-center py-8">
-          <p className="text-red-400 mb-4">{error.message}</p>
-          <button
-            onClick={() => fetchTools()}
-            className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover"
-          >
-            Retry
-          </button>
-        </div>
+      <div className="empty">
+        <h2 className="headline-small">Could not load the tools</h2>
+        <p className="text-muted mt-2 mb-6">{error.message}</p>
+        <button type="button" className="btn btn-tonal state" onClick={() => refetch()}>
+          Try again
+        </button>
       </div>
     );
+  }
+
+  if (tools.length === 0) {
+    return <p className="text-muted text-center py-14">No tools yet. Add the first one.</p>;
   }
 
   return (
-    <div className="glass-card p-6 rounded-xl">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold">Existing AI Tools ({tools.length})</h2>
-        <button
-          onClick={() => fetchTools()}
-          className="text-sm text-muted-foreground hover:text-foreground"
-        >
-          Refresh
-        </button>
-      </div>
-
-      {tools.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">
-          <p>No tools found. Add your first tool using the form above.</p>
-        </div>
-      ) : (
-        <div className="space-y-4 max-h-96 overflow-y-auto">
-          {tools.map((tool) => (
-            <div
-              key={tool.id}
-              className="border border-border rounded-lg p-4 hover:bg-muted/50 transition-colors"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    {tool.favicon && (
-                      // eslint-disable-next-line @next/next/no-img-element -- icons come from any domain
-                      <img
-                        src={tool.favicon}
-                        alt=""
-                        className="w-4 h-4 rounded"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    )}
-                    <h3 className="font-medium truncate">{tool.name}</h3>
-                    <span className="text-xs bg-muted px-2 py-1 rounded">
-                      {tool.category}
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
-                    {tool.description}
-                  </p>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <span>{tool.pricing}</span>
-                    <span>{tool.tags.join(', ')}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 ml-4">
-                  <a
-                    href={tool.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2 rounded-md hover:bg-muted"
-                    title="Visit website"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                  <button
-                    onClick={() => onEdit(tool)}
-                    className="p-2 rounded-md hover:bg-muted"
-                    title="Edit tool"
-                  >
-                    <Edit className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(tool.id, tool.name)}
-                    disabled={deletingId === tool.id}
-                    className="p-2 rounded-md hover:bg-red-500/10 text-red-400 disabled:opacity-50"
-                    title="Delete tool"
-                  >
-                    {deletingId === tool.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+    <>
+      <ul>
+        {tools.map(tool => (
+          <li key={tool.id} className="list-row !px-0 !gap-1">
+            <ToolLogo tool={tool} size="small" />
+            <div className="flex-1 min-w-0 ml-3">
+              <p className="body-large truncate">{tool.name}</p>
+              <p className="text-muted truncate">
+                {categoryLabel(tool.category)}, {tool.pricing.toLowerCase()}
+              </p>
             </div>
-          ))}
-        </div>
-      )}
-    </div>
+            <a
+              href={tool.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="icon-btn state"
+              aria-label={`Open the ${tool.name} website`}
+            >
+              <Icon name="open_in_new" />
+            </a>
+            <button type="button" className="icon-btn state" onClick={() => onEdit(tool)} aria-label={`Edit ${tool.name}`}>
+              <Icon name="edit" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn state"
+              onClick={() => setDeleting(tool)}
+              aria-label={`Delete ${tool.name}`}
+            >
+              <Icon name="delete" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {deleting && <DeleteDialog tool={deleting} onClose={() => setDeleting(null)} />}
+    </>
   );
 }

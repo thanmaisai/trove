@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Aura is a curated collection of AI tools across various categories with a clean, minimal UI and excellent user experience. The application is built with Next.js and uses Supabase for data storage and authentication.
+Trove is a curated collection of AI tools across various categories with a clean, minimal UI and excellent user experience. The application is built with Next.js and uses Supabase for data storage and authentication.
 
 ## Key Features
 
@@ -10,25 +10,25 @@ Aura is a curated collection of AI tools across various categories with a clean,
 
 - **Performance Focus**: Optimized for fast data fetching and minimal latency
 - **Clean Design**: Production-ready code with unnecessary elements removed
-- **Custom Port**: Application runs on port 3003
+- **Custom Port**: Application runs on port 3000
 
-### 2. Glassmorphic UI Design
+### 2. Material 3 Design
 
-- **Visual Appeal**: Modern glassmorphic UI with blur effects and gradient accents
+- **Design System**: Google's Material 3 with flat surfaces and one accent color
 - **Responsive Layout**: Adapts to all device sizes
 - **Dark/Light Theme**: Full support for both themes with smooth transitions
-- **Minimal Navigation**: Simplified header with only Home and About links
+- **Navigation**: Side rail on desktop, bottom bar on phones, with Home, Saved and About (and Manage for admins)
 
 ### 3. AI Tools Catalog
 
-- **Card-Based Layout**: Compact, information-rich cards for each AI tool
+- **Card-Based Layout**: Cards show the name, category, summary and price; a details panel shows the rest
 - **Category Filtering**: Filter tools by categories with visual indicators
 - **Dynamic Favicon Retrieval**: Automatically fetches favicons from tool URLs
-- **Consistent Card Design**: Uniform layout with shimmer UI during loading
+- **Consistent Card Design**: Uniform layout with placeholder cards during loading
 
 ### 4. Search Functionality
 
-- **Command Palette (Cmd+K)**: Global search accessible via keyboard shortcut
+- **Search Bar**: One search bar with instant results, opened from any page with Cmd+K
 - **Multi-criteria Search**: Search by tool name, description, or tags
 - **Category Shortcuts**: Quick access to category filters from search
 - **Clean Interface**: Minimal design with clear visual feedback
@@ -49,10 +49,10 @@ Aura is a curated collection of AI tools across various categories with a clean,
 
 ### Frontend Architecture
 
-- **Framework**: Next.js 15.3.1 with React 19
-- **Styling**: Tailwind CSS with custom theme variables
-- **Animations**: Framer Motion for smooth transitions and interactions
-- **Icons**: Lucide React for consistent iconography
+- **Framework**: Next.js 16 with React 19
+- **Styling**: Material 3 tokens and component classes in `src/app/globals.css`, with Tailwind CSS for one-off spacing
+- **Font**: Google Sans Flex, loaded through `next/font`
+- **Icons**: Material Symbols in `src/components/icon.tsx`
 
 ### Backend Integration
 
@@ -96,17 +96,15 @@ interface Bookmark {
 
 #### UI Components
 
-- **AIToolCard**: Displays individual tool information with favicon and actions
-- **FilterBar**: Category filtering with visual indicators
-- **CommandPalette**: Global search interface with keyboard navigation
-- **Navbar**: Navigation with theme toggle and authentication
-- **ShimmerCardGrid**: Loading placeholder with animation
+- **BrandMark** and **Icon**: The logo and the Material Symbols icons
+- **ToolLogo**: A tool's logo, or its first letter when the logo cannot load
+- **Sheet**: Side panel on wide screens, bottom sheet on small ones
+- **AdminDashboard**: List, add, edit and delete tools
 
 #### Context Providers
 
 - **BookmarksProvider**: Manages bookmarked tools state and persistence
-- **CommandPaletteProvider**: Controls the global search functionality
-- **SearchParamsProvider**: Handles URL search parameters for filtering
+- **SnackbarProvider**: Shows short messages at the bottom of the screen
 
 #### Services
 
@@ -125,31 +123,26 @@ interface Bookmark {
 
 ### Theme System
 
-- **Dark Mode (Default)**:
-  - Background: #0f0f13
-  - Foreground: #ffffff
-  - Card: #1a1a22
-  - Primary: #6d28d9 (Purple)
-  - Secondary: #ec4899 (Pink)
+The first visit follows the system theme. The button in the top bar switches it and remembers the choice. All colors are Material 3 roles defined once per theme in `src/app/globals.css`.
 
-- **Light Mode**:
-  - Background: #f8f9fc
-  - Foreground: #0f0f13
-  - Card: #ffffff
-  - Primary: #6d28d9 (Purple)
-  - Secondary: #ec4899 (Pink)
+| Role | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| Primary | #0b57d0 | #a8c7fa | Main button, links |
+| Secondary container | #c2e7ff | #004a77 | Selected chip, tab and card |
+| Surface container low | #f8fafd | #1b1b1b | Page background |
+| Panel | #ffffff | #131314 | Main panel |
+| Surface container | #f0f4f9 | #1e1f20 | Cards |
 
 ### Visual Elements
 
-- **Glassmorphic Cards**: Semi-transparent with blur effect and subtle border
-- **Gradient Accents**: Purple to pink gradients for visual interest
-- **Background Effects**: Subtle radial gradients and noise texture
-- **Animations**: Smooth transitions for interactive elements
-- **Category Colors**: Distinct colors for different tool categories
+- **Shape**: Corners of 4 (text fields), 8 (chips), 12 (cards), 16 (panels) and 28 (search, dialogs, sheets)
+- **Depth**: Surface color separates areas; only floating elements have a shadow
+- **States**: Hover adds an 8% layer of the text color, focus and press 10%
+- **Motion**: Short Material easing, turned off when the system asks for reduced motion
 
 ## Deployment
 
-- **Development**: `npm run dev` (runs on port 3003)
+- **Development**: `npm run dev` (runs on port 3000)
 - **Production**: `npm run build` followed by `npm run start`
 - **Environment Variables**: Configured in .env.local for Supabase connection
 

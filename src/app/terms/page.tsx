@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { TextPage } from '@/components/text-page';
 
-export const metadata: Metadata = { title: 'Terms of Service' };
+export const metadata: Metadata = { title: 'Terms of service' };
 
 export default function TermsPage() {
   return (
-    <TextPage title="Terms of Service">
+    <TextPage title="Terms of service">
       <h2>The directory</h2>
       <p>
         Trove lists tools made by other companies. Descriptions and prices can be out of date, so check the

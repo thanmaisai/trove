@@ -3,15 +3,21 @@ import { getAllCategories, getToolsByIds, getToolsPage } from '@/services/aiTool
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
-/** Tools for one category, loaded page by page. */
-export function useInfiniteTools(category: string) {
+/** Tools that match a category and a search, loaded page by page. */
+export function useInfiniteTools(category: string, search = '') {
   return useInfiniteQuery({
-    queryKey: ['ai-tools', 'list', category],
-    queryFn: ({ pageParam }) => getToolsPage(pageParam, { category }),
+    queryKey: ['ai-tools', 'list', category, search],
+    queryFn: ({ pageParam }) => getToolsPage(pageParam, { category, search }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, _pages, lastPageParam) => (lastPage.hasMore ? lastPageParam + 1 : undefined),
     staleTime: TEN_MINUTES,
   });
+}
+
+/** How many tools the directory holds. Undefined until loaded. */
+export function useToolTotal(): number | undefined {
+  // Same query as the unfiltered home page, so the two share one request
+  return useInfiniteTools('All').data?.pages[0].total;
 }
 
 export function useCategories() {

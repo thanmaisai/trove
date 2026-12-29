@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { TextPage } from '@/components/text-page';
 
-export const metadata: Metadata = { title: 'Privacy Policy' };
+export const metadata: Metadata = { title: 'Privacy policy' };
 
 export default function PrivacyPage() {
   return (
-    <TextPage title="Privacy Policy">
+    <TextPage title="Privacy policy">
       <h2>Without an account</h2>
       <p>You can browse without signing in. Your bookmarks and theme are saved in your own browser.</p>
       <h2>With an account</h2>

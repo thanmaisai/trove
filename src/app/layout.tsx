@@ -1,21 +1,22 @@
 import React from "react";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
-import { CommandPaletteProvider } from "@/context/command-palette-context";
-import { CommandPaletteWrapper } from "@/components/command-palette-wrapper";
+import { AppShell } from "@/components/app-shell";
+import { AuthProvider } from "@/context/auth-context";
 import { BookmarksProvider } from "@/context/bookmarks-context";
+import { DetailsProvider } from "@/context/details-context";
+import { SnackbarProvider } from "@/context/snackbar-context";
 import { siteUrl } from "@/lib/env";
 import { QueryProvider } from "@/components/providers/query-provider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const googleSans = Google_Sans_Flex({
+  variable: "--font-google-sans",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  // Rounded letter ends, used by the largest headings
+  axes: ["ROND"],
+  // Next.js has no size data for this font yet and warns on every request without this
+  adjustFontFallback: false,
 });
 
 export const viewport: Viewport = {
@@ -23,8 +24,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8f9fc' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f0f13' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#131314' },
   ],
 };
 
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
     template: '%s | Trove',
     default: 'Trove - A Curated Collection of AI Tools',
   },
-  description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories including chatbots, image generation, productivity, and more.",
+  description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories including chatbots, image generation, productivity, and more.",
   keywords: ["AI tools", "artificial intelligence", "machine learning", "chatbots", "image generation", "productivity", "AI handbook", "AI directory"],
   authors: [{ name: "Trove Team" }],
   creator: "Trove",
@@ -50,13 +51,13 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteUrl,
     title: "Trove - A Curated Collection of AI Tools",
-    description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
+    description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories.",
     siteName: "Trove",
   },
   twitter: {
     card: "summary",
     title: "Trove - A Curated Collection of AI Tools",
-    description: "Discover the best AI tools available on the internet. A comprehensive handbook for AI tools across various categories.",
+    description: "Discover the best AI tools available on the internet. A hand-picked list of AI tools across various categories.",
   },
   robots: {
     index: true,
@@ -81,12 +82,12 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${googleSans.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         {/* Add a script to prevent theme flashing */}
@@ -113,12 +114,15 @@ export default function RootLayout({
           }}
         />
         <QueryProvider>
-          <BookmarksProvider>
-            <CommandPaletteProvider>
-              {children}
-              <CommandPaletteWrapper />
-            </CommandPaletteProvider>
-          </BookmarksProvider>
+          <AuthProvider>
+            <BookmarksProvider>
+              <SnackbarProvider>
+                <DetailsProvider>
+                  <AppShell>{children}</AppShell>
+                </DetailsProvider>
+              </SnackbarProvider>
+            </BookmarksProvider>
+          </AuthProvider>
         </QueryProvider>
       </body>
     </html>

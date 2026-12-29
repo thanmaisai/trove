@@ -2,39 +2,45 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Icon } from '@/components/icon';
+import { Sheet } from '@/components/sheet';
+import { useSnackbar } from '@/context/snackbar-context';
 import { AITool } from '@/types';
 import { AdminToolForm } from './admin-tool-form';
 import { AdminToolsList } from './admin-tools-list';
 
 export function AdminDashboard() {
-  const [editingTool, setEditingTool] = useState<AITool | null>(null);
+  // The tool being edited, 'new' for an empty form, or null when the form is closed
+  const [editing, setEditing] = useState<AITool | 'new' | null>(null);
   const queryClient = useQueryClient();
+  const showSnackbar = useSnackbar();
+  const tool = editing === 'new' ? null : editing;
 
-  // Refreshes the admin list and the public pages
-  const refreshTools = () => queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
-
-  const handleEdit = (tool: AITool) => {
-    setEditingTool(tool);
-    // Scroll to form
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleEditComplete = () => {
-    setEditingTool(null);
-    refreshTools();
+  const handleSaved = (name: string) => {
+    setEditing(null);
+    showSnackbar(tool ? `Updated ${name}` : `Added ${name}`);
+    // Refreshes this list and the public pages
+    queryClient.invalidateQueries({ queryKey: ['ai-tools'] });
   };
 
   return (
-    <div className="space-y-8">
-      {/* Form Section */}
-      <AdminToolForm
-        editingTool={editingTool}
-        onEditComplete={handleEditComplete}
-        onToolAdded={refreshTools}
-      />
-      
-      {/* Tools List Section */}
-      <AdminToolsList onEdit={handleEdit} />
+    <div className="page">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <h1 className="headline-large">Manage tools</h1>
+        <button type="button" className="fab state" onClick={() => setEditing('new')}>
+          <Icon name="add" />
+          Add tool
+        </button>
+      </div>
+
+      <AdminToolsList onEdit={setEditing} />
+
+      {editing && (
+        <Sheet title={tool ? 'Edit tool' : 'Add tool'} onClose={() => setEditing(null)}>
+          {/* The key starts a fresh form when another tool is picked */}
+          <AdminToolForm key={tool?.id ?? 'new'} tool={tool} onSaved={handleSaved} />
+        </Sheet>
+      )}
     </div>
   );
 }
