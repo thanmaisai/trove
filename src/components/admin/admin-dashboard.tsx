@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { Sheet } from '@/components/sheet';
 import { useSnackbar } from '@/context/snackbar-context';
 import type { AdminTool, Kind } from '@/types';
+import { AdminTabs } from './admin-tabs';
 import { AdminToolForm } from './admin-tool-form';
 import { AdminToolsList } from './admin-tools-list';
 
@@ -34,6 +35,7 @@ export function AdminDashboard({ add }: { add?: Kind }) {
         </button>
       </div>
 
+      <AdminTabs />
       <AdminToolsList onEdit={setEditing} />
 
       {editing && (

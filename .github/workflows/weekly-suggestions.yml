@@ -1,0 +1,56 @@
+name: Weekly suggestions
+
+# Looks for popular apps, MCP servers and skills, and tells the owner that a list waits in Manage.
+# Needs the secret SUPABASE_SERVICE_ROLE_KEY and the variables SUPABASE_URL and SITE_URL.
+on:
+  schedule:
+    # Every Monday. The first minutes of an hour are the busiest on GitHub
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: weekly-suggestions
+
+jobs:
+  suggest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # No npm install: nothing but this script gets to see the key
+      - name: Look for suggestions
+        id: suggest
+        run: node scripts/suggestions/run.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      # GitHub emails the owner about an issue that is assigned to them. The repository is public,
+      # so the issue says how many suggestions wait, and never which ones
+      - name: Tell the owner
+        env:
+          GH_REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          WAITING: ${{ steps.suggest.outputs.waiting }}
+        run: |
+          gh label create weekly-suggestions --description "The weekly list to review" --force
+          for number in $(gh issue list --label weekly-suggestions --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --reason completed
+          done
+          if [ "$WAITING" -gt 0 ]; then
+            gh issue create --label weekly-suggestions --assignee "$OWNER" \
+              --title "Suggestions waiting for you: $WAITING" \
+              --body "@$OWNER The list is ready: ${SITE_URL%/}/admin/suggestions"
+          fi

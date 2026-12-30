@@ -10,6 +10,7 @@
     "analyze": "ANALYZE=true next build",
     "migrate": "ts-node -P scripts/tsconfig.json -r tsconfig-paths/register scripts/migrateToSupabase.ts",
     "copy-to-supabase": "node scripts/copyToSupabase.js",
+    "suggest": "node --env-file=.env.local scripts/suggestions/run.mjs",
     "discover-tools": "ts-node -P scripts/tsconfig.json -r tsconfig-paths/register scripts/discoverTools.ts",
     "discover": "node scripts/standaloneDiscovery.js",
     "discover:limited": "MAX_SOURCES=1 node scripts/standaloneDiscovery.js",

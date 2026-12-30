@@ -43,6 +43,9 @@ The admin adds entries at `/admin`. A name, a description and a link are enough.
 in the table `ai_tool_updates`, which only the admin can read. An AI agent with access to the database can work through
 that table. "Copy request" on the admin page gives you the text to send to it.
 
+A weekly job puts popular apps, MCP servers and skills into `tool_suggestions`. Nothing in it is public until the admin
+ticks it at `/admin/suggestions`. See "Weekly Suggestions" in `DEPLOYMENT.md` for the setup.
+
 ### 3. Environment Variables
 
 1. Copy the `.env.example` file to `.env.local` in the root of your project

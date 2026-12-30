@@ -118,9 +118,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     destinations.push({ href: '/admin', label: 'Manage', icon: 'shield_person', activeIcon: 'shield_person-fill' });
   }
 
-  // The favorites are a tab of the Saved page
+  // The favorites are a tab of the Saved page, and the suggestions are one of the admin page
   const indexOf = (path: string) =>
-    destinations.findIndex(({ href }) => href === path || (href === '/bookmarks' && path === '/favorites'));
+    destinations.findIndex(({ href }) => href === path || href === { '/favorites': '/bookmarks', '/admin/suggestions': '/admin' }[path]);
   const activeIndex = indexOf(current);
   // Phones have no item for the admin page
   const isOnBar = activeIndex !== -1 && destinations[activeIndex].href !== '/admin';

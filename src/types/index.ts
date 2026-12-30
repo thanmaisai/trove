@@ -52,6 +52,20 @@ export interface AdminTool extends AITool {
   update: { note: string | null; requested_at: string } | null;
 }
 
+/** How much the weekly job trusts what it found. */
+export type Verdict = 'official' | 'good' | 'check';
+
+/** An entry that the weekly job found and that waits for the admin. */
+export interface Suggestion {
+  id: string;
+  /** The entry as it would be added. */
+  tool: Omit<AITool, 'id'>;
+  verdict: Verdict;
+  /** Why it was suggested, for example "65K stars on GitHub". */
+  signals: string[];
+  warnings: string[];
+}
+
 /** The lists that the admin can choose from. */
 export type AdminView = 'all' | 'update' | 'favorites';
 
