@@ -7,7 +7,7 @@
     "output": "trove-architecture.html",
     "quality_profile": "showcase",
     "legend": { "mode": "hidden" },
-    "repository": { "url": "git@github.com:thanmaisai/aura.git", "link_mode": "local-only", "revision": "d7e89dc99b8034e3433199da9fab4c51d0df8e01" }
+    "repository": { "url": "git@github.com:thanmaisai/aura.git", "link_mode": "local-only", "revision": "4af0a52e2516778e28810755dec0023ba4fec808" }
   },
   "components": [
     { "id": "visitors", "type": "external", "icon": "person", "label": "Visitors", "sublabel": "browser", "pos": [40, 40], "size": [120, 64],
