@@ -49,6 +49,13 @@ const SITES = [
     width: 260,
     height: 48,
   },
+  {
+    name: 'ScrollLaunch',
+    url: 'https://www.scrolllaunch.com/products/trove-1?ref=badge',
+    badge: 'https://www.scrolllaunch.com/api/badge/trove-1',
+    width: 188,
+    height: 48,
+  },
 ];
 
 export function ListedOn() {
