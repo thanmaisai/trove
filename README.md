@@ -14,6 +14,20 @@ A curated collection of AI apps, MCP servers, prompts and skills with a clean, m
 - Suggestions and problem reports from visitors, and a weekly search for popular entries, all approved by the admin
 - Material 3 design with matching light and dark themes, for phones and large screens
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/architecture/dark.svg">
+  <img alt="Visitors browse the Trove site, which reads the live list from Supabase. Suggestions and reports from visitors, and the finds of a weekly GitHub Actions job, go to a waiting list. A GitHub issue emails the admin, who reviews the waiting list and publishes to the live list." src="docs/design/architecture/light.svg">
+</picture>
+
+No entry goes live by itself. What visitors suggest and what the weekly job finds goes to the waiting list, and the admin
+decides what joins the live list. The job also checks the live entries again, and the result shows in their details.
+
+- [docs/architecture.md](docs/architecture.md): how the parts fit together
+- [supabase/README.md](supabase/README.md): the database and Google sign-in
+- [AGENTS.md](AGENTS.md): rules and folders, for people and AI agents
+
 ## Getting Started
 
 ### Development
@@ -52,12 +66,6 @@ cp .env.example .env.local
 
 The site runs without any values: it shows the bundled tools, and login and the admin page are off. See
 [docs/deployment.md](docs/deployment.md) to put it live.
-
-## How it works
-
-- [docs/architecture.md](docs/architecture.md): how the parts fit together
-- [supabase/README.md](supabase/README.md): the database and Google sign-in
-- [AGENTS.md](AGENTS.md): rules and folders, for people and AI agents
 
 ## License
 

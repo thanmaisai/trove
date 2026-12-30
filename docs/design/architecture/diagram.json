@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How Trove works",
+    "locale": "en",
+    "output": "trove-architecture.html",
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" },
+    "repository": { "url": "git@github.com:thanmaisai/aura.git", "link_mode": "local-only", "revision": "d7e89dc99b8034e3433199da9fab4c51d0df8e01" }
+  },
+  "components": [
+    { "id": "visitors", "type": "external", "icon": "person", "label": "Visitors", "sublabel": "browser", "pos": [40, 40], "size": [120, 64],
+      "sources": [{ "path": "src/services/ai-tools.ts", "line": 109, "end_line": 123 }] },
+    { "id": "site", "type": "frontend", "brand": "next-js", "label": "Trove site", "sublabel": "Next.js on Vercel", "pos": [280, 40], "size": [170, 64],
+      "sources": [{ "path": "src/services/prefetch.ts", "line": 20, "end_line": 60 }, { "path": "src/components/tool/suggest-form.tsx", "line": 50, "end_line": 57 }, { "path": "src/components/tool/report-dialog.tsx", "line": 45, "end_line": 47 }] },
+    { "id": "live", "type": "database", "brand": "supabase", "label": "Live list", "sublabel": "what everybody sees", "pos": [170, 210], "size": [160, 64],
+      "sources": [{ "path": "supabase/schema.sql", "line": 142, "end_line": 148 }] },
+    { "id": "waiting", "type": "database", "brand": "supabase", "label": "Waiting list", "sublabel": "only the admin reads it", "pos": [400, 210], "size": [160, 64],
+      "sources": [{ "path": "supabase/schema.sql", "line": 398, "end_line": 420 }, { "path": "supabase/schema.sql", "line": 499, "end_line": 517 }] },
+    { "id": "job", "type": "backend", "brand": "github", "label": "Weekly job", "sublabel": "GitHub Actions, Mondays", "pos": [710, 210], "size": [170, 64],
+      "sources": [{ "path": ".github/workflows/weekly-suggestions.yml", "line": 6, "end_line": 47 }, { "path": "scripts/suggestions/run.mjs", "line": 95, "end_line": 132 }, { "path": "scripts/suggestions/recheck.mjs", "line": 83, "end_line": 85 }] },
+    { "id": "sources", "type": "external", "label": "Public sources", "sublabel": "GitHub, npm, MCP Registry", "pos": [710, 40], "size": [170, 64],
+      "sources": [{ "path": "scripts/suggestions/projects.mjs", "line": 52, "end_line": 98 }, { "path": "scripts/suggestions/apps.mjs", "line": 20, "end_line": 36 }] },
+    { "id": "issue", "type": "messagebus", "brand": "github", "label": "GitHub issue", "sublabel": "numbers only, no names", "pos": [710, 380], "size": [170, 64],
+      "sources": [{ "path": ".github/workflows/weekly-suggestions.yml", "line": 49, "end_line": 73 }] },
+    { "id": "admin", "type": "external", "icon": "person", "label": "Admin", "sublabel": "one person", "pos": [520, 380], "size": [110, 64],
+      "sources": [{ "path": "src/lib/supabase-server.ts" }] },
+    { "id": "manage", "type": "security", "label": "Admin area", "sublabel": "checks the role first", "pos": [280, 380], "size": [170, 64],
+      "sources": [{ "path": "src/app/api/admin/ai-tools/admin-tools.ts", "line": 19, "end_line": 38 }, { "path": "src/app/api/admin/ai-tools/suggestions/route.ts", "line": 21, "end_line": 31 }] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "Supabase, with access rules", "wraps": ["live", "waiting"] }
+  ],
+  "connections": [
+    { "id": "browse", "from": "visitors", "to": "site", "label": "browse, save", "variant": "emphasis" },
+    { "id": "read", "from": "site", "to": "live", "label": "read a page", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "send", "from": "site", "to": "waiting", "label": "suggest, report", "fromSide": "bottom", "toSide": "top" },
+    { "id": "search", "from": "job", "to": "sources", "label": "search", "fromSide": "top", "toSide": "bottom" },
+    { "id": "store", "from": "job", "to": "waiting", "label": "save new finds" },
+    { "id": "notify", "from": "job", "to": "issue", "label": "open", "fromSide": "bottom", "toSide": "top" },
+    { "id": "email", "from": "issue", "to": "admin", "label": "email" },
+    { "id": "decide", "from": "admin", "to": "manage", "label": "decide", "variant": "security" },
+    { "id": "review", "from": "manage", "to": "waiting", "label": "review", "variant": "security", "fromSide": "top", "toSide": "bottom" },
+    { "id": "publish", "from": "manage", "to": "live", "label": "publish", "variant": "security", "fromSide": "top", "toSide": "bottom" }
+  ]
+}

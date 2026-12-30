@@ -1,5 +1,13 @@
 # Architecture
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="design/architecture/dark.svg">
+  <img alt="Visitors browse the Trove site, which reads the live list from Supabase. Suggestions and reports from visitors, and the finds of a weekly GitHub Actions job, go to a waiting list. A GitHub issue emails the admin, who reviews the waiting list and publishes to the live list." src="design/architecture/light.svg">
+</picture>
+
+The image is made with Archify from [diagram.json](design/architecture/diagram.json). Change that file and export both
+images again when the parts change.
+
 ## The four kinds
 
 Everything Trove lists is a row of `ai_tools`. `kind` decides which optional fields it uses.
