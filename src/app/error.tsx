@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { BrandMark } from '@/components/brand-mark';
+import { BrandMark } from '@/components/ui/brand-mark';
 
 export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => {

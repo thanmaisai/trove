@@ -1,0 +1,79 @@
+@layer components {
+  /* Search */
+  .search-slot { position: relative; height: 56px; max-width: 640px; margin: 0 auto 24px; }
+  .search { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; border-radius: 28px; background: var(--surface-container-high); overflow: hidden; }
+  .search[data-open="true"] { z-index: 5; box-shadow: var(--shadow-3); }
+  .search-bar { display: flex; align-items: center; gap: 16px; flex: none; height: 56px; padding: 0 8px 0 16px; color: var(--on-surface-variant); }
+  .search-bar input { flex: 1; min-width: 0; height: 56px; color: var(--on-surface); font-size: 1rem; letter-spacing: 0.5px; outline: none; }
+  .search-bar input::placeholder { color: var(--on-surface-variant); opacity: 1; }
+  .search-bar input::-webkit-search-cancel-button { display: none; }
+  .search-back { display: none; margin-left: -8px; }
+  .search-results { max-height: min(400px, 55dvh); padding: 8px 0; border-top: 1px solid var(--outline); overflow: auto; }
+
+  .list-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 16px; text-align: left; }
+  .list-row[aria-selected="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
+
+  /* Tools */
+  .tool-logo { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: #fff; color: #0b57d0; box-shadow: inset 0 0 0 1px #0000000f; overflow: hidden; font-size: 1.25rem; font-weight: 500; }
+  .tool-logo img { width: 66%; height: 66%; object-fit: contain; }
+  .tool-logo[data-size="small"] { width: 40px; height: 40px; }
+  .tool-logo[data-size="large"] { width: 64px; height: 64px; border-radius: 16px; }
+  /* Skills have no logo of their own */
+  .tool-logo[data-kind="skill"] { background: var(--panel); color: var(--primary); box-shadow: none; }
+  .tool-logo[data-kind="skill"][data-size="large"] { background: var(--surface-container-high); }
+  .tool-logo[data-size="large"] .icon { width: 32px; height: 32px; }
+  .favorite-badge { position: relative; display: block; flex: none; width: fit-content; }
+  .favorite-badge > .shape { position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; }
+  .favorite-badge > .shape > .icon { width: 13px; height: 13px; }
+
+  .page-intro { display: grid; gap: 4px; margin-bottom: 24px; text-align: center; }
+  .page-footer { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
+  .filters { justify-content: center; margin-bottom: 28px; }
+  /* Filters stay at the top while the list scrolls */
+  .toolbar { position: sticky; top: 0; z-index: 3; margin: 0 -8px 12px; padding: 12px 8px; background: var(--panel); }
+  .toolbar-end { margin-left: auto; }
+  .list-start { scroll-margin-top: 56px; }
+  /* This page was made without its address, so with filters in it another list follows */
+  :root[data-filtered] .prerendered { visibility: hidden; }
+  .list-end { padding: 28px 0 8px; text-align: center; color: var(--on-surface-variant); }
+
+  /* Sections of the home page. Their own width decides the columns, because the details panel can narrow them */
+  .shelves { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 40px; container-type: inline-size; }
+  .shelf-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .shelf-head > div { flex: 1; min-width: 0; }
+  .shelf-head .btn { margin-right: -12px; }
+  .shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .kind-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @container (max-width: 800px) {
+    .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kind-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  .kind-card { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 20px; border-radius: 16px; background: var(--surface-container); }
+  .kind-card > .btn { margin-top: auto; }
+
+  .tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+  .tool-grid[aria-busy="true"] { opacity: 0.5; transition: opacity 0.15s linear 0.15s; }
+  /* Cards after the first page start out of view, so the browser can skip drawing them until they come close */
+  .tool-grid > :nth-child(n + 21) { content-visibility: auto; contain-intrinsic-size: auto none auto 160px; }
+  .tool-card { display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px; border-radius: 12px; background: var(--surface-container); }
+  .tool-card[data-selected="true"], .tool-card[data-selected="true"] :is(.text-muted, .icon-btn) { color: var(--on-secondary-container); }
+  .tool-card[data-selected="true"] { background: var(--secondary-container); }
+  /* The name is the button, and its empty layer covers the card. So the card is one target, and its text stays readable */
+  .tool-card-open { display: block; width: 100%; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; outline: none; }
+  .tool-card-open::after { content: ""; position: absolute; inset: 0; }
+  .tool-card:has(.tool-card-open:focus-visible) { outline: 3px solid var(--secondary); outline-offset: -3px; }
+  .tool-card > .icon-btn { position: absolute; top: 20px; right: 8px; z-index: 1; }
+  .tool-card:has(> .icon-btn:is(:hover, :active))::after { opacity: 0; }
+  .tool-meta { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+  .tool-meta .icon { width: 16px; height: 16px; }
+  /* Loading: grey shapes in the place of the real card. They wait 150 ms, so a fast answer never flashes */
+  .bones { display: flex; flex-direction: column; gap: 12px; height: 160px; padding: 16px; border-radius: 12px; background: var(--surface-container); animation: appear 0.01s 0.15s both; }
+  .bone { --bone: color-mix(in oklab, var(--on-surface) 9%, transparent); --bone-light: color-mix(in oklab, var(--on-surface) 3%, transparent); display: block; height: 12px; border-radius: 6px; background: var(--bone); }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Fixed to the screen, so the light crosses all shapes as one */
+    .bone { background: linear-gradient(100deg, var(--bone) 40%, var(--bone-light) 50%, var(--bone) 60%) 0 0 / 200vw 100% fixed; animation: shimmer 1.8s linear infinite; }
+  }
+  @media (forced-colors: active) {
+    .bone { --bone: GrayText; --bone-light: GrayText; forced-color-adjust: none; }
+  }
+}

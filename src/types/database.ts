@@ -1,4 +1,4 @@
-import type { AITool, Kind, Suggestion } from '@/types';
+import type { AITool, Kind, ReportReason, Suggestion } from '@/types';
 import type { Database as Tables } from '@/types/supabase';
 
 /** What entries can be filtered by. See private.tool_conditions in supabase/schema.sql. */
@@ -20,15 +20,29 @@ export type ToolConditions = {
 
 type SuggestionRow = Pick<Suggestion, keyof Suggestion> & {
   url: string;
+  /** The visitor who suggested it. Empty for the weekly job. */
+  sent_by: string | null;
   score: number;
   status: 'waiting' | 'added' | 'skipped';
   found_at: string;
   reviewed_at: string | null;
 };
 
-/** The weekly job adds the rows, and review_suggestions changes them. */
 type NewTables = {
-  tool_suggestions: { Row: SuggestionRow; Insert: never; Update: never; Relationships: [] };
+  /** The weekly job and visitors add the rows, and review_suggestions changes them. */
+  tool_suggestions: {
+    Row: SuggestionRow;
+    Insert: Pick<SuggestionRow, 'url' | 'verdict' | 'signals' | 'sent_by'> & { tool: Partial<AITool> };
+    Update: never;
+    Relationships: [];
+  };
+  /** Visitors add the rows, and only the admin can read and delete them. */
+  tool_reports: {
+    Row: { id: string; tool_id: string; reason: ReportReason; note: string | null; sent_at: string };
+    Insert: { tool_id: string; reason: ReportReason; note: string | null };
+    Update: never;
+    Relationships: [];
+  };
 };
 
 type Functions = {
@@ -37,6 +51,7 @@ type Functions = {
     Args: { query?: ToolConditions; after_value?: string; after_id?: string; page_size?: number };
     Returns: AITool[];
   };
+  similar_tools: { Args: { for_id: string; amount?: number }; Returns: AITool[] };
   count_tools: { Args: { query?: ToolConditions }; Returns: { kind: Kind; total: number }[] };
   tool_facets: {
     Args: { for_kind: Kind };

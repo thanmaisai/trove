@@ -1,0 +1,23 @@
+@layer components {
+  /* Side sheet on wide screens */
+  .sheet-slot { grid-area: sheet; display: flex; min-height: 0; }
+  .sheet-side { width: 360px; margin: 0 16px 16px 0; padding: 12px 24px 24px; border-radius: 16px; background: var(--panel); overflow: auto; overscroll-behavior: contain; }
+  /* Bottom sheet on small ones */
+  .sheet-bottom { --from: 0 100%; --sheet: var(--surface-container-low); width: 100%; max-width: 640px; max-height: 85dvh; margin: auto auto 0; padding: 12px 24px calc(24px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--sheet); color: var(--on-surface); overflow: auto; }
+
+  .dialog { --sheet: var(--surface-container-high); overflow: auto; width: min(400px, calc(100vw - 48px)); margin: auto; padding: 24px; border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface); box-shadow: var(--shadow-3); }
+
+  .snackbar { align-items: center; gap: 8px; min-height: 48px; padding: 4px 8px 4px 16px; position: fixed; inset: auto 0 24px; width: fit-content; min-width: min(344px, calc(100vw - 32px)); max-width: calc(100vw - 32px); margin: 0 auto; border-radius: 4px; background: var(--inverse-surface); color: var(--inverse-on-surface); box-shadow: var(--shadow-3); }
+  .snackbar:popover-open { display: flex; }
+  .snackbar span:last-child { padding-right: 8px; }
+  .snackbar .btn { color: var(--inverse-primary); }
+
+  /* Sign in */
+  .sign-in { flex: 1 0 auto; display: grid; place-items: center; padding: 24px; background: var(--surface-container); }
+  .sign-in-card { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; width: min(840px, 100%); padding: 36px; border-radius: 28px; background: var(--panel); }
+
+  /* Bottom sheet below this width, see SIDE_SHEET_QUERY in sheet.tsx */
+  @media (max-width: 959px) {
+    .sheet-slot { display: none; }
+  }
+}

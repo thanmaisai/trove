@@ -4,17 +4,15 @@ A curated collection of AI apps, MCP servers, prompts and skills with a clean, m
 
 ## Features
 
-- Fast application with minimal UI and excellent user experience
-- Material 3 design in Google blue, with matching light and dark themes
 - Apps, MCP servers and skills on pages of their own, with filters such as price, student offer or no account needed
-- One search bar for all of them, opened from anywhere with Cmd+K
+- One search for all of them, opened from anywhere with Cmd+K
 - Setup to copy for each MCP server, for Claude Code, Cursor and VS Code
 - Prompts to copy, with the parts to fill in highlighted
+- Alternatives and a safety check in the details of an entry
 - The day each price and setup was compared with the official page, or a note that this has not happened yet
-- Automatic favicon retrieval from URLs
-- Bookmarking functionality for saving favorites
-- Responsive design for all device sizes
-- Side navigation on desktop and a bottom bar on phones
+- Bookmarks, saved in the browser or in your account
+- Suggestions and problem reports from visitors, and a weekly search for popular entries, all approved by the admin
+- Material 3 design with matching light and dark themes, for phones and large screens
 
 ## Getting Started
 
@@ -53,7 +51,13 @@ cp .env.example .env.local
 ```
 
 The site runs without any values: it shows the bundled tools, and login and the admin page are off. See
-[DEPLOYMENT.md](DEPLOYMENT.md) for the Supabase setup.
+[docs/deployment.md](docs/deployment.md) to put it live.
+
+## How it works
+
+- [docs/architecture.md](docs/architecture.md): how the parts fit together
+- [supabase/README.md](supabase/README.md): the database and Google sign-in
+- [AGENTS.md](AGENTS.md): rules and folders, for people and AI agents
 
 ## License
 

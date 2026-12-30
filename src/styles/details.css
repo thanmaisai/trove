@@ -1,0 +1,33 @@
+@layer components {
+  /* Suggestions to review */
+  .suggestion { display: flex; align-items: start; gap: 4px; border-top: 1px solid var(--outline-variant); }
+  .suggestion > .icon-btn { margin-top: 8px; }
+  .suggestion-label { display: flex; align-items: start; gap: 8px; flex: 1; min-width: 0; padding: 12px 0; cursor: pointer; }
+  .suggestion-label .tool-logo { margin-right: 8px; }
+  .suggestion-warning { display: flex; gap: 6px; margin-top: 4px; color: var(--error); }
+  .review-bar { position: sticky; bottom: 16px; z-index: 3; display: flex; justify-content: end; gap: 8px; width: fit-content; margin-left: auto; padding: 8px; border-radius: 28px; background: var(--surface-container-high); box-shadow: var(--shadow-3); }
+
+  /* Tabs */
+  .tabs { display: flex; margin-bottom: 12px; border-bottom: 1px solid var(--outline-variant); }
+  .tab { flex: 1; height: 48px; padding: 0 8px; color: var(--on-surface-variant); font-weight: 500; letter-spacing: 0.1px; white-space: nowrap; }
+  .tab:focus-visible { outline-offset: -3px; }
+  .tab:is([aria-selected="true"], [aria-current]) { color: var(--on-surface); }
+  /* A border, because forced colors would remove a background or shadow */
+  .tab:is([aria-selected="true"], [aria-current])::before { content: ""; position: absolute; inset: auto 0 0; border-bottom: 3px solid var(--primary); }
+
+  /* Text to copy */
+  .snippet { padding: 16px; border-radius: 12px; background: var(--surface-container); font: 0.8125rem/1.25rem ui-monospace, "Roboto Mono", Menlo, monospace; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .snippet-prompt { font: inherit; letter-spacing: inherit; }
+  .sheet-bottom .snippet { background: var(--surface-container-high); }
+  .snippet mark { padding: 1px 4px; border-radius: 4px; background: var(--primary-container); color: var(--on-primary-container); box-decoration-break: clone; }
+
+  .facts { display: grid; gap: 12px; }
+  .facts > li { display: flex; gap: 12px; }
+  .facts > li > span { min-width: 0; overflow-wrap: anywhere; }
+  .facts .icon { width: 20px; height: 20px; color: var(--on-surface-variant); }
+
+  .empty { max-width: 40ch; margin: 0 auto; padding: 56px 16px; text-align: center; }
+  .empty .brand-mark { width: 96px; height: 96px; margin: 0 auto 20px; }
+  .empty .brand-mark-shape { fill: var(--secondary-container); }
+  .empty .brand-mark-gem { fill: var(--on-secondary-container); }
+}

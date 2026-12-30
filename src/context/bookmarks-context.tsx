@@ -3,7 +3,7 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { getProfile, useAuth } from '@/context/auth-context';
 import { useSnackbar } from '@/context/snackbar-context';
-import { addBookmark, addBookmarks, getUserBookmarks, removeBookmark } from '@/services/bookmarksService';
+import { addBookmark, addBookmarks, getUserBookmarks, removeBookmark } from '@/services/bookmarks';
 
 const STORAGE_KEY = 'aitools-bookmarks';
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { SignInPage } from '@/components/sign-in';
+import { SignInPage } from '@/components/layout/sign-in';
 
 export const metadata: Metadata = { title: 'Sign in' };
 

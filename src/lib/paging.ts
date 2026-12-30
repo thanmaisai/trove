@@ -4,10 +4,11 @@ export interface Cursor {
   id: string;
 }
 
-/** Every column that the app shows. The words that the database searches stay there. */
+/** Every column that the app shows, and what the weekly check found. The words that the database searches stay there. */
 export const TOOL_COLUMNS =
   'id, kind, name, description, url, category, tags, pricing, image, features, favicon, created_at, updated_at, author, ' +
-  'format, prompt, slug, address, command, sign_in, token_url, price_note, student_offer, source_url, checked_at, is_favorite';
+  'format, prompt, slug, address, command, sign_in, token_url, price_note, student_offer, source_url, checked_at, is_favorite, ' +
+  'safety:tool_checks(scanned_at, maker, has_scripts, warnings, changed, failures)';
 
 /** Splits a list that asked for one entry too many, which is how it knows that there are more. */
 export function toPage<T extends { id: string }>(rows: T[], pageSize: number, value: (row: T) => string) {

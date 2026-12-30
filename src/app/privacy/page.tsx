@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TextPage } from '@/components/text-page';
+import { TextPage } from '@/components/layout/text-page';
 
 export const metadata: Metadata = { title: 'Privacy policy' };
 
@@ -13,6 +13,11 @@ export default function PrivacyPage() {
         When you sign in with Google, we store your email address, the basic profile details Google shares, and your
         bookmarks. Tools you saved in this browser move to your account. Supabase hosts this data for us. Cookies keep you
         signed in.
+      </p>
+      <h2>When you send us something</h2>
+      <p>
+        Reports and suggestions are stored together with your account, so that nobody can flood us with them. Only the
+        developer of Trove reads them.
       </p>
       <h2>Other services</h2>
       <p>

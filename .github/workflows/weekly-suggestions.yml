@@ -1,6 +1,7 @@
 name: Weekly suggestions
 
-# Looks for popular apps, MCP servers and skills, and tells the owner that a list waits in Manage.
+# Looks for popular apps, MCP servers and skills, checks the entries that Trove has already,
+# and tells the owner what waits in Manage.
 # Needs the secret SUPABASE_SERVICE_ROLE_KEY and the variables SUPABASE_URL and SITE_URL.
 on:
   schedule:
@@ -17,7 +18,7 @@ concurrency: weekly-suggestions
 jobs:
   suggest:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -36,21 +37,37 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+      # Dead links, changed skills and warning signs. It also runs when the search above had a bad day
+      - name: Check the entries again
+        id: recheck
+        if: ${{ !cancelled() }}
+        run: node scripts/suggestions/recheck.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
       # GitHub emails the owner about an issue that is assigned to them. The repository is public,
-      # so the issue says how many suggestions wait, and never which ones
+      # so the issue only has numbers, and never says which entries
       - name: Tell the owner
+        if: ${{ !cancelled() }}
         env:
           GH_REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
           SITE_URL: ${{ vars.SITE_URL }}
-          WAITING: ${{ steps.suggest.outputs.waiting }}
+          WAITING: ${{ steps.suggest.outputs.waiting || 0 }}
+          UPDATES: ${{ steps.recheck.outputs.updates || 0 }}
+          REPORTS: ${{ steps.recheck.outputs.reports || 0 }}
         run: |
           gh label create weekly-suggestions --description "The weekly list to review" --force
           for number in $(gh issue list --label weekly-suggestions --state open --json number --jq '.[].number'); do
             gh issue close "$number" --reason completed
           done
-          if [ "$WAITING" -gt 0 ]; then
+          if [ "$((WAITING + UPDATES + REPORTS))" -gt 0 ]; then
             gh issue create --label weekly-suggestions --assignee "$OWNER" \
-              --title "Suggestions waiting for you: $WAITING" \
-              --body "@$OWNER The list is ready: ${SITE_URL%/}/admin/suggestions"
+              --title "Trove this week: $WAITING suggestions, $UPDATES updates, $REPORTS reports" \
+              --body "@$OWNER This waits for you:
+
+          - $WAITING suggestions: ${SITE_URL%/}/admin/suggestions
+          - $UPDATES entries that need an update: ${SITE_URL%/}/admin
+          - $REPORTS reports from visitors: ${SITE_URL%/}/admin/reports"
           fi

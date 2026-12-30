@@ -3,14 +3,14 @@ import { preconnect } from "react-dom";
 import type { Metadata, Viewport } from "next";
 import { Google_Sans_Flex } from "next/font/google";
 import "./globals.css";
-import { AppShell } from "@/components/app-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { AuthProvider } from "@/context/auth-context";
 import { BookmarksProvider } from "@/context/bookmarks-context";
 import { DetailsProvider } from "@/context/details-context";
 import { SnackbarProvider } from "@/context/snackbar-context";
 import { env, siteUrl } from "@/lib/env";
 import { THEME_KEY } from "@/lib/theme";
-import { QueryProvider } from "@/components/providers/query-provider";
+import { QueryProvider } from "@/context/query-provider";
 
 const googleSans = Google_Sans_Flex({
   variable: "--font-google-sans",

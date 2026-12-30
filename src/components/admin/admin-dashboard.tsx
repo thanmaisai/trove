@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Icon } from '@/components/icon';
-import { Sheet } from '@/components/sheet';
+import { Icon } from '@/components/ui/icon';
+import { Sheet } from '@/components/ui/sheet';
 import { useSnackbar } from '@/context/snackbar-context';
 import type { AdminTool, Kind } from '@/types';
 import { AdminTabs } from './admin-tabs';

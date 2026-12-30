@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { KindPage } from '@/components/kind-page';
+import { KindPage } from '@/components/browse/kind-page';
 
 export const metadata: Metadata = {
   title: 'MCP servers',

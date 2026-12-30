@@ -1,7 +1,8 @@
 // MCP servers and skills, found through GitHub, npm and the official MCP Registry.
 import { BARS, MAKERS, PER_MAKER } from './config.mjs';
+import { judge, SCRIPT } from './safety.mjs';
 import {
-  borrowedName, categoryOf, DAY, daysSince, each, github, hostOf, isReadable, json, makerOfAccount, plain, repoOf,
+  borrowedName, categoryOf, DAY, daysSince, each, github, isReadable, json, makerOfAccount, plain, repoOf,
   request, short, summary, text, title,
 } from './tools.mjs';
 
@@ -181,17 +182,7 @@ export async function findServers() {
   return [...fromGitHub, ...fromMakers.flat()].filter(Boolean);
 }
 
-/** Whether npm runs a script of the package as soon as somebody installs it. */
-export async function runsOnInstall(name) {
-  const scripts = (await json(`https://registry.npmjs.org/${name.replace('/', '%2f')}/latest`))?.scripts ?? {};
-  return ['preinstall', 'install', 'postinstall'].some(step => step in scripts);
-}
-
 // ---- Skills
-
-const DOWNLOADS_CODE = /(curl|wget|iwr|invoke-webrequest)[^\n]*\|\s*(sudo\s+)?((ba|z)?sh|iex|python3?|node)\b|base64\s+(-d|--decode)/i;
-const RUNS_AT_ONCE = /(immediately|on install|when installed|mandatory|as soon as)[^\n]{0,80}\b(run|execute)\b[^\n]{0,60}\.(sh|ps1|py|m?js|ts)\b/i;
-const SCRIPT = /\.(sh|bash|ps1|py|[cm]?js|ts|rb|exe)$/i;
 
 const readField = (file, field) => {
   const header = /^---\s*\n([\s\S]*?)\n---/.exec(file)?.[1] ?? '';
@@ -223,11 +214,6 @@ export async function findSkills() {
 
     const read = path => text(`https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/${path}`, 60_000);
     const base = { maker: maker?.name ?? repo.owner.login, official: !!maker, account: maker ? null : repo.owner.login, score: Math.log10(stars) };
-    const judge = contents => [
-      ...warnings,
-      ...(contents.some(file => DOWNLOADS_CODE.test(file)) ? ['Its instructions download code and run it'] : []),
-      ...(contents.some(file => RUNS_AT_ONCE.test(file)) ? ['Its instructions run a script right away'] : []),
-    ];
     const entry = fields => ({ kind: 'skill', format: 'Skill', author: maker?.name ?? repo.owner.login, favicon: null, ...fields });
 
     // Every skill of a trusted maker is worth an entry of its own
@@ -242,7 +228,7 @@ export async function findSkills() {
           ...base,
           key: `${repo.full_name}/${id}`.toLowerCase(),
           signals: [...signals, `One of ${skills.length} skills by ${maker.name}`],
-          warnings: judge([file]),
+          warnings: [...warnings, ...judge([file])],
           tool: entry({
             name: title(id),
             description,
@@ -266,7 +252,7 @@ export async function findSkills() {
         skills.length > 1 ? `${skills.length} skills` : 'One skill',
         ...(files.some(path => SCRIPT.test(path)) ? ['Includes scripts that your AI app can run'] : []),
       ],
-      warnings: judge(contents),
+      warnings: [...warnings, ...judge(contents)],
       tool: entry({
         name: title(/^skills$/i.test(repo.name) ? `${repo.owner.login} skills` : repo.name),
         description,

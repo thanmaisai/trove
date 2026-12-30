@@ -1,41 +1,16 @@
 /**
  * Looks for popular apps, MCP servers and skills, and saves the best ones for the admin to review.
- * Needs the GitHub command line tool and `unzip`. Design: Docs/superpowers/specs/2026-12-30-weekly-suggestions-design.md
+ * Needs the GitHub command line tool and `unzip`. Design: docs/specs/2026-12-30-weekly-suggestions-design.md
  *
  *   node scripts/suggestions/run.mjs            saves the list
  *   node scripts/suggestions/run.mjs --dry-run  prints it instead, and needs no secret key
  */
-import { appendFile } from 'node:fs/promises';
 import { findApps, siteAge } from './apps.mjs';
 import { LIST_SIZE, PER_MAKER } from './config.mjs';
-import { findServers, findSetup, findSkills, runsOnInstall } from './projects.mjs';
-import { daysSince, each, github, hostOf, repoOf, request, sameName } from './tools.mjs';
-
-const DRY_RUN = process.argv.includes('--dry-run');
-const URL_BASE = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || (DRY_RUN && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-if (!URL_BASE || !KEY) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
-
-async function database(path, options = {}) {
-  const response = await request(`${URL_BASE}/rest/v1/${path}`, {
-    ...options,
-    // Only the older keys are tokens that also go into this header
-    headers: { apikey: KEY, ...(KEY.startsWith('eyJ') && { Authorization: `Bearer ${KEY}` }), 'Content-Type': 'application/json', ...options.headers },
-  });
-  if (!response.ok) throw new Error(`The database answered ${response.status}: ${await response.text()}`);
-  return response;
-}
-
-/** Every row, because the database hands out 1,000 at a time. */
-async function readAll(path) {
-  const rows = [];
-  for (let size = 1000; size === 1000; ) {
-    const page = await (await database(`${path}&order=id&limit=1000&offset=${rows.length}`)).json();
-    rows.push(...page);
-    size = page.length;
-  }
-  return rows;
-}
+import { DRY_RUN, output, readAll, save } from './database.mjs';
+import { findServers, findSetup, findSkills } from './projects.mjs';
+import { isReachable, runsOnInstall, scan } from './safety.mjs';
+import { categoryOf, daysSince, each, github, hostOf, repoOf, sameName } from './tools.mjs';
 
 const sameAddress = url => (url ?? '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[/#?]+$/, '');
 
@@ -79,32 +54,47 @@ function choose(groups, size) {
 
 /** The slower checks, only for what made it onto the list. Returns null for a dead link. */
 async function inspect({ tool, official, account, host, npm, server, warnings, signals, score }) {
-  const [page, owner, age, installs, setup] = await Promise.all([
-    request(tool.url).then(response => (response.body?.cancel(), response.status)).catch(() => 0),
+  const [isAlive, owner, age, installs, setup, safety] = await Promise.all([
+    isReachable(tool.url),
     account && github(`users/${account}`),
     host && siteAge(host),
     npm && runsOnInstall(npm),
     tool.kind === 'mcp' ? findSetup(server, tool.author) : {},
+    scan(tool),
   ]);
-  if ([0, 404, 410].includes(page) || !tool.url.startsWith('https://')) return null;
+  if (!isAlive || !tool.url.startsWith('https://')) return null;
 
-  const found = [...warnings];
+  const found = [...warnings, ...(safety?.warnings ?? [])];
   if (owner && daysSince(owner.created_at) < 90) found.push(`The GitHub account is only ${Math.round(daysSince(owner.created_at))} days old`);
   if (age !== null && age < 180) found.push(`The website name was registered only ${Math.round(age)} days ago`);
   if (installs) found.push('Runs a script when it is installed');
   return {
     url: tool.url,
-    tool: { ...tool, ...setup },
+    // What the admin approves also becomes the first safety check of the entry
+    tool: { ...tool, ...setup, ...(safety && { safety }) },
     verdict: found.length ? 'check' : official ? 'official' : 'good',
     signals,
-    warnings: found,
+    warnings: [...new Set(found)],
     score: Math.round(score * 100) / 100,
+  };
+}
+
+/** Adds the same checks to what a visitor suggested. It always stays under "Check first". */
+async function inspectVisitor({ url, tool, signals }) {
+  const [isAlive, safety] = await Promise.all([isReachable(url), scan(tool)]);
+  return {
+    url,
+    tool: { ...tool, category: categoryOf(`${tool.name} ${tool.description}`), ...(safety && { safety }) },
+    verdict: 'check',
+    signals,
+    warnings: [...(isAlive ? [] : ['The link does not work']), ...(safety?.warnings ?? [])],
+    score: 0,
   };
 }
 
 const [tools, suggestions] = await Promise.all([
   readAll('ai_tools?select=id,kind,name,url,address,command'),
-  DRY_RUN ? [] : readAll('tool_suggestions?select=id,url,status'),
+  DRY_RUN ? [] : readAll('tool_suggestions?select=id,url,status,sent_by,tool,signals'),
 ]);
 const waiting = suggestions.filter(({ status }) => status === 'waiting');
 const reviewed = suggestions.filter(({ status }) => status !== 'waiting');
@@ -125,22 +115,19 @@ if (groups.every(group => group.length === 0)) throw new Error('No source found 
 const waitingUrls = new Set(waiting.map(({ url }) => url));
 const seenAgain = groups.flat().filter(({ tool }) => waitingUrls.has(tool.url));
 const isNew = ({ tool }) => !waitingUrls.has(tool.url);
-const chosen = choose(groups.map(group => group.filter(isNew)), Math.max(0, LIST_SIZE - waiting.length));
-const list = (await each([...seenAgain, ...chosen], inspect)).filter(Boolean);
-const added = list.filter(({ url }) => !waitingUrls.has(url)).length;
+const chosen = choose(groups.map(group => group.filter(isNew)), Math.max(0, LIST_SIZE - waiting.filter(({ sent_by }) => !sent_by).length));
+const found = (await each([...seenAgain, ...chosen], inspect)).filter(Boolean);
+const added = found.filter(({ url }) => !waitingUrls.has(url)).length;
+const foundUrls = new Set(found.map(({ url }) => url));
+const fromVisitors = waiting.filter(({ url, sent_by, tool }) => sent_by && !tool.safety && !foundUrls.has(url));
+const list = [...found, ...(await each(fromVisitors, inspectVisitor)).filter(Boolean)];
 
 if (DRY_RUN) {
   console.log(JSON.stringify(list, null, 2));
 } else {
-  if (list.length) {
-    // The status is left out, so a row that is reviewed right now stays reviewed
-    await database('tool_suggestions?on_conflict=url', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(list),
-    });
-  }
+  // The status is left out, so a row that is reviewed right now stays reviewed
+  await save('tool_suggestions', 'url', list);
   const total = waiting.length + added;
   console.log(`${added} new suggestions, ${total} waiting`);
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `waiting=${total}\n`);
+  await output('waiting', total);
 }

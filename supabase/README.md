@@ -44,13 +44,20 @@ in the table `ai_tool_updates`, which only the admin can read. An AI agent with 
 that table. "Copy request" on the admin page gives you the text to send to it.
 
 A weekly job puts popular apps, MCP servers and skills into `tool_suggestions`. Nothing in it is public until the admin
-ticks it at `/admin/suggestions`. See "Weekly Suggestions" in `DEPLOYMENT.md` for the setup.
+ticks it at `/admin/suggestions`. See "Weekly job" in `docs/deployment.md` for the setup.
+
+Signed-in visitors can suggest entries at `/suggest`, which join the same list under "Check first", and report problems,
+which show up at `/admin/reports`. Nobody can send more than 10 of each in a day.
+
+The job also checks the entries that are public already and keeps the result in `tool_checks`: who made it, whether a
+skill brings scripts, known warning signs, and whether the link works. Dead links and changed skills join
+`ai_tool_updates`. Deleting a row there also approves the new files of a skill.
 
 ### 3. Environment Variables
 
 1. Copy the `.env.example` file to `.env.local` in the root of your project
 2. Fill in the Supabase URL and anon key from your Supabase project settings
-3. For the migration script, also add the service role key (keep this secure and never expose it in client-side code)
+3. Only to run the weekly job by hand, also add the service role key (keep this secure and never expose it in client-side code)
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
@@ -59,18 +66,9 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ```
 
-### 4. Data Migration
+### 4. Entries
 
-To migrate your existing AI tools data to Supabase:
-
-1. Make sure your `.env.local` file is set up correctly
-2. Run the migration script:
-
-```bash
-npm run migrate
-```
-
-This will transfer all tools from the static data file to your Supabase database.
+Add entries on the admin page, or let the weekly job suggest some. Without a database the site shows the bundled list.
 
 ## Security Considerations
 

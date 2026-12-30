@@ -1,4 +1,4 @@
-import type { IconName } from '@/components/icon';
+import type { IconName } from '@/components/ui/icon';
 
 const ICONS: Record<string, IconName> = {
   Chatbot: 'chat',

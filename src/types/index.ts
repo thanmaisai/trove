@@ -45,6 +45,22 @@ export interface AITool {
   /** The official page this entry was last compared with, and when. */
   source_url?: string | null;
   checked_at?: string | null;
+  /** What the weekly check found. Empty until the first one. */
+  safety?: SafetyCheck | null;
+}
+
+/** See the table tool_checks in supabase/schema.sql. */
+export interface SafetyCheck {
+  scanned_at: string;
+  /** The known maker that the link belongs to. Empty when nobody confirmed who is behind it. */
+  maker: string | null;
+  /** Skills: whether scripts come with it. Empty when the files could not be read. */
+  has_scripts: boolean | null;
+  warnings: string[];
+  /** Its files are not the ones that the admin approved. */
+  changed: boolean;
+  /** How many checks in a row could not reach the link. */
+  failures: number;
 }
 
 /** An entry as the admin sees it. `update` is filled in while the entry still needs details. */
@@ -64,6 +80,17 @@ export interface Suggestion {
   /** Why it was suggested, for example "65K stars on GitHub". */
   signals: string[];
   warnings: string[];
+}
+
+export type ReportReason = 'link' | 'price' | 'setup' | 'unsafe' | 'other';
+
+/** What a visitor says is wrong with an entry. */
+export interface Report {
+  id: string;
+  reason: ReportReason;
+  note: string | null;
+  sent_at: string;
+  tool: AITool;
 }
 
 /** The lists that the admin can choose from. */

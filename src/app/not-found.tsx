@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BrandMark } from '@/components/brand-mark';
-import { MotionStage } from '@/components/motion-stage';
-import { ToolLogo } from '@/components/tool-logo';
+import { BrandMark } from '@/components/ui/brand-mark';
+import { MotionStage } from '@/components/ui/motion-stage';
+import { ToolLogo } from '@/components/tool/tool-logo';
 import { aiTools } from '@/data/tools';
 
 export const metadata: Metadata = { title: 'Page not found' };

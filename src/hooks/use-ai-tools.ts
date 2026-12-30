@@ -6,13 +6,15 @@ import {
   getFacets,
   getKindCounts,
   getNewTools,
+  getSimilarTools,
   getToolsByIds,
   getToolsPage,
   type KindCounts,
   toolKeys,
   type ToolsQuery,
-} from '@/services/aiToolsService';
-import type { Kind } from '@/types';
+  UUID,
+} from '@/services/ai-tools';
+import type { AITool, Kind } from '@/types';
 
 const TEN_MINUTES = 10 * 60 * 1000;
 
@@ -67,6 +69,16 @@ export function useFacets(kind: Kind) {
 export function useFavoriteKinds(): Kind[] {
   const counts = useKindCounts({ favorites: true });
   return counts ? ALL_KINDS.filter(kind => counts[kind] > 0) : [];
+}
+
+/** Entries that could replace this one. Websites and the bundled list have none. */
+export function useSimilarTools({ id, kind }: AITool) {
+  return useQuery({
+    queryKey: ['ai-tools', 'similar', id],
+    queryFn: () => getSimilarTools(id),
+    enabled: kind !== 'site' && UUID.test(id),
+    staleTime: TEN_MINUTES,
+  });
 }
 
 export function useToolsByIds(ids: string[]) {

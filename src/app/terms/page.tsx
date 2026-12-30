@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TextPage } from '@/components/text-page';
+import { TextPage } from '@/components/layout/text-page';
 
 export const metadata: Metadata = { title: 'Terms of service' };
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { HydrationBoundary } from '@tanstack/react-query';
-import { FavoriteTools } from '@/components/favorite-tools';
-import { SavedTabs } from '@/components/saved-tabs';
+import { FavoriteTools } from '@/components/browse/favorite-tools';
+import { SavedTabs } from '@/components/browse/saved-tabs';
 import { prefetchTools } from '@/services/prefetch';
 
 export const metadata: Metadata = {

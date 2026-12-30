@@ -1,4 +1,4 @@
-import type { IconName } from '@/components/icon';
+import type { IconName } from '@/components/ui/icon';
 import type { AITool, Kind } from '@/types';
 
 interface KindInfo {

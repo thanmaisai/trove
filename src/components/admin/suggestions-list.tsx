@@ -2,9 +2,9 @@
 
 import { MouseEvent, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Icon } from '@/components/icon';
-import { closeModal, Modal } from '@/components/modal';
-import { ToolLogo } from '@/components/tool-logo';
+import { Icon } from '@/components/ui/icon';
+import { closeModal, Modal } from '@/components/ui/modal';
+import { ToolLogo } from '@/components/tool/tool-logo';
 import { useSnackbar } from '@/context/snackbar-context';
 import { sendAdminRequest } from '@/hooks/use-admin-entry';
 import { SUGGESTIONS_KEY, useSuggestions } from '@/hooks/use-suggestions';

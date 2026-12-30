@@ -1,0 +1,45 @@
+@keyframes ripple {
+  70% { opacity: 0.12; }
+  to { transform: scale(1); opacity: 0; }
+}
+@keyframes progress {
+  from { background-position: -70% 0; }
+  to { background-position: 170% 0; }
+}
+@keyframes pulse {
+  50% { opacity: 0.5; }
+}
+@keyframes appear {
+  from { opacity: 0; }
+}
+@keyframes enter {
+  from { translate: var(--enter); }
+}
+@keyframes shimmer {
+  from { background-position: 200vw 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(48px) scale(0.92); }
+}
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(72px) scale(0.94); }
+}
+@keyframes spin {
+  to { rotate: 1turn; }
+}
+@keyframes pop {
+  from { scale: 0; }
+}
+@keyframes fling {
+  /* From the gem, which sits a little above the middle */
+  from { translate: calc((50 - var(--x)) * 1cqw) calc((34 - var(--y)) * 1cqh); rotate: -200deg; }
+}
+@keyframes float-x {
+  from { translate: -16px 0; }
+  to { translate: 16px 0; }
+}
+@keyframes float-y {
+  from { translate: 0 14px; rotate: -7deg; }
+  to { translate: 0 -14px; rotate: 7deg; }
+}

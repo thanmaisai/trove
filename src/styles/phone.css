@@ -1,0 +1,70 @@
+@layer components {
+  /* Phones: the page itself scrolls, with a bottom bar in place of the side rail */
+  @media (max-width: 599px) {
+    /* Keeps focused elements clear of the bar */
+    html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    body { background: var(--panel); }
+    .app { overflow-x: clip; display: flex; flex-direction: column; height: auto; min-height: 100dvh; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .app-top { position: sticky; top: 0; z-index: 10; flex: none; height: 64px; padding: 0 8px 0 16px; background: var(--panel); }
+    /* The page fades out behind the bar */
+    .app::after { content: ""; position: fixed; inset: auto 0 0; z-index: 9; height: calc(108px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--panel) 75%); pointer-events: none; }
+    /*
+     * A floating bar of icons, where the current page also shows its name. Its size never changes:
+     * one pill glides below the icons, and the icons after it make room for the name. Only translate
+     * and opacity change, so the browser can animate without laying out the page again.
+     */
+    .app-nav { --item: clamp(44px, 13.5vw, 56px); --name: 3.5em; position: fixed; inset: auto 0 calc(12px + env(safe-area-inset-bottom)); z-index: 10; flex-direction: row; gap: 0; width: calc(5 * var(--item) + var(--name) + 12px); margin: 0 auto; padding: 6px; border-radius: 32px; background: var(--surface-container-high); box-shadow: var(--shadow-3); font-size: 0.875rem; }
+    .nav-pill { display: block; position: absolute; left: 6px; top: 6px; width: calc(var(--item) + var(--name)); height: 48px; border-radius: 24px; background: var(--secondary-container); translate: calc(var(--active) * var(--item)) 0; }
+    .app-nav[data-active="false"] .nav-pill { opacity: 0; }
+    .nav-item { position: relative; display: block; flex: none; width: var(--item); height: 48px; border-radius: 24px; font-size: inherit; letter-spacing: 0.1px; }
+    .nav-item[aria-current] { width: calc(var(--item) + var(--name)); margin-right: calc(-1 * var(--name)); }
+    .nav-item[aria-current] ~ .nav-item { translate: var(--name) 0; }
+    /* On a page that is not in the bar, the icons share the space of the name */
+    .app-nav[data-active="false"] .nav-item { translate: calc(var(--index) * var(--name) / 4) 0; }
+    .nav-item:focus-visible { outline: 3px solid var(--secondary); outline-offset: 0; }
+    .nav-item:focus-visible .nav-indicator { outline: none; }
+    .nav-indicator, .nav-item[aria-current] .nav-indicator { width: var(--item); height: 48px; border-radius: 24px; background: none; }
+    .nav-label { position: absolute; inset: 0 auto 0 calc(var(--item) / 2 + 12px); display: grid; place-items: center; width: calc(var(--item) / 2 + var(--name) - 20px); color: var(--on-secondary-container); white-space: nowrap; pointer-events: none; opacity: 0; translate: -8px 0; }
+    .nav-item[aria-current] .nav-label { opacity: 1; translate: 0 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      /* The pill, the icons and the name share one curve, so that they move as one */
+      .nav-pill, .nav-item, .nav-label { transition: translate 0.4s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.12s linear; will-change: translate; }
+      .nav-item[aria-current] .nav-label { transition: translate 0.4s cubic-bezier(0.3, 0, 0.1, 1), opacity 0.2s linear 0.12s; }
+    }
+    /* A bar holds five items at most, so this one is in the account menu only */
+    .nav-item[href="/admin"] { display: none; }
+    .app-main { flex: 1; display: flex; flex-direction: column; margin: 0; border-radius: 0; overflow: visible; }
+    .route { --enter: 32px 0; flex: 1; min-height: 0; }
+    .route[data-enter="back"] { --enter: -32px 0; }
+    .page { padding: 16px 16px 24px; }
+    .display { font-size: 2rem; line-height: 2.5rem; }
+    .toolbar { top: 64px; margin: 0 -16px 4px; padding: 8px 0; }
+    .toolbar .chips { flex-wrap: nowrap; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+    .list-start { scroll-margin-top: 116px; }
+    /* The list of a chip becomes a bottom sheet */
+    .menu { --from: 0 100%; inset: auto 0 0; width: 100%; max-width: none; max-height: 75dvh; margin: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; }
+    .menu::backdrop { background: #00000052; }
+    .menu-item { min-height: 52px; }
+    .filters { flex-wrap: nowrap; justify-content: start; margin: 0 -16px 16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+    .tool-grid { gap: 8px; }
+    .page-intro { margin-bottom: 16px; }
+    .page-footer { margin-top: 28px; }
+    /* A shelf scrolls sideways, and the edge of the next card shows that there is more */
+    .shelves { gap: 28px; margin-top: 28px; }
+    .shelf-head { margin-bottom: 12px; }
+    .shelf-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(82%, 300px); gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+    .shelf-grid > * { scroll-snap-align: start; }
+    .search[data-open="true"] { position: fixed; inset: 0; z-index: 20; border-radius: 0; box-shadow: none; }
+    .search[data-open="true"] .search-results { flex: 1; max-height: none; overscroll-behavior: contain; }
+    .search[data-open="true"] .search-back { display: grid; }
+    .search[data-open="true"] .search-icon { display: none; }
+    .snackbar, .review-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .about { gap: 64px; }
+    .bento-card { padding: 24px; }
+    /* The text takes the full width, so only the logos above and below it stay */
+    .lost-item .tool-logo { scale: 0.8; }
+    .lost-item[data-side="true"] { display: none; }
+    .sign-in { place-items: start stretch; padding: 0; background: var(--panel); }
+    .sign-in-card { grid-template-columns: 1fr; padding: 24px; border-radius: 0; }
+  }
+}

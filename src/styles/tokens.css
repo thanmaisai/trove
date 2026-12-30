@@ -1,0 +1,45 @@
+/*
+ * Material 3 design tokens (https://m3.material.io).
+ * Colors are the blue and neutral roles; every size below follows Google's published component tokens.
+ */
+:root {
+  color-scheme: light dark;
+  --primary: light-dark(#0b57d0, #a8c7fa);
+  --on-primary: light-dark(#ffffff, #062e6f);
+  --primary-container: light-dark(#d3e3fd, #0842a0);
+  --on-primary-container: light-dark(#041e49, #d3e3fd);
+  --secondary: light-dark(#00639b, #7fcfff);
+  --secondary-container: light-dark(#c2e7ff, #004a77);
+  --on-secondary-container: light-dark(#001d35, #c2e7ff);
+  --error: light-dark(#b3261e, #f2b8b5);
+  --error-container: light-dark(#f9dedc, #8c1d18);
+  --on-error-container: light-dark(#410e0b, #f9dedc);
+  --on-surface: light-dark(#1f1f1f, #e3e3e3);
+  --on-surface-variant: light-dark(#444746, #c4c7c5);
+  --outline: light-dark(#747775, #8e918f);
+  --outline-variant: light-dark(#c4c7c5, #444746);
+  --surface-container-low: light-dark(#f8fafd, #1b1b1b);
+  --surface-container: light-dark(#f0f4f9, #1e1f20);
+  --surface-container-high: light-dark(#e9eef6, #282a2c);
+  --inverse-surface: light-dark(#303030, #e3e3e3);
+  --inverse-on-surface: light-dark(#f2f2f2, #303030);
+  --inverse-primary: light-dark(#a8c7fa, #0b57d0);
+  /* The main panel that content sits on */
+  --panel: light-dark(#ffffff, #131314);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Overshoots a little and settles */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --shadow-3: 0 1px 3px #0004, 0 4px 8px 3px #00000026;
+}
+
+/* A choice made with the theme button. Without one, the device decides */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: var(--font-google-sans), Roboto, system-ui, sans-serif;
+  --color-primary: var(--primary);
+  --color-muted: var(--on-surface-variant);
+  --color-container: var(--surface-container);
+}

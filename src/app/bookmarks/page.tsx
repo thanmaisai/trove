@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { SavedTabs } from '@/components/saved-tabs';
-import { SavedTools } from '@/components/saved-tools';
+import { SavedTabs } from '@/components/browse/saved-tabs';
+import { SavedTools } from '@/components/browse/saved-tools';
 
 export const metadata: Metadata = { title: 'Saved' };
 

@@ -2,11 +2,11 @@
 
 import { MouseEvent, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Icon } from '@/components/icon';
-import { Chip, ChipRow } from '@/components/chip';
-import { InfiniteScrollTrigger } from '@/components/infinite-scroll-trigger';
-import { closeModal, Modal } from '@/components/modal';
-import { ToolLogo } from '@/components/tool-logo';
+import { Icon } from '@/components/ui/icon';
+import { Chip, ChipRow } from '@/components/ui/chip';
+import { InfiniteScrollTrigger } from '@/components/ui/infinite-scroll-trigger';
+import { closeModal, Modal } from '@/components/ui/modal';
+import { ToolLogo } from '@/components/tool/tool-logo';
 import { useSnackbar } from '@/context/snackbar-context';
 import { sendAdminRequest, useFavorite } from '@/hooks/use-admin-entry';
 import { useCopy } from '@/hooks/use-copy';

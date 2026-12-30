@@ -9,7 +9,7 @@ import {
   loadToolsPage,
   toolKeys,
   type ToolsQuery,
-} from '@/services/aiToolsService';
+} from '@/services/ai-tools';
 import type { Database } from '@/types/database';
 import type { Kind } from '@/types';
 

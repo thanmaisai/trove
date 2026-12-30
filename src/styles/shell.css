@@ -1,0 +1,39 @@
+@layer components {
+  /* App frame */
+  .app { --sheet: var(--panel); display: grid; grid-template: "top top top" 64px "nav main sheet" minmax(0, 1fr) / 80px minmax(0, 1fr) auto; height: 100dvh; }
+  .skip-link { position: fixed; top: 12px; left: 12px; z-index: 30; }
+  .skip-link:not(:focus) { translate: 0 -80px; }
+  .app-top { grid-area: top; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 22px; }
+  .app-nav { grid-area: nav; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 12px; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1rem; font-weight: 500; letter-spacing: 0.5px; }
+  .nav-indicator { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; transition: background-color 0.2s; }
+  /* Both icons are always there, so that the filled one can fade in */
+  .nav-icon { grid-area: 1 / 1; transition: opacity 0.2s linear; }
+  .nav-icon-active, .nav-item[aria-current] .nav-icon { opacity: 0; }
+  .nav-item[aria-current] .nav-icon-active { opacity: 1; }
+  /* The sliding pill of the bar on phones */
+  .nav-pill { display: none; }
+  /* The focus ring follows the pill instead of drawing a box around the label as well */
+  .nav-item:focus-visible { outline: none; }
+  .nav-item:focus-visible .nav-indicator { outline: 3px solid var(--secondary); outline-offset: 0; }
+  .nav-item[aria-current] { color: var(--on-surface); }
+  .nav-item[aria-current] .nav-indicator { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .app-main { grid-area: main; min-width: 0; margin: 0 16px 16px 0; border-radius: 16px; background: var(--panel); overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+  /* Holds the page, which slides in along the navigation: up and down next to the rail, sideways above the bar on phones */
+  .route { --enter: 0 24px; display: flex; flex-direction: column; min-height: 100%; }
+  .route[data-enter="back"] { --enter: 0 -24px; }
+  .route[data-enter="fade"] { --enter: 0 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .route[data-enter] { animation: appear 0.2s linear backwards, enter 0.35s cubic-bezier(0.05, 0.7, 0.1, 1) backwards; }
+    /* Only shows when the next page takes a moment */
+    .route[data-leaving="true"] { opacity: 0.4; transition: opacity 0.2s linear 0.12s; }
+  }
+  .page { width: 100%; max-width: 1208px; margin: 0 auto; padding: 40px 24px 32px; }
+
+  .account-menu { position: fixed; inset: 60px 16px auto auto; width: min(360px, calc(100vw - 32px)); padding: 8px; border-radius: 28px; background: var(--surface-container-high); color: var(--on-surface); box-shadow: var(--shadow-3); }
+  .account-menu-list { display: grid; gap: 2px; border-radius: 20px; overflow: hidden; }
+  .account-menu-list > * { background: var(--panel); }
+  .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 1rem; font-weight: 500; overflow: hidden; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar-large { width: 80px; height: 80px; font-size: 2.25rem; }
+}

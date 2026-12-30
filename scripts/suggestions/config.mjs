@@ -5,6 +5,11 @@ export const LIST_SIZE = 20;
 /** The most entries of one maker in a week, so that one company does not fill the list. */
 export const PER_MAKER = 2;
 
+/** The most entries that the weekly check looks at in one run, the longest unchecked first. */
+export const LINK_CHECKS = 3_000;
+/** The most of them that need GitHub, which allows 1,000 questions an hour and is also asked for new entries. */
+export const GITHUB_CHECKS = 300;
+
 export const BARS = {
   serverStars: 2_000,
   skillStars: 5_000,
@@ -40,13 +45,13 @@ export const MAKERS = [
   { name: 'Notion', github: ['makenotion'], sites: ['notion.com'] },
   { name: 'Figma', github: ['figma'], sites: ['figma.com'] },
   { name: 'Linear', github: ['linear'], sites: ['linear.app'] },
-  { name: 'Sentry', github: ['getsentry'], sites: ['sentry.io'] },
+  { name: 'Sentry', github: ['getsentry'], sites: ['sentry.io', 'sentry.dev'] },
   { name: 'Cloudflare', github: ['cloudflare'], sites: ['cloudflare.com'] },
   { name: 'Hugging Face', github: ['huggingface'], sites: ['huggingface.co'] },
   { name: 'NVIDIA', github: ['nvidia'], sites: ['nvidia.com'] },
   { name: 'AWS', github: ['aws', 'awslabs'], sites: ['amazon.com'] },
   { name: 'Atlassian', github: ['atlassian'], sites: ['atlassian.com'] },
-  { name: 'Upstash', github: ['upstash'], sites: ['upstash.com'] },
+  { name: 'Upstash', github: ['upstash'], sites: ['upstash.com', 'context7.com'] },
   { name: 'Firecrawl', github: ['firecrawl'], sites: ['firecrawl.dev'] },
   { name: 'Apify', github: ['apify'], sites: ['apify.com'] },
   { name: 'MongoDB', github: ['mongodb', 'mongodb-js'], sites: ['mongodb.com'] },
