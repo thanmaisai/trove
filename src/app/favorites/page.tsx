@@ -7,6 +7,7 @@ import { prefetchTools } from '@/services/prefetch';
 export const metadata: Metadata = {
   title: 'Developer favorites',
   description: 'Favorite things from across the web, picked by the developer of Trove.',
+  alternates: { canonical: '/favorites' },
 };
 
 export default async function FavoritesPage() {

@@ -1,7 +1,7 @@
 {
   "name": "Trove",
   "short_name": "Trove",
-  "description": "A curated collection of AI tools across various categories",
+  "description": "A hand-picked directory of AI apps, MCP servers, prompts and skills",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -1,6 +1,6 @@
 # Trove
 
-A curated collection of AI apps, MCP servers, prompts and skills with a clean, minimal UI and excellent user experience.
+A hand-picked directory of AI apps, MCP servers, prompts and skills. Live at [trove-hub.vercel.app](https://trove-hub.vercel.app).
 
 ## Features
 

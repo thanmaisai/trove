@@ -1,10 +1,7 @@
 /* TEAM */
-Developer: HyperFox
+Developer: Thanmai Sai
 GitHub: @thanmaisai
-Location: Earth
 
 /* SITE */
-Last update: 2024-11-01
-Standards: HTML5, CSS3, JavaScript
-Components: Next.js, React, Tailwind CSS, Framer Motion
-Software: Visual Studio Code, Git
+Standards: HTML, CSS, TypeScript
+Components: Next.js, React, Tailwind CSS, Supabase

@@ -1,15 +1,21 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { HomeBrowser, HomeView } from '@/components/browse/home-browser';
+import { JsonLd } from '@/components/ui/json-ld';
 import { KIND_LIST } from '@/lib/kinds';
+import { siteData } from '@/lib/structured-data';
 import { prefetchTools } from '@/services/prefetch';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function Home() {
   const home = await prefetchTools({ lists: [{ favorites: true }], newest: true, facets: KIND_LIST });
   return (
     <div className="page">
-      <h1 className="display mb-6 text-center">Find the right AI tool</h1>
+      <JsonLd data={siteData()} />
+      <h1 className="display mb-6 text-center">Find AI apps, MCP servers and skills</h1>
       <HydrationBoundary state={home}>
         <Suspense
           fallback={

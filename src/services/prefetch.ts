@@ -7,11 +7,12 @@ import {
   loadKindCounts,
   loadNewTools,
   loadToolsPage,
+  PAGE_SIZE,
   toolKeys,
   type ToolsQuery,
 } from '@/services/ai-tools';
 import type { Database } from '@/types/database';
-import type { Kind } from '@/types';
+import type { AITool, Kind } from '@/types';
 
 /** Everything the pages keep from the database. The admin API clears it after a change. */
 export const TOOLS_TAG = 'tools';
@@ -60,4 +61,13 @@ export async function prefetchTools({ lists = [], newest = false, facets = [], c
     ]);
   }
   return dehydrate(client);
+}
+
+/** The first entries of a list, for structured data and /llms.txt. Empty when they cannot be loaded. */
+export async function listTools(query: ToolsQuery, pageSize = PAGE_SIZE): Promise<AITool[]> {
+  if (!db) return [];
+  return loadToolsPage(db, null, query, pageSize).then(
+    page => page.tools,
+    () => []
+  );
 }

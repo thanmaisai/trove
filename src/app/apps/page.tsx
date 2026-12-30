@@ -3,7 +3,7 @@ import { KindPage } from '@/components/browse/kind-page';
 
 export const metadata: Metadata = {
   title: 'AI apps',
-  description: 'AI apps for writing, images, video, code and search, with their prices and student offers.',
+  description: 'Hand-picked AI apps for writing, images, video, code and search. Compare prices, find free plans and student offers.',
   alternates: { canonical: '/apps' },
 };
 

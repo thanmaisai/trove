@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { TextPage } from '@/components/layout/text-page';
 
-export const metadata: Metadata = { title: 'Privacy policy' };
+export const metadata: Metadata = {
+  title: 'Privacy policy',
+  description: 'What Trove stores about you, with and without an account.',
+  alternates: { canonical: '/privacy' },
+};
 
 export default function PrivacyPage() {
   return (

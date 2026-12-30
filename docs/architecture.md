@@ -77,6 +77,15 @@ Neither of them can change `ai_tools`. See [deployment.md](deployment.md) for th
 Google's own button returns a token, and Supabase turns it into a session. `src/proxy.ts` keeps the session cookie fresh.
 It does not protect pages: the admin pages and the admin API check the role themselves.
 
+## Being found
+
+- Titles and descriptions are in the `metadata` of each page. Shared links use them too, with the picture from
+  `opengraph-image.tsx`, drawn by `src/lib/share-image.tsx`.
+- `src/lib/structured-data.ts` repeats what a page shows in schema.org's words. It never says more than the page.
+- `/llms.txt` lists the newest entries as plain text for AI assistants. Google Search does not use it.
+- In `public`, the `google….html` file proves to Search Console who owns the site, and the `.txt` file named after its own
+  content does the same for IndexNow, which tells Bing and others about changed pages. Both are public by design. Keep them.
+
 ## Styles
 
 `src/app/globals.css` imports the files of `src/styles` in order, and a later file wins. `phone.css` therefore comes

@@ -13,10 +13,13 @@ import { SocialLogo, type SocialName } from '@/components/ui/social-logo';
 import { ToolLogo } from '@/components/tool/tool-logo';
 import { aiTools } from '@/data/tools';
 import { getPosts } from '@/lib/medium';
+import { JsonLd } from '@/components/ui/json-ld';
+import { developerData } from '@/lib/structured-data';
 
 export const metadata: Metadata = {
   title: 'About',
   description: 'What Trove is, how it works, and who built it.',
+  alternates: { canonical: '/about' },
 };
 
 const HEADLINE = 'The AI tools worth keeping, all in one place.';
@@ -33,7 +36,7 @@ const PRINCIPLES: { icon: IconName; shape: ShapeName; tone: Tone; title: string;
     shape: 'cookie',
     tone: 'strong',
     title: 'Picked by hand',
-    text: 'Apps, MCP servers and skills are added one at a time, each with a short note on what it does.',
+    text: 'A person approves every app, MCP server and skill before it goes live, each with a short note on what it does.',
   },
   {
     icon: 'check',
@@ -71,6 +74,7 @@ export default async function AboutPage() {
 
   return (
     <div className="page">
+      <JsonLd data={developerData()} />
       <div className="about">
         <MotionStage className="about-hero">
           <div>
@@ -129,7 +133,7 @@ export default async function AboutPage() {
             <div>
               <h2 className="about-title !text-[clamp(2.25rem,5cqw,3.5rem)]">Hi, I’m Thanmai Sai.</h2>
               <p className="body-large mt-4 max-w-[52ch] text-muted">
-                I’m a software engineer at Ford in Bengaluru, India, and I build software with AI. I made Trove.
+                I build things that make life easier, and sometimes try out a few crazy ideas. Trove is one of them.
               </p>
               <ul className="socials mt-8">
                 {SOCIALS.map(({ name, handle, url }) => (

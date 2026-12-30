@@ -9,6 +9,7 @@ import { BookmarksProvider } from "@/context/bookmarks-context";
 import { DetailsProvider } from "@/context/details-context";
 import { SnackbarProvider } from "@/context/snackbar-context";
 import { env, siteUrl } from "@/lib/env";
+import { DEVELOPER, SITE_DESCRIPTION } from "@/lib/structured-data";
 import { THEME_KEY } from "@/lib/theme";
 import { QueryProvider } from "@/context/query-provider";
 
@@ -36,11 +37,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     template: '%s | Trove',
-    default: 'Trove - A Curated Collection of AI Tools',
+    default: 'Trove: AI apps, MCP servers and skills, picked by hand',
   },
-  description: "A hand-picked list of AI apps, MCP servers, prompts and skills, with prices, setup steps and the day each one was checked.",
-  authors: [{ name: "Trove Team" }],
-  creator: "Trove",
+  description: SITE_DESCRIPTION,
+  authors: [{ name: DEVELOPER.name, url: DEVELOPER.url }],
+  creator: DEVELOPER.name,
   publisher: "Trove",
   applicationName: "Trove",
   formatDetection: {
@@ -48,19 +49,9 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: siteUrl,
-    title: "Trove - A Curated Collection of AI Tools",
-    description: "A hand-picked list of AI apps, MCP servers, prompts and skills.",
-    siteName: "Trove",
-  },
-  twitter: {
-    card: "summary",
-    title: "Trove - A Curated Collection of AI Tools",
-    description: "A hand-picked list of AI apps, MCP servers, prompts and skills.",
-  },
+  // Without a title and a description here, shared links use those of their own page
+  openGraph: { type: "website", locale: "en_US", siteName: "Trove" },
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

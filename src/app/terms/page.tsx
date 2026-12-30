@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { TextPage } from '@/components/layout/text-page';
 
-export const metadata: Metadata = { title: 'Terms of service' };
+export const metadata: Metadata = {
+  title: 'Terms of service',
+  description: 'The rules for using Trove, and what to know about the tools it lists.',
+  alternates: { canonical: '/terms' },
+};
 
 export default function TermsPage() {
   return (
