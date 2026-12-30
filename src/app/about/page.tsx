@@ -66,6 +66,17 @@ const PROJECTS = [
   { title: 'Avvio', text: 'Startup platform, winner of Codefury 5.0', url: 'https://github.com/thanmaisai/avvio' },
 ];
 
+/** Official badges of sites that list Trove. Add one only once its page for Trove is live. */
+const LISTED_ON = [
+  {
+    name: 'Product Hunt',
+    url: 'https://www.producthunt.com/products/trove-23',
+    badge: 'https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1391774&theme=neutral',
+    width: 250,
+    height: 54,
+  },
+];
+
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 const style = (values: Record<`--${string}`, string | number>) => values as CSSProperties;
 
@@ -164,6 +175,19 @@ export default async function AboutPage() {
               }))}
             />
           )}
+        </section>
+
+        <section className="text-center">
+          <h2 className="title-large mb-4">Find Trove on</h2>
+          <ul className="flex flex-wrap justify-center gap-4">
+            {LISTED_ON.map(({ name, url, badge, width, height }) => (
+              <li key={name}>
+                <a href={url} {...external} className="block">
+                  <Image src={badge} alt={name} width={width} height={height} unoptimized />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <footer className="flex flex-wrap justify-center gap-2">

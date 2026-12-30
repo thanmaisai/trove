@@ -2,6 +2,8 @@
 
 A hand-picked directory of AI apps, MCP servers and skills. Live at [trove-hub.vercel.app](https://trove-hub.vercel.app).
 
+[![Trove on Product Hunt](https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1391774&theme=neutral)](https://www.producthunt.com/products/trove-23)
+
 ## Features
 
 - Apps, MCP servers and skills on pages of their own, with filters such as price, student offer or no account needed
