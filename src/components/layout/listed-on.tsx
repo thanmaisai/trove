@@ -29,10 +29,11 @@ const SITES = [
   },
   {
     name: 'Findly.tools',
-    url: 'https://findly.tools',
+    // Their check looks for this exact address
+    url: 'https://findly.tools/trove?utm_source=trove&utm_medium=badge',
     badge: 'https://findly.tools/badges/findly-tools-badge-light.svg',
-    width: 139,
-    height: 44,
+    width: 175,
+    height: 55,
   },
   {
     name: 'Smol Launch',
@@ -51,7 +52,7 @@ export function ListedOn() {
         {SITES.map(({ name, url, badge, width, height }) => (
           <li key={name}>
             <a href={url} target="_blank" rel="noopener">
-              <Image src={badge} alt={name} width={width} height={height} unoptimized />
+              <Image src={badge} alt={`Trove on ${name}`} width={width} height={height} unoptimized />
             </a>
           </li>
         ))}
