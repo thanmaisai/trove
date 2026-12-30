@@ -27,6 +27,12 @@
   .favorite-badge > .shape > .icon { width: 13px; height: 13px; }
 
   .page-intro { display: grid; gap: 4px; margin-bottom: 24px; text-align: center; }
+  /* Badges of other sites: one height, whatever size they come in */
+  .listed-on { text-align: center; }
+  .page > .listed-on { margin-top: 64px; }
+  .listed-on ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
+  .listed-on a { display: block; border-radius: 10px; }
+  .listed-on img { width: auto; height: 40px; }
   .page-footer { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
   .filters { justify-content: center; margin-bottom: 28px; }
   /* Filters stay at the top while the list scrolls */

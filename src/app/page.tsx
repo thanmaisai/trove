@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HydrationBoundary } from '@tanstack/react-query';
 import { HomeBrowser, HomeView } from '@/components/browse/home-browser';
+import { ListedOn } from '@/components/layout/listed-on';
 import { JsonLd } from '@/components/ui/json-ld';
 import { KIND_LIST } from '@/lib/kinds';
 import { siteData } from '@/lib/structured-data';
@@ -27,6 +28,7 @@ export default async function Home() {
           <HomeBrowser />
         </Suspense>
       </HydrationBoundary>
+      <ListedOn />
       <footer className="page-footer">
         <Link href="/suggest" className="btn btn-text state">Suggest a tool</Link>
         <Link href="/about" className="btn btn-text state">About</Link>
