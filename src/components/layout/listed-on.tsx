@@ -42,6 +42,13 @@ const SITES = [
     width: 250,
     height: 60,
   },
+  {
+    name: 'Launchpadly',
+    url: 'https://launchpadly.co/startup/trove?ref=badge',
+    badge: 'https://launchpadly.co/embed/badges/startup/trove.svg?variant=listed-on',
+    width: 260,
+    height: 48,
+  },
 ];
 
 export function ListedOn() {
