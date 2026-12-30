@@ -40,7 +40,7 @@ export const KINDS: Record<Kind, KindInfo> = {
     title: 'Skills',
     one: 'skill',
     many: 'skills',
-    intro: 'Prompts to copy, and skills that teach your AI app a new job.',
+    intro: 'Skills that teach your AI app a new job.',
     icon: 'school',
     activeIcon: 'school-fill',
   },

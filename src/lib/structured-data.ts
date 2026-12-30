@@ -4,7 +4,7 @@ import type { AITool } from '@/types';
 /** What pages tell search engines in schema.org's words. */
 
 export const SITE_DESCRIPTION =
-  'A hand-picked directory of AI apps, MCP servers, prompts and skills. See prices, copy the setup for Claude Code, Cursor and VS Code, and save your favorites for free.';
+  'A hand-picked directory of AI apps, MCP servers and skills. See prices, copy the setup for Claude Code, Cursor and VS Code, and save your favorites for free.';
 
 export const DEVELOPER = {
   '@type': 'Person',

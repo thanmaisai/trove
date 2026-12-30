@@ -86,8 +86,8 @@ export default async function AboutPage() {
               ))}
             </h1>
             <p className="rise body-large mt-6 max-w-[44ch] text-muted" style={style({ '--i': 9 })}>
-              Trove is a hand-picked list of AI apps, MCP servers that connect them to your own tools, and prompts and
-              skills that teach them a new job.
+              Trove is a hand-picked list of AI apps, MCP servers that connect them to your own tools, and skills
+              that teach them a new job.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-2" style={style({ '--i': 11 })}>
               <Link href="/" className="btn btn-filled state">Browse Trove</Link>
@@ -170,7 +170,7 @@ export default async function AboutPage() {
           <Link href="/favorites" className="btn btn-text state">Developer favorites</Link>
           <Link href="/privacy" className="btn btn-text state">Privacy policy</Link>
           <Link href="/terms" className="btn btn-text state">Terms of service</Link>
-          <a href="https://github.com/thanmaisai/aura" {...external} className="btn btn-text state">Source code</a>
+          <a href="https://github.com/thanmaisai/trove" {...external} className="btn btn-text state">Source code</a>
         </footer>
       </div>
     </div>

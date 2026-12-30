@@ -104,16 +104,6 @@ const apps: Omit<AITool, 'kind'>[] = [
     features: ['Model hosting', 'Datasets', 'Spaces for demos']
   },
   {
-    id: '11',
-    name: 'DALL-E',
-    description: 'AI system by OpenAI that creates realistic images and art from natural language descriptions.',
-    url: 'https://openai.com/dall-e-3',
-    category: 'Image Generation',
-    tags: ['Art', 'Design', 'Creative'],
-    pricing: 'Paid',
-    features: ['Text-to-image', 'Editing', 'Variations']
-  },
-  {
     id: '12',
     name: 'GitHub Copilot',
     description: 'AI pair programmer that helps you write code faster with suggestions based on comments and context.',
@@ -188,16 +178,6 @@ const apps: Omit<AITool, 'kind'>[] = [
     features: ['Voice cloning', 'Multilingual', 'Emotional speech']
   },
   {
-    id: '19',
-    name: 'Tome',
-    description: 'AI-powered storytelling format that helps create beautiful, interactive presentations.',
-    url: 'https://tome.app',
-    category: 'Productivity',
-    tags: ['Presentations', 'Design', 'Storytelling'],
-    pricing: 'Freemium',
-    features: ['AI-generated content', 'Interactive design', 'Collaboration']
-  },
-  {
     id: '20',
     name: 'Pika Labs',
     description: 'AI video generation platform that transforms text and images into high-quality videos.',
@@ -216,16 +196,6 @@ const apps: Omit<AITool, 'kind'>[] = [
     tags: ['Design', 'Creative', 'Editing'],
     pricing: 'Freemium',
     features: ['Text-to-image', 'Image editing', 'Variations']
-  },
-  {
-    id: '22',
-    name: 'Codeium',
-    description: 'Free AI-powered code completion and chat tool for developers.',
-    url: 'https://codeium.com',
-    category: 'Development',
-    tags: ['Coding', 'Productivity', 'Autocomplete'],
-    pricing: 'Freemium',
-    features: ['Code completion', 'Code chat', 'Multiple IDEs support']
   },
   {
     id: '23',
@@ -276,16 +246,6 @@ const apps: Omit<AITool, 'kind'>[] = [
     tags: ['Design', 'Creative', 'Adobe'],
     pricing: 'Paid',
     features: ['Text-to-image', 'Style transfer', 'Creative Cloud integration']
-  },
-  {
-    id: '28',
-    name: 'Whisper',
-    description: 'OpenAI\'s speech recognition system that can transcribe and translate audio with high accuracy.',
-    url: 'https://openai.com/research/whisper',
-    category: 'Productivity',
-    tags: ['Transcription', 'Translation', 'Audio'],
-    pricing: 'Free/Self-hosted',
-    features: ['Multilingual', 'Transcription', 'Translation']
   },
   {
     id: '29',

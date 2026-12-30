@@ -1,13 +1,12 @@
 # Trove
 
-A hand-picked directory of AI apps, MCP servers, prompts and skills. Live at [trove-hub.vercel.app](https://trove-hub.vercel.app).
+A hand-picked directory of AI apps, MCP servers and skills. Live at [trove-hub.vercel.app](https://trove-hub.vercel.app).
 
 ## Features
 
 - Apps, MCP servers and skills on pages of their own, with filters such as price, student offer or no account needed
 - One search for all of them, opened from anywhere with Cmd+K
 - Setup to copy for each MCP server, for Claude Code, Cursor and VS Code
-- Prompts to copy, with the parts to fill in highlighted
 - Alternatives and a safety check in the details of an entry
 - The day each price and setup was compared with the official page, or a note that this has not happened yet
 - Bookmarks, saved in the browser or in your account

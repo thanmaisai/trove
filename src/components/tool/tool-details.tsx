@@ -156,7 +156,8 @@ function DetailsContent({ tool, onClose }: { tool: AITool; onClose: () => void }
           <Heading className="mb-2">Set up</Heading>
           <pre className="snippet">{tool.command}</pre>
           <p className="mt-2 text-muted">
-            Run this in your terminal. It needs Node.js, and asks which AI apps to add the skill to.
+            Run this in your terminal. It needs Node.js
+            {/^npx skills\b/.test(tool.command) ? ', and asks which AI apps to add the skill to.' : '.'}
           </p>
         </>
       )}
